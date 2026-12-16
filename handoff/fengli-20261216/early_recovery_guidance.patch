@@ -1,0 +1,41 @@
+--- a/fengli_route_20261024/flow_guidance.gd
++++ b/fengli_route_20261024/flow_guidance.gd
+@@ -20,7 +20,9 @@
+   "combat":
+    if v.get("unlearned",false) and int(v.get("points",0))>0:return "有技能点：先 Esc 暂停，再点 Q / E 上方 + 学习技能"
+    return "剩余 %d 名敌人 · Esc / 空格暂停"%int(v.get("enemies",0))
+-  "between_rooms","preparation":return "↑ 沿中间通道走到上方青色出口，选择下一房间"
++  "between_rooms","preparation":
++   if v.get("early_recovery_hint",false):return "血量偏低：按 P 买恢复药，战斗中点药瓶使用。备好再走上方出口"
++   return "↑ 沿中间通道走到上方青色出口，选择下一房间"
+  return "先完成当前选择，再继续探索"
+ 
+ # Ready remains local to the same service entry until actual room migration.
+--- a/fengli_route_20261024/host.gd
++++ b/fengli_route_20261024/host.gd
+@@ -311,7 +311,7 @@
+  if at_rest:
+   rest_feedback=shop_session.rest_service.feedback_for(shop_session.run_id,shop_session.active_node_room,str(shop_session._active_entry.get("receipt_id","")))
+  var exit_view:Dictionary=shop_session.room_exit_view()
+- objective_label.text=FlowGuidance.objective_for({"status":shop_session.status,"hex_pending":not guidance_choices.get("pending_milestones",[]).is_empty(),"body_pending":not guidance_choices.get("body_pending",{}).is_empty(),"shop":shop_session.panel_open,"paused":manual_paused,"map":route_map.visible,"training":at_training,"service_present":at_training or at_rest,"exit_ready":exit_view.get("ready",false),"rest_feedback":rest_feedback,"enemies":sim.living().size(),"fault":floor_error,"points":shop_session.ledger.model.state.points,"reenter":exit_view.get("reenter_required",false),"unlearned":int(sim.hero.ranks.q)==0 and int(sim.hero.ranks.e)==0},notice,notice_left)
++ objective_label.text=FlowGuidance.objective_for({"status":shop_session.status,"hex_pending":not guidance_choices.get("pending_milestones",[]).is_empty(),"body_pending":not guidance_choices.get("body_pending",{}).is_empty(),"shop":shop_session.panel_open,"paused":manual_paused,"map":route_map.visible,"training":at_training,"service_present":at_training or at_rest,"exit_ready":exit_view.get("ready",false),"rest_feedback":rest_feedback,"early_recovery_hint":_early_recovery_hint(),"enemies":sim.living().size(),"fault":floor_error,"points":shop_session.ledger.model.state.points,"reenter":exit_view.get("reenter_required",false),"unlearned":int(sim.hero.ranks.q)==0 and int(sim.hero.ranks.e)==0},notice,notice_left)
+  terminal_projection=TerminalProjection.project(shop_session.snapshot(),shop_session.ledger.model.state,shop_session.ledger.model.receipts)
+  var terminal_text:String=TerminalProjection.compact_fengli_text(shop_session.status,terminal_projection)
+  terminal_label.visible=not terminal_text.is_empty() and not shop_session.initial_modal_open
+@@ -376,6 +376,16 @@
+  service_continue.size.x=button_width
+  service_continue.position=Vector2(clampf(500.0,24.0,maxf(24.0,controls.size.x-button_width-24.0)),maxf(120.0,objective_label.position.y+objective_label.get_minimum_size().y+6.0))
+ 
++# Display guidance only. Shop availability, pricing and use stay model-owned.
++func _early_recovery_hint()->bool:
++ if shop_session.status!="between_rooms" or sim.phase!="victory" or shop_session.node_index<1 or shop_session.node_index>4:return false
++ if float(sim.hero.hp)>=0.70*float(sim.hero.stats.max_hp):return false
++ var model:RefCounted=shop_session.ledger.model
++ for item in model.state.inventory:
++  if str(item.id).get_slice(":",0) in ["potion","flask"]:return false
++ if model.state.inventory.size()>=6:return false
++ var basic:Dictionary=model.commerce_definitions.items.get("potion:1",{})
++ return not basic.is_empty() and int(model.state.gold)>=int(basic.price) and shop_session.shop_location_reason().is_empty()
+ func _fit_route_map(controls:Control)->void:
+  var had_choices:bool=route_map.is_visible_in_tree() and _map_has_visible_choice()
+  route_map.size=Vector2(minf(650.0,maxf(0.0,controls.size.x-48.0)),minf(480.0,maxf(0.0,controls.size.y-154.0)))
