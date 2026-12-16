@@ -1,0 +1,40 @@
+--- a/fengli_route_20261024/growth_hud.gd
++++ b/fengli_route_20261024/growth_hud.gd
+@@ -492,7 +492,7 @@
+  # At normal viewport heights the footer and action rows stay outside the info scrolls.
+  var outer:=ScrollContainer.new();outer.name="HexModalViewport"
+  outer.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+- outer.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;outer.follow_focus=true
++ outer.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+  hex_draft.remove_child(frame);hex_draft.add_child(outer);outer.add_child(frame)
+  frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+  frame.size_flags_vertical=Control.SIZE_EXPAND_FILL
+@@ -506,6 +506,11 @@
+  grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+  grid.size_flags_vertical=Control.SIZE_EXPAND_FILL
+  for row:Dictionary in hex_draft.cards:
++  # The horizontal strip owns X. The outer viewport owns Y and should not
++  # inspect descendants against the strip's clip rectangle while layout settles.
++  for key in ["select","refresh"]:
++   var button:Button=row[key]
++   button.focus_entered.connect(_keep_hex_action_in_view.bind(outer,button),CONNECT_DEFERRED)
+   var card:PanelContainer=row.panel
+   var column:VBoxContainer=row.description.get_parent() as VBoxContainer
+   card.custom_minimum_size.y=0
+@@ -533,6 +538,16 @@
+  get_viewport().size_changed.connect(_fit_hex_modal)
+  _fit_hex_modal()
+ 
++func _keep_hex_action_in_view(outer:ScrollContainer,button:Button)->void:
++ if not button.has_focus() or not button.is_visible_in_tree():return
++ var rect:=button.get_global_rect()
++ var view:=outer.get_global_rect()
++ var gap:=4.0
++ if rect.position.y<view.position.y+gap:
++  outer.scroll_vertical-=ceili(view.position.y+gap-rect.position.y)
++ elif rect.end.y>view.end.y-gap:
++  outer.scroll_vertical+=ceili(rect.end.y-view.end.y+gap)
++
+ func _fit_hex_modal()->void:
+  if hex_draft==null:return
+  var available:Vector2=get_viewport_rect().size
