@@ -162,3 +162,6 @@ node build.mjs
 
 ### C444-R 独立候选恢复补丁（2026-12-28）
 稳定链仍为 C428，独立 UI / 粗体块候选 C442 保留。先按上段恢复 C442，再应用 `changzhouji/C444-R/from-C442-candidate.patch.gz`（解压后 `git apply --check`、`git apply`、`node build.mjs`）。压缩 SHA-256 `453f0d8dfabc2566065d2a239df0e226b9d23f8384fe79703f396eb5a4d9fc2f`，原始 SHA-256 `b8d167c7983faf0a9201a8ba3bf574a7b557079533a0f664b99655e3bf296646`。云工作区重启后根据开发记录恢复环境线索和两种真实种源造型，八项针对性回归及独立恢复构建已通过；完整回归和重建版实时试玩仍待验收。此候选仅源码备份，非正式发布；不覆盖稳定链、不含存档或托管配置。
+
+### C445 独立战斗呈现时序候选（2026-12-28）
+C444-R 后依次应用 `changzhouji/C445/from-C444-R-candidate.patch.gz`（解压，`git apply --check`，`git apply`，`node build.mjs`）。压缩 SHA-256 `5d035f442ac38a22dd5d3697e79f9aabbf8884b6f0368e134e7fd88b42a3031d`，原始 SHA-256 `0b8b27618a3ce4d1f83b470ec8e4e4bde4291ead99cfa12203f68ed2a872f3a3`。独立恢复构建及专项通过；实测受限帧率下两段防御、真实外部键盘按可见提示闪避/格挡，原生世界星耳蝠战斗、AP与状态结算、撤离及刷新保存验证。完整回归正在复验，未来 PvP 需要单独同步时钟。源代码备份，不是发布，不含个人存档、QA运行时数据或托管配置。
