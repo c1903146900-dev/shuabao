@@ -1,0 +1,356 @@
+diff --git a/build.mjs b/build.mjs
+index d5299cd..df7b48a 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -18,3 +18,4 @@ await copyFile('partner-ui.css','dist/partner-ui.css');
+ await copyFile('travel-ui.css','dist/travel-ui.css');
+ await copyFile('care-ui.css','dist/care-ui.css');
+ await copyFile('field-ui.css','dist/field-ui.css');
++await copyFile('homestead-ui.css','dist/homestead-ui.css');
+diff --git a/design/c395-homestead-ledger.md b/design/c395-homestead-ledger.md
+new file mode 100644
+index 0000000..b715f27
+--- /dev/null
++++ b/design/c395-homestead-ledger.md
+@@ -0,0 +1,14 @@
++# C395 · 旅人家园总览、作物预览与真实收获
++
++The user cares about exploration, original world identity, useful creature companionship and no grind. Palworld's publisher page emphasizes building/farming with creature-specific aptitudes (https://store.steampowered.com/app/1623730/Palworld_/); Animal Crossing's official crafting and garden page emphasizes making the island and house your own (https://animalcrossing.nintendo.com/new-horizons/create/); Pokémon Legends Arceus distinguishes the actual outposts and services that support travel (https://legends.arceus.pokemon.com/en-us/gameplay/). Learn the home-as-a-place and useful services, not another game's art, world, UI or repetitive chore loops.
++
++The former overview was a generic five-row text list. New ledger shows actual materials with original item art, real plot/greenhouse counts and growing/ready/empty crops, native model previews, actual existing facilities/parcel occupancy, garden pets and ranch assignment/ready counts. Place and crop actions remain in the physical world; no remote planting, harvesting, teleporting, automatic new rewards, daily chores, or offline grind. Existing buttons open the same three services. Preview uses cloned state to avoid writing normalization to the save; no fabricated pet/plot.
++
++The farm uses only known crop models. Selecting a crop displays its actual seed cost, growth duration, yield and greenhouse bonus; it does not consume seeds. Confirm invokes the real planting action once, preserving optional existing tending, motion, active exploration clock, harvest and save. Actual home overview and crop UI use the same ink/jade/brass/ivory design, and the previously authored original item/facility/crop geometry. No copyrighted sound or asset copying.
++
++Browser evidence (independent development-only saves):
++- On a cloned test save at the actual home entrance, E opened the claim panel. Claiming did not spend any resources. Walked in the actual world to an empty plot; switched lamp → reed → lamp without spending seeds, then confirmed and saw the real sprout and work action. The seed count was 2 → 1; after reloading, the planted crop and seed count persisted. The optional bud creature tending physically approached the plot and advanced maturation by seven seconds without changing yield.
++- At 390 × 844, a separate pre-enriched test state with a real built bench and a 2 × 2 greenhouse showed 6 real beds, 1 mature, 2 growing and 3 empty, correct occupancy and resources. Walked from the home sign to the actual mature lamp plot (maturity was prepared in the test fixture, not an elapsed-time playthrough). Pressing E and confirming harvest produced +2 lamp fruit and +1 seed, then the cleared bed showed 4 seeds and 2 fruit. Selecting dew fruit displayed 4 → 3, 100 seconds outdoors and the actual reward without spending the seed; the mobile panel scrolled the confirmation into view.
++- The first visual inspection found overflowing generic canvas rules. Fixed native crops/material render sizes within each frame, verified corrected desktop growth view and 390 × 844 ledger, harvest and seed selection. The old private trial is untouched.
++
++Broad tests: 410/410 lab scripts exited 0. No claim of enjoyment, duration or deployment.
+diff --git a/homestead-ui.css b/homestead-ui.css
+new file mode 100644
+index 0000000..90fb797
+--- /dev/null
++++ b/homestead-ui.css
+@@ -0,0 +1,140 @@
++/* LONGDAY · traveler's home ledger. Physical beds and original facility
++   models, in the same ink / ivory / old brass language as the atlas,
++   travelling inventory and companion dossier. */
++#panel[data-panel-mode=homestead]:has(.homestead-ledger) .panel-card{width:min(1080px,96vw);max-width:min(1080px,96vw);max-height:94vh;background:radial-gradient(ellipse at 88% 5%,#54726145,transparent 48%),linear-gradient(145deg,#203f43,#18343c 63%,#142d37);border:1px solid #b9b78e96;border-radius:9px;box-shadow:0 24px 85px #081e27c8;color:#eadfc2}
++#panel[data-panel-mode=homestead]:has(.homestead-ledger) .panel-top{background:linear-gradient(110deg,#34534d,#203d43);border-bottom:1px solid #bcb98c5e;border-radius:8px 8px 0 0}
++#panel[data-panel-mode=homestead]:has(.homestead-ledger) #panelBody{padding:14px 19px 18px}
++.homestead-ledger{--home-ink:#1c393e;--home-dark:#163038;--home-paper:#f3e4bf;--home-muted:#bdd0c2;--home-gold:#e4c58a;--home-edge:#a5b3a16f;display:grid;gap:12px}
++.homestead-ledger h2,.homestead-ledger h3{margin:0!important;color:var(--home-paper);line-height:1.22!important}
++.homestead-ledger p{margin:0!important;line-height:1.52!important;color:#c6d6cc!important;font-size:13px}
++.homestead-ledger small{color:var(--home-muted);font-size:11px;line-height:1.32}
++.homestead-ledger canvas{display:block;width:100%;height:100%;object-fit:contain!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
++.home-resources{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;padding:7px;background:#153138a0;border:1px solid #9db4a045;border-radius:5px}
++.home-resource{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:5px;padding:4px 7px;min-width:86px;flex:1 0 auto;background:linear-gradient(130deg,#34534f9c,#2542477c);border:1px solid #a3b5a043;border-radius:4px}
++.home-resource>[data-home-item-art]{width:38px;height:35px;background:radial-gradient(ellipse,#b4c4ab2b,transparent 72%)}
++.home-resource>span:last-child{display:grid;line-height:1.2}.home-resource small{font-size:10px;letter-spacing:.07em}.home-resource b{font-size:18px;color:#f4dba5;font-variant-numeric:tabular-nums;line-height:1.2}
++.home-ledger-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:12px 16px;background:linear-gradient(110deg,#60765035,#27454b1f);border:1px solid #bcb98755;border-radius:5px}
++.home-ledger-heading h2{font-size:24px;margin:4px 0!important;letter-spacing:.05em}
++.home-ledger-heading small{letter-spacing:.11em;color:#dec994}
++.home-ledger-heading p{font-size:12px}
++.home-ledger-seal{flex:none;width:68px;height:68px;border:1px solid #cfbd82a0;border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1.5;font-size:11px;color:#c9d4b3;box-shadow:inset 0 0 0 5px #0e31353e;background:radial-gradient(ellipse,#5970545d,#2b4745)}
++.home-ledger-seal b{font-size:15px;color:#f1d49a}
++.home-farm,.home-services{padding:11px 12px;border:1px solid var(--home-edge);border-radius:5px;background:linear-gradient(160deg,#29494bcf,#1c383fbc)}
++.home-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
++.home-section-head>div:first-child{display:grid;gap:3px}
++.home-section-head small{letter-spacing:.08em}
++.home-section-head h3{font-size:18px;color:#efdfbe}
++.home-farm-counters{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
++.home-tag{font-size:11px!important;border:1px solid #97b19a75;padding:4px 7px;background:#1c373b;border-radius:3px;color:#d0dfcc!important;white-space:nowrap}
++.home-tag.ready{border-color:#dfc188b0;color:#f5d69c!important;background:#5c653e50}
++.home-bed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
++.home-bed{min-width:0;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 7px;padding:7px;border:1px solid #8fac9d63;border-radius:4px;background:#1a363dcc;min-height:78px}
++.home-bed[data-stage="3"]{border-color:#d6bd7fae;background:linear-gradient(145deg,#52664950,#1b393c)}
++.home-bed[data-stage="0"]{border-style:dashed}
++.home-bed-art{grid-column:1;grid-row:1/3;display:grid;place-items:center;background:radial-gradient(ellipse,#a9b88a25,transparent 72%);min-width:0;height:59px}
++.home-bed-art>span{width:100%;height:100%}
++.home-empty-soil{width:50px!important;height:40px!important;transform:perspective(90px) rotateX(24deg) rotateZ(-9deg);background:repeating-linear-gradient(0deg,#564837 0px,#564837 5px,#373d34 6px,#775d42 8px);border:2px solid #af9970;border-radius:5px;box-shadow:0 5px 0 #493e32,0 7px 7px #0005;opacity:.8}
++.home-bed>div:nth-child(2){display:grid;gap:2px;min-width:0}
++.home-bed>div:nth-child(2)>small{font-size:9px;color:#adc6b5;white-space:nowrap}
++.home-bed>div:nth-child(2)>b{font-size:13px;line-height:1.15;color:#eddcba;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.home-bed-state{font-size:10px;color:#b3d1b8;line-height:1.2}
++.home-bed[data-stage="3"] .home-bed-state{color:#f5d59c;font-weight:700}
++.home-bed-footer{grid-column:2;color:#bdcfb9!important;line-height:1.15!important;font-size:9px!important}
++.home-bed-footer.ready{color:#f2d39d!important}
++.home-bed-progress{grid-column:2;height:4px;margin-top:2px;background:#102c32;border-radius:2px;overflow:hidden}
++.home-bed-progress i,.crop-growth-track i{display:block;height:100%;background:linear-gradient(90deg,#8cbd95,#c5d6a5)}
++.home-note{font-size:11px!important;color:#b3c9b9!important;margin-top:8px!important}
++.home-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
++.home-service-card{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 9px;padding:9px;border:1px solid #97b2a264;border-radius:5px;background:linear-gradient(135deg,#3e5b50a6,#254249ce 82%)}
++.home-service-card .home-card-art{grid-row:1/3;display:grid;align-items:center;height:96px;border:1px solid #c0c19b38;border-radius:4px;background:radial-gradient(ellipse at 50% 65%,#acbd9126,transparent 75%),linear-gradient(130deg,#1d3c41,#24484b)}
++.home-service-copy{min-width:0;display:grid;gap:2px;align-content:start}
++.home-service-copy>small{font-size:10px;letter-spacing:.08em;color:#bfd0ad}
++.home-service-copy h3{font-size:16px}
++.home-service-status{font-size:12px;color:#f1d6a3;font-weight:650}
++.home-service-copy p{font-size:11px;line-height:1.3!important}
++.homestead-ledger .home-service-button{display:flex;align-items:center;justify-content:space-between;align-self:end;min-height:28px;padding:4px 8px;border:1px solid #c3b38399;border-radius:4px;background:#435c4e;color:#f2e1bc;font-size:12px;font-weight:700}
++.homestead-ledger .home-service-button:hover:not(:disabled){background:#5c7256;border-color:#efce91}
++.home-service-button>span{font-size:17px;line-height:1;color:#f0cf8c}
++.home-service-place{font-size:11px;color:#b2c8bb;align-self:end;padding:4px 0}
++.home-claim{display:grid;grid-template-columns:1fr minmax(150px,.45fr);align-items:stretch;gap:18px;padding:23px;border:1px solid #bdc49b85;background:radial-gradient(ellipse at 90% 60%,#b6c49a38,transparent 52%),linear-gradient(125deg,#35534e,#1d3b43);border-radius:6px}
++.home-claim-copy{display:grid;gap:11px;align-content:center}
++.home-claim h2{font-size:27px}.home-claim p{font-size:14px}
++.home-claim-facts{display:flex;gap:5px;flex-wrap:wrap}
++.home-claim-facts>span{background:#1d3a3f;border:1px solid #a3b5a474;color:#d1d9bb;border-radius:3px;padding:5px 9px;font-size:12px}
++.home-claim>.home-card-art{min-height:210px;display:block}
++.homestead-ledger .home-primary{border:1px solid #f1d38f;background:linear-gradient(120deg,#f1d49b,#c0a46b);color:#223b3b;font-weight:750;border-radius:5px;min-height:39px;padding:9px 14px;font-size:14px}
++.homestead-ledger .home-primary:disabled{background:#3b5149;color:#b3bdaa;border-color:#91a38c5d;opacity:.8}
++.home-crop-picker{display:grid;gap:10px}
++.crop-picker-head{display:flex;align-items:center;justify-content:space-between;padding:8px 13px;background:linear-gradient(100deg,#465f4e6b,#2544478f);border:1px solid #a6b4a371;border-radius:5px}
++.crop-picker-head h2{font-size:22px;margin:4px 0!important}
++.crop-picker-head>span{color:#f0d6a3;font-weight:700;background:#1a373a;border:1px solid #b6b98c75;border-radius:4px;padding:6px 10px;font-size:13px}
++.crop-picker-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:10px;align-items:start}
++.crop-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
++.homestead-ledger .crop-choice{min-width:0;display:grid;grid-template-rows:91px auto;gap:4px;padding:7px;background:linear-gradient(145deg,#37594f,#203d42);border:1px solid #a3b8a678;border-radius:5px;text-align:left}
++.homestead-ledger .crop-choice:hover{background:#46614c;border-color:#d6c389}
++.homestead-ledger .crop-choice[aria-pressed="true"]{background:radial-gradient(ellipse at 50% 35%,#b9cb9b40,transparent 72%),linear-gradient(145deg,#526850,#254649);border-color:#e9cd8f;box-shadow:inset 0 0 0 1px #e0c68080,0 4px 16px #c9b26a18}
++.crop-choice-art{display:grid;place-items:center;min-width:0;min-height:0;border-radius:4px;border:1px solid #9eb29d35;background:radial-gradient(ellipse at 50% 66%,#b6cc9b35,transparent 75%)}
++.crop-choice-copy{display:grid;gap:3px;min-height:38px}
++.crop-choice-copy b{font-size:14px;color:#f5e5c6}
++.crop-choice-copy small{font-size:10px;color:#bbd0be;overflow-wrap:anywhere}
++.crop-plant-detail{border:1px solid #c0bf9294;border-radius:5px;padding:10px 12px;display:grid;gap:7px;background:radial-gradient(ellipse at 50% 30%,#a0b17b28,transparent 55%),linear-gradient(155deg,#34534c,#1b383d)}
++.crop-preview-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #b9b58a54;padding-bottom:5px;color:#e2cd9e;font-size:12px;letter-spacing:.05em}
++.crop-hero{height:130px;display:grid;place-items:center;background:radial-gradient(ellipse at center,#a5b98c35,transparent 75%);border:1px solid #a2b6a33c;border-radius:5px}
++.crop-hero>span{width:100%;height:100%;display:block}
++.crop-plant-detail h3{font-size:23px}.crop-plant-detail p{font-size:12px}
++.crop-forecast{display:grid;grid-template-columns:1fr 1fr;gap:5px}
++.crop-forecast>span{display:grid;padding:6px 7px;background:#17363985;border:1px solid #a8b5a04a;border-radius:4px;gap:2px}
++.crop-forecast b{font-size:15px;color:#efdaaa}.crop-return{display:grid;gap:3px;padding:7px 9px;border-left:3px solid #a9c9a1;background:#1e423d82;color:#ecdeb9}
++.crop-return b{font-size:13px;color:#e6d5aa}
++.crop-climate-note{font-size:11px!important;color:#c4e0d9!important}
++.home-crop-current{display:grid;grid-template-columns:1fr 1.1fr;align-items:stretch;gap:13px;background:linear-gradient(150deg,#3c5c4e,#203b42);border:1px solid #b5c2a07b;border-radius:6px;padding:12px}
++.crop-growth-art{height:230px;background:radial-gradient(ellipse,#a3bd8e52,transparent 70%),#1f4146;border:1px solid #c2c39a38;border-radius:6px}
++.crop-growth-art>span{display:block;height:100%}
++.crop-growth-detail{display:grid;gap:8px;align-content:center}
++.crop-growth-detail h2{font-size:24px}.crop-growth-track{height:7px;background:#132e36;border:1px solid #799f8b67;border-radius:3px;overflow:hidden}
++#panelBody .homestead-ledger .crop-care{background:#284844;border:1px solid #a3b7a272;border-radius:5px;padding:8px}
++#panelBody .homestead-ledger .crop-care button{background:#37574c;border:1px solid #aabd9b87;border-radius:4px;color:#f0dfbd}
++#panelBody .homestead-ledger .crop-care-done,#panelBody .homestead-ledger .crop-climate{border-radius:4px;background:#25474588;border:1px solid #a1baaa52;padding:8px}
++@media(max-width:750px){
++ #panel[data-panel-mode=homestead]:has(.homestead-ledger) #panelBody{padding:10px}
++ .homestead-ledger{gap:9px}
++ .home-resources{gap:4px;padding:5px}
++ .home-resource{grid-template-columns:28px 1fr;padding:3px 5px;gap:3px;min-width:72px}
++ .home-resource>[data-home-item-art]{width:27px;height:27px}.home-resource b{font-size:14px}
++ .home-resource small{font-size:9px}.home-ledger-heading{padding:9px}.home-ledger-heading h2{font-size:20px}
++ .home-ledger-seal{width:51px;height:51px;font-size:9px}.home-ledger-seal b{font-size:12px}
++ .home-farm,.home-services{padding:8px}.home-section-head h3{font-size:16px}.home-section-head small{font-size:10px}
++ .home-tag{padding:3px 5px;font-size:10px!important}
++ .home-bed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
++ .home-bed{grid-template-columns:50px minmax(0,1fr);padding:5px;gap:2px 4px;min-height:68px}
++ .home-bed-art{height:50px}.home-bed-footer{font-size:9px!important}
++ .home-service-grid{grid-template-columns:1fr;gap:6px}.home-service-card{grid-template-columns:98px minmax(0,1fr);padding:7px}
++ .home-service-card .home-card-art{height:89px}.home-service-copy h3{font-size:15px}
++ .home-service-button{min-height:29px!important}
++ .home-claim{grid-template-columns:1fr;padding:14px;gap:7px}.home-claim h2{font-size:23px}
++ .home-claim>.home-card-art{min-height:130px;max-height:150px;grid-row:1}
++ .crop-picker-layout{grid-template-columns:1fr;gap:8px}
++ .crop-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
++ .homestead-ledger .crop-choice{grid-template-rows:60px auto;padding:4px}
++ .crop-choice-copy b{font-size:12px}.crop-choice-copy small{font-size:9px;line-height:1.25}.crop-choice-copy{min-height:34px}
++ .crop-picker-head{padding:8px}.crop-picker-head h2{font-size:18px}
++ .crop-picker-head>span{font-size:11px;padding:4px 7px}
++ .crop-plant-detail{padding:9px;gap:6px}.crop-hero{height:90px}
++ .crop-plant-detail h3{font-size:19px}.crop-plant-detail p{font-size:11px}
++ .crop-growth-art{height:134px}
++ .home-crop-current{grid-template-columns:1fr;padding:9px;gap:9px}
++ .crop-growth-detail h2{font-size:20px}
++}
++/* Native portraits must be contained by the actual ledger art frame.
++   The legacy generic dialog canvas has min-height and aspect-ratio rules. */
++#panelBody .homestead-ledger canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;aspect-ratio:auto!important;object-fit:contain!important;pointer-events:none}
++#panelBody .homestead-ledger [data-home-item-art],
++#panelBody .homestead-ledger [data-home-facility-art],
++#panelBody .homestead-ledger [data-home-crop-art],
++#panelBody .homestead-ledger [data-home-ranch-art],
++#panelBody .homestead-ledger [data-home-pet-art]{position:relative;display:block;overflow:hidden;min-height:0;min-width:0}
++.home-claim-figure{margin:0;display:grid;grid-template-rows:minmax(150px,1fr) auto;align-content:center;gap:3px;text-align:center}
++.home-claim-figure .home-card-art{width:100%;min-height:150px}
++.home-claim-figure figcaption{font-size:11px;color:#c6d4bb;letter-spacing:.1em}
++.crop-plant-detail{scroll-margin-top:7px}
++@media(max-width:750px){.home-claim-figure{grid-row:1;grid-template-rows:120px auto}.home-claim-figure .home-card-art{min-height:120px}}
+diff --git a/index.html b/index.html
+index 9d60b65..4626d34 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="stylesheet" href="field-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="stylesheet" href="field-ui.css"><link rel="stylesheet" href="homestead-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+diff --git a/lab/homestead-view-check.mjs b/lab/homestead-view-check.mjs
+new file mode 100644
+index 0000000..67248e9
+--- /dev/null
++++ b/lab/homestead-view-check.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict';
++import {homeOverview,renderHomeOverview,cropPlantPreview,renderCropPicker,renderPlantedCrop} from '../src/homestead-view.mjs';
++import {newHome,claim,plant,harvest,GOODS} from '../src/home.mjs';
++import {cropInfo} from '../src/crops.mjs';
++import {parcelPlace} from '../src/home-parcel.mjs';
++import {makePet} from '../src/battle.mjs';
++const state={home:newHome(),party:[makePet('bud',4,'first')],box:[makePet('brook',4,'stored')],coins:18};
++let v=homeOverview(state);assert(!v.claimed&&renderHomeOverview(v).includes('领取院落'));assert(!v.resources.some(r=>r.key==='dew'));
++const before=JSON.stringify(state);homeOverview(state);assert.equal(JSON.stringify(state),before);
++assert(claim(state.home));let p=cropPlantPreview(state.home,'plot-1','reed');assert(p.allowed&&p.seed===2&&p.after===1&&p.duration.grow===74);
++assert(!p.choices.includes('dew'));assert.equal(cropPlantPreview(state.home,'plot-1','dew').key,'lamp');
++assert(!cropPlantPreview(state.home,'bogus','lamp').allowed);
++let html=renderCropPicker(state.home,'plot-1','reed');assert(html.includes('data-crop-select="reed" aria-pressed="true"'));assert(html.includes('data-plant="reed"'));assert(html.includes('2 → 1'));
++assert.equal(state.home.seed,2);assert(plant(state.home,'plot-1','reed'));assert.equal(state.home.seed,1);
++let current=cropInfo(state.home,'plot-1');assert(renderPlantedCrop(current).includes('约 74 秒有效探索'));assert(!renderPlantedCrop(current).includes('data-harvest'));
++state.home.clock=74;current=cropInfo(state.home,'plot-1');assert(renderPlantedCrop(current).includes('data-harvest'));v=homeOverview(state);assert.equal(v.farm.total,4);assert.equal(v.farm.ready,1);assert.equal(v.farm.empty,3);assert(renderHomeOverview(v).includes('木材 ×2'));
++assert(harvest(state.home,'plot-1'));assert.equal(state.home.seed,2);assert.equal(state.home.wood,5);
++Object.assign(state.home,{wood:9,stone:9,fiber:9});state.home.unlocks.dewCrop=true;assert(parcelPlace(state.home,'greenhouse',0,0,0,GOODS).ok);
++v=homeOverview(state);assert.equal(v.farm.total,6);assert.equal(v.parcelUsed,4);assert(v.resources.some(r=>r.key==='dew'));assert.equal(v.garden.length,1);
++p=cropPlantPreview(state.home,state.home.parcel.placements[0].id+'-bed-1','dew');assert(p.allowed&&p.duration.grow===70);assert(renderCropPicker(state.home,state.home.parcel.placements[0].id+'-bed-1','dew',true).includes('减少30%'));
++state.home.seed=0;assert(!cropPlantPreview(state.home,'plot-1','star').allowed&&renderCropPicker(state.home,'plot-1','star').includes('种包不足'));
++const snapshot=JSON.stringify(state);renderHomeOverview(homeOverview(state));assert.equal(JSON.stringify(state),snapshot);
++console.log('Actual homestead resources and parcel occupancy; no mutation on view or crop selection; precise cost, greenhouse duration and harvest passed.');
+diff --git a/src/homestead-view.mjs b/src/homestead-view.mjs
+new file mode 100644
+index 0000000..c70625a
+--- /dev/null
++++ b/src/homestead-view.mjs
+@@ -0,0 +1,68 @@
++// A read-only view of the player's actual home. The world remains the place
++// where seeds are planted, crops harvested and facilities used. No new
++// remotely-triggered production, offline rewards or repetitive chores.
++import {GOODS,SLOTS,homePlotEntries} from './home.mjs';
++import {CROPS,cropInfo,cropDuration,cropYieldText,availableCrop} from './crops.mjs';
++import {PARCEL,parcelState,parcelCells} from './home-parcel.mjs';
++import {RANCH,ranchState,ranchWorker,ranchReady,ranchYieldText} from './ranch.mjs';
++import {gardenAssignments} from './home-garden.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const safeN=n=>Math.max(0,Math.floor(Number(n)||0));
++const copy=s=>({home:structuredClone(s?.home||{}),box:s?.box||[],party:s?.party||[],coins:safeN(s?.coins)});
++export function homesteadResources(state){
++ const h=state?.home||{},keys=[['wood','木材'],['stone','石料'],['seed','花种'],['berry','灯果'],['fiber','纤料'],...(h.unlocks?.dewCrop||h.dew?[['dew','凝露果']]:[]),['coins','路银']];
++ return keys.map(([key,name])=>({key,name,amount:safeN(key==='coins'?state?.coins:h[key])}));
++}
++export function homeOverview(state){
++ const s=copy(state),h=s.home,claimed=!!h.claimed,resources=homesteadResources(s);
++ if(!claimed)return {claimed,resources,plots:[],farm:{total:0,empty:0,growing:0,ready:0},built:0,parcelUsed:0,parcelCount:0,garden:[],ranch:{built:0,active:0,ready:0,output:''}};
++ const plots=homePlotEntries(h).map((p,i)=>{
++  const q=cropInfo(h,p.id),name=p.greenhouse?p.n.replace('凝露育苗房 · ','育苗房 '):'农田 '+(i+1);
++  return {id:p.id,name,kind:q.kind,crop:q.stage?q.n:'尚未播种',stage:q.stage,remaining:Math.ceil(q.remaining),progress:q.stage?Math.min(100,Math.round(q.elapsed/q.grow*100)):0,yield:q.stage?cropYieldText(q.kind):'',greenhouse:!!p.greenhouse};
++ });
++ const farm={total:plots.length,empty:plots.filter(q=>q.stage===0).length,growing:plots.filter(q=>q.stage>0&&q.stage<3).length,ready:plots.filter(q=>q.stage===3).length};
++ const parcel=parcelState(h,GOODS),ranch=ranchState(s),ready=ranchReady(s);
++ const garden=gardenAssignments(s).filter(Boolean).map(p=>({species:p.species,name:p.n}));
++ return {claimed,resources,plots,farm,built:SLOTS.filter(q=>!!h.builds?.[q.id]).length,
++  parcelUsed:parcel.placements.reduce((n,p)=>n+parcelCells(p,GOODS).length,0),parcelCount:parcel.placements.length,garden,
++  ranch:{built:RANCH.stations.filter(q=>ranch[q.id]?.built).length,active:RANCH.stations.filter(q=>ranchWorker(s,q.id)).length,ready:ready.stations.length,output:ranchYieldText(ready.got)}};
++}
++export function renderHomeResources(resources){
++ return '<div class="home-resources" aria-label="家园材料">'+resources.map(r=>'<span class="home-resource"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><span><small>'+r.name+'</small><b>'+r.amount+'</b></span></span>').join('')+'</div>';
++}
++const art=(kind,name,extra='')=>'<span class="home-card-art" data-home-'+kind+'-art="'+esc(name)+'" '+extra+' aria-hidden="true"></span>';
++const tag=(s,accent='')=>'<small class="home-tag '+accent+'">'+esc(s)+'</small>';
++function bed(q){
++ const label=q.stage===0?'空田':q.stage===3?'已成熟':'生长中';
++ return '<article class="home-bed" data-stage="'+q.stage+'"><div class="home-bed-art">'+(q.stage?'<span data-home-crop-art="'+q.kind+'" data-stage="'+q.stage+'" aria-hidden="true"></span>':'<span class="home-empty-soil" aria-hidden="true"></span>')+'</div><div><small>'+esc(q.name)+'</small><b>'+esc(q.crop)+'</b><span class="home-bed-state">'+label+'</span></div>'+(q.stage&&q.stage<3?'<div class="home-bed-progress" aria-label="生长进度 '+q.progress+'%"><i style="width:'+q.progress+'%"></i></div><small class="home-bed-footer">约 '+q.remaining+' 秒探索</small>':q.stage===3?'<small class="home-bed-footer ready">'+esc(q.yield)+'</small>':'<small class="home-bed-footer">到田边播种</small>')+'</article>';
++}
++export function renderHomeOverview(v){
++ let html='<div class="homestead-ledger">'+renderHomeResources(v.resources);
++ if(!v.claimed)return html+'<section class="home-claim"><div class="home-claim-copy"><small>暮铃镇南侧 · 旅人的居所</small><h2>给旅途留一处归来的地方</h2><p>闲置院落开放给旅行者。种下从路上带回的花种，亲手搭建小院，也可以让休息中的伙伴在这里生活。无需付费。</p><div class="home-claim-facts"><span>四块农田</span><span>自由规划庭院</span><span>伙伴安置与牧作</span></div><button class="primary home-primary" id="claimHome">领取院落</button></div>'+ '<figure class="home-claim-figure">'+art('facility','shelter','data-hero="true"')+'<figcaption>庭院设施示意</figcaption></figure></section></div>';
++ html+='<header class="home-ledger-heading"><div><small>暮铃镇南侧 · 旅人家园</small><h2>欢迎回到你的院落</h2><p>旅途中成长，返家收获。伙伴的休憩与牧作由你安排。</p></div><span class="home-ledger-seal">居所<br><b>已领取</b></span></header>';
++ html+='<section class="home-farm"><div class="home-section-head"><div><small>种植田 · '+v.farm.total+' 块</small><h3>农田与育苗</h3></div><div class="home-farm-counters">'+tag(v.farm.ready+' 可收获',v.farm.ready?'ready':'')+tag(v.farm.growing+' 生长中')+tag(v.farm.empty+' 空田')+'</div></div><div class="home-bed-grid">'+v.plots.map(bed).join('')+'</div><p class="home-note">到田边按 E 播种或收获。作物随有效探索自然长成，不用每日浇水或原地等待。</p></section>';
++ html+='<section class="home-services"><div class="home-section-head"><div><small>亲手布置 · 伙伴共居</small><h3>院落与设施</h3></div></div><div class="home-service-grid">';
++ const card=(g)=>'<article class="home-service-card">'+g.art+'<div class="home-service-copy"><small>'+g.kicker+'</small><h3>'+g.title+'</h3><b class="home-service-status">'+g.status+'</b><p>'+g.desc+'</p></div>'+(g.button?'<button id="'+g.button[0]+'" class="home-service-button">'+g.button[1]+' <span aria-hidden="true">›</span></button>':'<span class="home-service-place">到建造位按 E</span>')+'</article>';
++ html+=card({art:art('facility','shelter'),kicker:'基础院落',title:'四个建造位',status:v.built+' / 4 已建造',desc:'搭建休息椅、灯饰、小屋或手作台。'});
++ html+=card({art:art('facility','table'),kicker:'自由摆放',title:'拓建庭院',status:v.parcelUsed+' / '+PARCEL.rows*PARCEL.cols+' 格已用',desc:'选格放置、转向、移动；实际建造 '+v.parcelCount+' 件。',button:['homeParcelOpen','规划庭院']});
++ html+=card({art:v.garden[0]?art('pet',v.garden[0].species):art('facility','bench'),kicker:'休息与陪伴',title:'伙伴庭院',status:v.garden.length+' / 3 已安置',desc:v.garden.length?esc(v.garden.map(p=>p.name).join('、'))+' 正在庭院休息。':'可以安置寄存中的伙伴。',button:['homeGardenOpen','查看安置']});
++ html+=card({art:art('ranch','pasture'),kicker:'伙伴天赋',title:'牧作区',status:v.ranch.active+' / 3 已安排',desc:v.ranch.ready?esc(v.ranch.output)+' 待收取。':v.ranch.built+' 处已建；有合适寄存伙伴即可安排。',button:['homeRanchOpen','管理牧作']});
++ return html+'</div></section></div>';
++}
++// Costs and growth preview use the same real crop/plot rules as plant().
++export function cropPlantPreview(h,id,selection){
++ const choices=Object.keys(CROPS).filter(k=>availableCrop(h,k));
++ const key=choices.includes(selection)?selection:choices[0]||null,c=key&&CROPS[key],exists=homePlotEntries(structuredClone(h||{})).some(p=>p.id===id),info=cropInfo(h,id),seed=safeN(h?.seed);
++ const allowed=!!(h?.claimed&&exists&&c&&info.stage===0&&seed>=1);
++ return {choices,key,c,seed,allowed,after:allowed?seed-1:seed,duration:c?cropDuration(h,id,key):null,reason:!h?.claimed?'先领取家园':!exists?'这块农田不可用':info.stage!==0?'已有作物':seed===0?'种包不足':'',info};
++}
++export function renderCropPicker(h,id,selection,greenhouse=false){
++ const v=cropPlantPreview(h,id,selection),c=v.c;
++ if(!c)return '<div class="crop-empty-state">暂无已学习的作物。</div>';
++ const cards=v.choices.map(k=>{const q=CROPS[k],d=cropDuration(h,id,k);return '<button class="crop-choice" data-crop-select="'+k+'" aria-pressed="'+(k===v.key)+'"><span class="crop-choice-art" data-home-crop-art="'+k+'" data-stage="3"></span><span class="crop-choice-copy"><b>'+q.n+'</b><small>'+q.role+' · '+d.grow+' 秒探索</small></span></button>';}).join('');
++ return '<div class="home-crop-picker"><div class="crop-picker-head"><div><small>空闲种植床</small><h2>选择要种下的作物</h2></div><span>花种 '+v.seed+' 份</span></div><div class="crop-picker-layout"><div class="crop-choice-grid" role="group" aria-label="已学作物">'+cards+'</div><section class="crop-plant-detail" aria-label="播种预览"><div class="crop-preview-header"><span>'+c.role+'</span><small>成熟预览</small></div><div class="crop-hero"><span data-home-crop-art="'+v.key+'" data-stage="3" data-hero="true"></span></div><h3>'+c.n+'</h3><p>'+c.intro+'</p><div class="crop-forecast"><span><small>种包消耗</small><b>'+v.seed+(v.allowed?' → '+v.after:'')+'</b></span><span><small>约需有效探索</small><b>'+v.duration.grow+' 秒</b></span></div><div class="crop-return"><small>成熟收获</small><b>'+cropYieldText(v.key)+'</b></div>'+(v.duration.sheltered?'<p class="crop-climate-note">凝露育苗房 · 生长用时减少30%，产量不变。</p>':'')+'<button class="primary home-primary" data-plant="'+v.key+'" '+(v.allowed?'':'disabled')+'>'+(v.allowed?'播种 '+c.n+' · 花种 1 份':esc(v.reason||'不可播种'))+'</button></section></div><p class="home-note">探索自然推进生长。选择作物只预览，不消耗花种；确认播种后可出发旅行。</p></div>';
++}
++export function renderPlantedCrop(info){
++ const s=info.stage,ready=s===3,stage=ready?'已成熟':info.kind==='rootcap'?(s===1?'菌丝萌发':'菌帽生长'):(s===1?'发芽':'长叶开花'),progress=Math.min(100,Math.round(info.elapsed/info.grow*100));
++ return '<section class="home-crop-current" aria-label="当前作物"><div class="crop-growth-art"><span data-home-crop-art="'+info.kind+'" data-stage="'+s+'" data-hero="true"></span></div><div class="crop-growth-detail"><small>'+info.role+' · '+stage+'</small><h2>'+info.n+'</h2><p>'+info.intro+'</p><div class="crop-return"><small>成熟收获</small><b>'+cropYieldText(info.kind)+'</b></div>'+(ready?'<button class="primary home-primary" data-harvest>收获 '+info.n+'</button>':'<div class="crop-growth-track" aria-label="生长 '+progress+'%"><i style="width:'+progress+'%"></i></div><p>约 '+Math.ceil(info.remaining)+' 秒有效探索。继续旅程即可。</p>')+'</div></section>';
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 49af313..c918b2e 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {homesteadResources,homeOverview,renderHomeResources,renderHomeOverview,renderCropPicker,renderPlantedCrop} from './homestead-view.mjs';
+ import {SOUTH_SURVEY_MARKER,SOUTH_SURVEY_ART,SOUTH_SURVEY_LINES,southSurveySeen,noteSouthSurvey,southSurveyPlace,southSurveyJournal} from './south-survey.mjs';
+ import {createTravelWing,travelWingPet,stepTravelWing,leadClearOfWing,syncTravelIdentity} from './travel-wing.mjs';
+ import {surveyRestReachable,recoverSurveyParty,northSurveyRestPlace} from './north-observatory.mjs';
+@@ -2281,7 +2282,20 @@ function shopPanel(id,mode='buy',selected='',focus=''){
+   }else{toast('物资或路银不足，暂无法交易。');shopPanel(id,mode,selected);}
+  };
+ }
+-function homePanel(){let h=state.home;panel('旅人家园',materials()+(h.claimed?'<p>这块院落属于你的旅人。四块农田、基础庭院四个建造位，加上小屋西南侧的自由规划庭院。种植随探索时间成长；旅行和战斗都能让它们成熟。</p><div class="panel-row"><b>农田</b><small>'+homePlotEntries(h).filter(p=>plotStage(h,p.id)>0).length+' / '+homePlotEntries(h).length+' 已种植</small></div><div class="panel-row"><b>建造</b><small>'+Object.keys(h.builds).length+' / 4 · 到建造位按 E</small></div><div class="panel-row"><b>拓建庭院</b><button id="homeParcelOpen">规划自己的庭院</button></div><div class="panel-row"><b>伙伴庭院</b><button id="homeGardenOpen">查看庭院安置</button></div><div class="panel-row"><b>牧作区</b><button id="homeRanchOpen">安排伙伴与设施</button></div>':'<p>牧场边的闲置院落开放给旅行者。领取后可种植、制作、搭建庭院设施。无需付费。</p><button class="primary" id="claimHome">领取院落</button>'));$('panelBody').onclick=e=>{if(e.target.closest('#homeParcelOpen')){parcelPanel();return;}if(e.target.closest('#homeGardenOpen')){gardenPanel();return;}if(e.target.closest('#homeRanchOpen')){ranchPanel();return;}if(e.target.closest('#claimHome')&&claim(h)){processSide('home:claim');save();toast('已领取旅人家园。');homePanel();}};}
++// Present the same actual source models throughout the home ledger, not
++// invented inventory thumbnails. Cache only immutable art by kind/stage.
++const homeArtCache=new Map();
++function drawHomeLedgerArt(){
++ for(const el of $('panelBody').querySelectorAll('[data-home-item-art],[data-home-facility-art],[data-home-crop-art],[data-home-ranch-art],[data-home-pet-art]')){
++  const {homeItemArt:item,homeFacilityArt:facility,homeCropArt:crop,homeRanchArt:ranch,homePetArt:pet,stage,hero}=el.dataset;
++  const k=JSON.stringify([item,facility,crop,ranch,pet,stage,hero]);let a=homeArtCache.get(k);
++  if(!a){const big=hero==='true',dims=item?[54,44]:big?[170,132]:[108,82];a=pet?portrait(pet,...dims):boxPortrait(item?inventoryArtBoxes(item):facility?facilityPreviewBoxes(facility):ranch?ranchPreviewBoxes(ranch):cropPreviewBoxes(crop,Number(stage)||3),...dims);homeArtCache.set(k,a);}
++  const c=a.cloneNode();c.getContext('2d').drawImage(a,0,0);el.append(c);
++ }
++}
++function homePanel(){let h=state.home;panel('旅人家园',renderHomeOverview(homeOverview(state)));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{if(e.target.closest('#homeParcelOpen')){sound.commandFeedback('select');parcelPanel();return;}if(e.target.closest('#homeGardenOpen')){sound.commandFeedback('select');gardenPanel();return;}if(e.target.closest('#homeRanchOpen')){sound.commandFeedback('select');ranchPanel();return;}if(e.target.closest('#claimHome')&&claim(h)){processSide('home:claim');save();sound.commandFeedback('confirm');toast('已领取旅人家园。');homePanel();}};
++}
+ function ranchStaffingLine(status){
+  if(status.ready.length)return '寄存区有 '+status.ready.length+' 位可安排';
+  if(status.stored.length)return '寄存伙伴需要恢复体力';
+@@ -2348,16 +2362,17 @@ function ranchStationPanel(id){
+   if(Object.hasOwn(b.dataset,'ranchRemove')){if(ranchRemove(state,id)){syncBuilds();save();ranchStationPanel(id);toast('已返还建造材料。');}}
+  };
+ }
+-function plotPanel(n){
++function plotPanel(n,selected=null){
+  const h=state.home;if(!h.claimed){homePanel();return;}const info=cropInfo(h,n.id),s=info.stage;
+- const cards=Object.entries(CROPS).filter(([k])=>availableCrop(h,k)).map(([k,c])=>'<button class="crop-card" data-plant="'+k+'" '+(h.seed<1?'disabled':'')+'><span class="crop-icon" data-crop-icon="'+k+'"></span><span><b>'+c.n+'</b><small>'+c.role+' · '+cropDuration(h,n.id,k).grow+'秒探索</small><p>'+c.intro+'</p><strong>'+cropYieldText(k)+'</strong></span></button>').join('');
+  const tending=cropTendOptions(state,n.id,lead()?.id),careText=info.care?'<p class="crop-care-done">本轮已获伙伴照料，成熟提前 '+info.care.advance+' 秒。收获数量不变。</p>':tending.length?'<div class="crop-care"><div><b>顺手照料</b><small>可选 · 每轮一次 · 不改变产量</small></div>'+tending.map(v=>'<button data-crop-tend="'+encodeURIComponent(v.pet.id)+'" '+(fieldAssist?.care&&!fieldAssist.committed?'disabled':'')+'><span>'+SPECIES[v.pet.species].n+' · '+v.verb+'</span><small>约提前 '+v.advance+' 秒</small></button>').join('')+'</div>':'';
+  const climate=n.greenhouse?'<p class="crop-climate"><b>凝露育苗房</b> · 适合凝露果和星穗花，生长用时减少30%。收获数量与露天农田相同。</p>':'';
+- const content=s===0?'<p>这是一块空田。每次播种使用1份花种，可选已学会的作物种类。旅行时通过野外发现和聚落交流学习新的栽培方法。离家探索后会自然长成，不用浇水或原地等待。</p><div class="crop-grid">'+cards+'</div>':'<div class="crop-current"><span class="crop-icon" data-crop-icon="'+info.kind+'" data-crop-stage="'+s+'"></span><span><h3>'+info.n+' · '+(s===3?'已成熟':info.kind==='rootcap'?(s===1?'菌丝萌发':'菌帽生长'):(s===1?'发芽':'长叶开花'))+'</h3><p>'+info.intro+'</p><b>'+cropYieldText(info.kind)+'</b></span></div>'+(s===3?'<button class="primary" data-harvest>收获</button>':'<div class="crop-progress"><span style="width:'+Math.min(100,Math.round(info.elapsed/info.grow*100))+'%"></span></div><p>剩余约 '+Math.ceil(info.remaining)+' 秒活跃探索。继续你的旅行即可。</p>');
+- panel(n.greenhouse?n.n:'家园农田',materials()+climate+content+careText);
+- for(const el of $('panelBody').querySelectorAll('[data-crop-icon]'))el.append(boxPortrait(cropPreviewBoxes(el.dataset.cropIcon,Number(el.dataset.cropStage)||3),82,76));
+- $('panelBody').onclick=e=>{const k=e.target.closest('[data-plant]')?.dataset.plant;
+- if(k){if(plant(h,n.id,k)){closePanel();gatherFx=beginPlotWork(n,player,time,ground,'plant',k);save();toast('已播种 '+CROPS[k].n+'。');}else toast('没有足够花种，或这块田已有作物。');return;}
++ const content=s===0?renderCropPicker(h,n.id,selected,!!n.greenhouse):renderPlantedCrop(info);
++ panel(n.greenhouse?n.n:'家园农田','<div class="homestead-ledger">'+renderHomeResources(homesteadResources(state))+climate+content+careText+'</div>');
++ drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{const choice=e.target.closest('[data-crop-select]')?.dataset.cropSelect;
++ if(choice){sound.commandFeedback('select');plotPanel(n,choice);if(innerWidth<=750)$('panelBody').querySelector('.crop-plant-detail')?.scrollIntoView({block:'nearest',behavior:'auto'});return;}
++ const k=e.target.closest('[data-plant]')?.dataset.plant;
++ if(k){if(plant(h,n.id,k)){closePanel();gatherFx=beginPlotWork(n,player,time,ground,'plant',k);sound.commandFeedback('confirm');save();toast('已播种 '+CROPS[k].n+'。');}else toast('没有足够花种，或这块田已有作物。');return;}
+  const encodedPetId=e.target.closest('[data-crop-tend]')?.dataset.cropTend,petId=encodedPetId?decodeURIComponent(encodedPetId):null;
+  if(petId){
+   if(fieldAssist){toast('等等，伙伴正在忙。');return;}
+@@ -2370,7 +2385,7 @@ function plotPanel(n){
+   const route=cropTendRoute(n,player,sources,opts);if(!route){toast('先站到农田边的空地，再让伙伴照料。');return;}
+   closePanel();startFieldAssist({...route,id:n.id,care:plan,summoned:!leader},pet);return;
+  }
+- if(e.target.closest('[data-harvest]')&&harvest(h,n.id)){if(info.kind==='lamp')processSide('home:harvest');if(info.kind==='dew')ledgerOptional(state.journey,'home:dew-harvest');closePanel();gatherFx=beginPlotWork(n,player,time,ground,'harvest',info.kind);save();toast('收获 '+cropYieldText(info.kind)+'。');}
++ if(e.target.closest('[data-harvest]')&&harvest(h,n.id)){if(info.kind==='lamp')processSide('home:harvest');if(info.kind==='dew')ledgerOptional(state.journey,'home:dew-harvest');closePanel();gatherFx=beginPlotWork(n,player,time,ground,'harvest',info.kind);sound.commandFeedback('confirm');save();toast('收获 '+cropYieldText(info.kind)+'。');}
+  };
+ }
+ const finishingMaterial=kind=>Object.entries(GOODS[kind]?.need||{wood:1}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'wood';
