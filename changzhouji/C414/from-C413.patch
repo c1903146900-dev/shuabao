@@ -1,0 +1,324 @@
+diff --git a/design/c414-sun-screen.md b/design/c414-sun-screen.md
+new file mode 100644
+index 0000000..5df09eb
+--- /dev/null
++++ b/design/c414-sun-screen.md
+@@ -0,0 +1,9 @@
++# C414 · 晴穗村与苗床遮阳帘
++
++目标：让专属种子通过地方生活中的实际问题取得，而非与NPC交互两次自动无条件获得。晴穗穗苗相同的水、不同日照状态：一床卷叶、一床挺拔；观察两者后可以帮白蔻展开已经安装好的织布遮帘。小苗不会立刻神奇长高，白蔻随后送一颗从健康苗留下的种源。无需属性/某只宠物/战斗/物资花费或反复浇水。
++
++与原空间融为一体的窄木框、石脚、滚帘、绳柄、铜扣、横轨与布条。收起24个原生部件，展开51个；1.7秒沿实体木轨逐渐展开，实际玩家直立伸手拉绳反馈，不产生虚假手持素材。范围和地面高度校验，从苗床正面操作，不改变原行路与静态世界证明。后续显示真实帘布永久状态，旧档已经取得种子的保持已有解锁，不凭空补发或被强迫重玩。
++
++实际浏览器独立单草宠存档：已经观察两床的夹阶段，从(92,-188.4)面向床，E 拉帘，实体轨道上的布实际逐段展出，首人称可见绳柄和遮帘；D真走到白蔻身边，E 多行回话并手持种袋，完成取得1种，行囊普通花种仍2、捕捉器5、木3石2、晴绒穗籽1。改进帘面条片重叠避免透缝，重启本地预览续档检查新布面、实际与白蔻二次对话、行囊仍1；另有旧档逻辑和正常两床检查、种植收获验证。未实测从完全未经观察的浏览器自然长路（逻辑与旧路线测试已过），旧在线体验版不变。
++
++最终源代码 430/430 项完整回归全部零退出，旧体验版不更新。
+diff --git a/lab/cultivar-economy-check.mjs b/lab/cultivar-economy-check.mjs
+index 43ffac5..8bc6d8b 100644
+--- a/lab/cultivar-economy-check.mjs
++++ b/lab/cultivar-economy-check.mjs
+@@ -1,3 +1,4 @@
++import {spreadSunScreen} from '../src/sun-screen.mjs';
+ import assert from 'node:assert/strict';
+ import {newHome,restoreHome,claim,plant,harvest,tickHome,build,gather} from '../src/home.mjs';
+ import {CULTIVARS,cultivarEntries,seedAmount,grantCultivarSeed,knownSpecialty} from '../src/cultivar-economy.mjs';
+@@ -18,7 +19,7 @@ import {renderFacilityUse,facilityUseView} from '../src/facility-view.mjs';
+ const state={home:newHome(),party:[makePet('brook',5,'main')],box:[makePet('ember',2,'warm')],capture:5,sideFacts:{}};
+ const h=state.home;assert(claim(h));h.seed=12;h.wood=12;h.stone=9;
+ assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'young'));assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'mature').revealed);assert(gatherRootSpore(state));assert(!gatherRootSpore(state));assert.equal(h.seed,12);assert.equal(h.rootSpore,1);assert(h.unlocks.rootCap);
+-assert(!gatherShadeBloom(state));assert(clearShadeDrain(state));assert(gatherShadeBloom(state));assert(gatherMoonFleece(state,MOON_RIDGE_SEED.id));assert(inspectSunBed(state,'dry'));assert(inspectSunBed(state,'shade'));assert(learnSunFlax(state));assert.equal(h.seed,12);assert.equal(h.shadeSeed,1);assert.equal(h.moonSeed,1);assert.equal(h.flaxSeed,1);
++assert(!gatherShadeBloom(state));assert(clearShadeDrain(state));assert(gatherShadeBloom(state));assert(gatherMoonFleece(state,MOON_RIDGE_SEED.id));assert(inspectSunBed(state,'dry'));assert(inspectSunBed(state,'shade'));assert(spreadSunScreen(state));assert(learnSunFlax(state));assert.equal(h.seed,12);assert.equal(h.shadeSeed,1);assert.equal(h.moonSeed,1);assert.equal(h.flaxSeed,1);
+ assert(!plant(h,'plot-1','dew'));h.unlocks.dewCrop=true;assert(!plant(h,'plot-1','dew'));grantCultivarSeed(h,'dew');assert.equal(h.dewSeed,1);
+ let v=cropPlantPreview(h,'plot-1','rootcap');assert.equal(v.seedLabel,'苔铃孢囊');assert(v.allowed&&v.seed===1&&v.after===0);assert(renderCropPicker(h,'plot-1','rootcap').includes('苔铃孢囊'));
+ assert(plant(h,'plot-1','rootcap'));assert.equal(h.rootSpore,0);assert.equal(h.seed,12);assert(!plant(h,'plot-2','rootcap'));
+diff --git a/lab/field-camp-check.mjs b/lab/field-camp-check.mjs
+index e9406de..f822e5e 100644
+--- a/lab/field-camp-check.mjs
++++ b/lab/field-camp-check.mjs
+@@ -1,3 +1,4 @@
++import {spreadSunScreen} from '../src/sun-screen.mjs';
+ import assert from 'node:assert/strict';
+ import {createWorld,ground,canWalk,stepSupportHeight,roadDistance,pondAt,cameraClear} from '../src/world.mjs';
+ import {newHome,restoreHome,claim,plant,harvest,tickHome,build} from '../src/home.mjs';
+@@ -20,7 +21,7 @@ const interior=p=>({x:p.x,z:p.z-.44,y:ground(p.x,p.z-.44)});
+ assert(!campKitKnown(s)&&!craftCampKit(s));assert(inspectCamp(s,west));assert(campKitKnown(s));assert(!inspectCamp(s,south));assert.equal(campPlaces(s).length,2);
+ assert(!deployCamp(s,west.id,stand(west),ground));assert(!restAtCamp(s,west.id,stand(west),ground));
+ const h=s.home;assert(claim(h));h.wood=16;h.stone=12;
+-assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&learnSunFlax(s));
++assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&spreadSunScreen(s)&&learnSunFlax(s));
+ assert(plant(h,'plot-1','moon')&&plant(h,'plot-2','flax'));tickHome(h,201);assert(harvest(h,'plot-1')&&harvest(h,'plot-2'));
+ assert(ranchBuild(s,'pasture')&&ranchAssign(s,'pasture','warm'));for(let n=0;n<130;n++)tickRanch(s,1);const got=ranchCollect(s,'pasture');assert.equal(got.warmDown,2);
+ assert(campKitPreview(s).can);assert(!craftCampKit(s),'actual workbench required');assert(build(h,'build-1','table'));
+diff --git a/lab/mist-weave-bridge-check.mjs b/lab/mist-weave-bridge-check.mjs
+index ea09da6..f755162 100644
+--- a/lab/mist-weave-bridge-check.mjs
++++ b/lab/mist-weave-bridge-check.mjs
+@@ -1,3 +1,4 @@
++import {spreadSunScreen} from '../src/sun-screen.mjs';
+ import assert from 'node:assert/strict';
+ import {newHome,restoreHome,claim,build,plant,harvest,tickHome} from '../src/home.mjs';
+ import {gatherMoonFleece} from '../src/moonfleece.mjs';
+@@ -18,7 +19,7 @@ let s={home:newHome(),party:[makePet('bud',3,'ally-1')],sideFacts:{},capture:5};
+ assert(!bridgeKitKnown(s));assert(bridgeKitKnown({home:{unlocks:{moonFleece:true,sunFlax:true}}}));assert(!bridgeKitPreview(s).can);assert(!inventoryItems(s).some(i=>i.key===BRIDGE_KIT.key));assert(!mistWeaveFloors(s).length);
+ assert(!mistWeaveInspect(s,P.east.id,start,ground));assert(mistWeaveInspect(s,P.west.id,start,ground));assert(!mistWeaveInspect(s,P.west.id,start,ground));assert(bridgeKitKnown(s));assert(!bridgeKitPreview(s).can);
+ assert(!installMistWeave(s,P.west.id,start,ground));assert(mistWeavePlace(s)&&!mistWeaveChart(s).length);assert(renderMistWeave(mistWeaveInstallView(s,P.west.id,start,ground)).includes('缺少桥绳套件'));
+-assert(claim(s.home));s.home.wood=10;s.home.stone=8;assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&learnSunFlax(s));
++assert(claim(s.home));s.home.wood=10;s.home.stone=8;assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&spreadSunScreen(s)&&learnSunFlax(s));
+ assert(plant(s.home,'plot-1','moon')&&plant(s.home,'plot-2','flax'));tickHome(s.home,201);assert(harvest(s.home,'plot-1')&&harvest(s.home,'plot-2'));assert.deepEqual([s.home.moonLint,s.home.sunLint,s.home.moonSeed,s.home.flaxSeed],[1,2,1,1]);assert(bridgeKitPreview(s).can);assert(!craftBridgeKit(s),'never craft without a physical workstation');
+ assert(build(s.home,'build-1','table'));const beforeWood=s.home.wood;const careView=facilityUseView(s,'table');const bridgeView=facilityUseView(s,'table',{recipe:'bridge'});
+ assert(renderFacilityUse(careView).includes('data-life-recipe="bridge"')&&renderFacilityUse(careView).includes('lifeCareCraft'));assert(renderFacilityUse(bridgeView).includes('lifeBridgeCraft')&&renderFacilityUse(bridgeView).includes('晴绒细纤'));
+diff --git a/lab/sun-hamlet-check.mjs b/lab/sun-hamlet-check.mjs
+index 8e007ad..95568c8 100644
+--- a/lab/sun-hamlet-check.mjs
++++ b/lab/sun-hamlet-check.mjs
+@@ -1,3 +1,4 @@
++import {spreadSunScreen} from '../src/sun-screen.mjs';
+ import assert from 'node:assert/strict';
+ import {SUN_HAMLET,SUN_HAMLET_PATHS,SUN_HAMLET_PEOPLE,SUN_HAMLET_SITES,SUN_HAMLET_WILDS,sunHamletAt,sunHamletVertex,markSunHamlet,inspectSunBed,sunHamletReady,learnSunFlax,restoreSunFlax,sunHamletGrowerLines,sunHamletResidentPet} from '../src/sun-hamlet.mjs';
+ import {eastSaddleVertex} from '../src/east-saddle.mjs';
+@@ -19,6 +20,6 @@ for(const p of SUN_HAMLET_PEOPLE){assert(canWalk(w,p.x,p.z,ground(p.x,p.z),.33,2
+ const pet=sunHamletResidentPet(2,ground);assert(canWalk(w,pet.x,pet.z,pet.y,.45,.9));
+ for(const p of Object.values(SUN_HAMLET_SITES)){assert(w.sites.some(s=>s.id===p.id));let count=0;for(let dx=-2.8;dx<2.8;dx+=.2)for(let dz=-2.8;dz<2.8;dz+=.2){if(Math.hypot(dx,dz)>2.8)continue;const x=p.x+dx,z=p.z+dz;if(canWalk(w,x,z,ground(x,z),.33,2.3))count++;}assert(count>40);}
+ assert.deepEqual(FIELD_SPAWNS.slice(58,60),SUN_HAMLET_WILDS);assert.equal(FIELD_SPAWNS.length,FIELD_LEVELS.length);
+-const state={home:newHome(),sideFacts:{},party:[]};assert(!availableCrop(state.home,'flax'));assert(markSunHamlet(state));assert(!markSunHamlet(state));assert(inspectSunBed(state,'dry'));assert(!learnSunFlax(state));assert(inspectSunBed(state,'shade'));assert(sunHamletReady(state));assert(sunHamletGrowerLines(state).at(-1).includes('一颗'));assert(learnSunFlax(state));assert.equal(state.home.seed,2);assert.equal(state.home.flaxSeed,1);assert(!learnSunFlax(state));assert(availableCrop(state.home,'flax'));
++const state={home:newHome(),sideFacts:{},party:[]};assert(!availableCrop(state.home,'flax'));assert(markSunHamlet(state));assert(!markSunHamlet(state));assert(inspectSunBed(state,'dry'));assert(!learnSunFlax(state));assert(inspectSunBed(state,'shade'));assert(!sunHamletReady(state));assert(!learnSunFlax(state));assert(spreadSunScreen(state));assert(sunHamletReady(state));assert(sunHamletGrowerLines(state).at(-1).includes('一颗'));assert(learnSunFlax(state));assert.equal(state.home.seed,2);assert.equal(state.home.flaxSeed,1);assert(!learnSunFlax(state));assert(availableCrop(state.home,'flax'));
+ let saved=JSON.parse(JSON.stringify(state));delete saved.home.unlocks.sunFlax;saved.home=restoreHome(saved.home);assert(restoreSunFlax(saved));assert(claim(saved.home));assert(plant(saved.home,'plot-1','flax'));assert.equal(saved.home.seed,2);assert.equal(saved.home.flaxSeed,0);tickHome(saved.home,180);assert.equal(cropInfo(saved.home,'plot-1').stage,3);assert(cropYieldText('flax').includes('纤料'));const models=[];homeModels(models,saved.home,()=>6.5,{x:24,z:42},2);assert(models.length>100&&models.every(Number.isFinite));assert(harvest(saved.home,'plot-1'));assert.equal(saved.home.fiber,1);assert.equal(saved.home.seed,2);assert.equal(saved.home.flaxSeed,1);assert.equal(saved.home.sunLint,2);assert(!harvest(saved.home,'plot-1'));
+ console.log({tiles:tiles.length,range:[lo,hi],approach:walk(SUN_HAMLET_PATHS[0]),rooms:homes.length,returnCultivar:true});
+diff --git a/lab/sun-screen-check.mjs b/lab/sun-screen-check.mjs
+new file mode 100644
+index 0000000..2def870
+--- /dev/null
++++ b/lab/sun-screen-check.mjs
+@@ -0,0 +1,20 @@
++import assert from 'node:assert/strict';
++import {SUN_SCREEN,sunBedsObserved,sunScreenOpen,sunScreenReady,spreadSunScreen,sunScreenLabel,sunScreenReachable,sunScreenFrame,sunScreenModels} from '../src/sun-screen.mjs';
++import {inspectSunBed,sunHamletReady,sunHamletGrowerLines,learnSunFlax,restoreSunFlax} from '../src/sun-hamlet.mjs';
++import {newHome,restoreHome} from '../src/home.mjs';
++import {createWorld,ground,canWalk} from '../src/world.mjs';
++import {beginScreenWork,gatherFrame} from '../src/field-gather.mjs';
++const s={home:newHome(),sideFacts:{}},p=SUN_SCREEN,w=createWorld(),pos={x:p.x,z:p.nearZ+1,y:ground(p.x,p.nearZ+1),yaw:0};
++assert(!sunScreenOpen(s)&&!spreadSunScreen(s)&&!learnSunFlax(s));assert(sunScreenLabel(s)==='日下的苗床');
++assert(inspectSunBed(s,'shade'));assert(!spreadSunScreen(s));assert(inspectSunBed(s,'dry'));assert(sunBedsObserved(s));assert(!sunHamletReady(s));assert(sunHamletGrowerLines(s).at(-1).includes('绳'));assert(sunScreenLabel(s)==='拉开苗床遮帘');
++assert(sunScreenReachable(pos,ground));assert(!sunScreenReachable({...pos,z:pos.z+2},ground));assert(!sunScreenReachable({...pos,y:pos.y+2},ground));
++assert(canWalk(w,pos.x,pos.z,pos.y,.33,2.3));
++const b=(o,x,y,z,W,H,D,c,r,tag)=>o.push(x,y,z,W,H,D,0,0,0,r,tag),parts=(state,t,start)=>{const o=[];sunScreenModels(o,state,t,pos,ground,b,start);return o;};
++const folded=parts(s,0,-Infinity);assert(folded.length>200&&folded.every(Number.isFinite));
++assert(spreadSunScreen(s));assert(!spreadSunScreen(s));assert(sunScreenReady(s));assert(sunHamletReady(s));assert(sunScreenLabel(s)==='查看遮阳苗床');
++assert.equal(s.home.flaxSeed,0);assert.equal(sunScreenFrame(s,3,3).travel,0);assert(sunScreenFrame(s,3.8,3).travel>.35);assert(sunScreenFrame(s,3.8,3).rope>.20);assert.equal(sunScreenFrame(s,5,3).travel,1);const full=parts(s,5,3);assert(full.length>folded.length&&full.every(Number.isFinite));
++for(let i=0;i<full.length;i+=11){const [x,y,z,W,H,D]=full.slice(i,i+6);if(H>.7&&W>.06&&W<.15&&D<.15&&y<ground(x,z)+2.3){assert(x-W/2>=p.x-1.10&&x+W/2<=p.x+1.1);assert(z-D/2>=p.z-1.24&&z+D/2<=p.z+1.24);}}
++const fx=beginScreenWork({id:'sunhamlet-dry',x:p.x,z:p.nearZ},pos,10,ground);assert(fx&&fx.work==='screen');const hand=gatherFrame(fx,pos,10.70);assert(hand&&hand.signal>.65&&hand.gatherCrouch<.2&&!hand.token&&!hand.storyProp);
++const copy=JSON.parse(JSON.stringify(s));copy.home=restoreHome(copy.home);assert(sunScreenOpen(copy)&&sunHamletReady(copy));assert.equal(sunScreenFrame(copy,0).travel,1);assert(learnSunFlax(copy));assert.equal(copy.home.flaxSeed,1);assert(!learnSunFlax(copy));
++const old={home:restoreHome({unlocks:{sunFlax:true}}),sideFacts:{'sunhamlet:learned':true}};assert(sunScreenOpen(old)&&!spreadSunScreen(old)&&restoreSunFlax(old));assert(!learnSunFlax(old));
++console.log({folded:folded.length/11,expanded:full.length/11,sourceOnce:true,oldSave:true,handPose:true,screenReachable:true});
+diff --git a/src/cultivar-economy.mjs b/src/cultivar-economy.mjs
+index 1b0d219..0fd1aec 100644
+--- a/src/cultivar-economy.mjs
++++ b/src/cultivar-economy.mjs
+@@ -5,7 +5,7 @@ export const CULTIVARS=Object.freeze({
+  rootcap:Object.freeze({unlock:'rootCap',seed:'rootSpore',seedName:'苔铃孢囊',product:'rootGel',productName:'苔铃菌髓',color:'#bf9a71',source:'伏根林径湿润老树根的自然落孢囊',duration:150,sprout:45}),
+  shade:Object.freeze({unlock:'shadeBloom',seed:'shadeSeed',seedName:'荫铃花籽',product:'shadeNectar',productName:'荫铃花露',color:'#90a9cf',source:'背光石庭裂岩下已经疏通的雨水石盏中',duration:195,sprout:58}),
+  moon:Object.freeze({unlock:'moonFleece',seed:'moonSeed',seedName:'月绒花籽',product:'moonLint',productName:'月绒纤丝',color:'#b4d1c6',source:'绒灯西林北侧枝穹门背风树根缝隙中',duration:200,sprout:60}),
+- flax:Object.freeze({unlock:'sunFlax',seed:'flaxSeed',seedName:'晴绒穗籽',product:'sunLint',productName:'晴绒细纤',color:'#d4b382',source:'晴穗村实地观察两种苗床后，由种植人分享',duration:180,sprout:54}),
++ flax:Object.freeze({unlock:'sunFlax',seed:'flaxSeed',seedName:'晴绒穗籽',product:'sunLint',productName:'晴绒细纤',color:'#d4b382',source:'晴穗村观察苗床并帮育苗人展开遮阳帘后获得',duration:180,sprout:54}),
+  dew:Object.freeze({unlock:'dewCrop',seed:'dewSeed',seedName:'凝露果籽',product:null,productName:'凝露果',color:'#8bd4ce',source:'明昼城凉井水庭完成真实支线后，由育苗人赠予',duration:180,sprout:55})
+ });
+ export const cultivarEntries=Object.entries(CULTIVARS);
+diff --git a/src/field-gather.mjs b/src/field-gather.mjs
+index 3b9b5fe..f05b21d 100644
+--- a/src/field-gather.mjs
++++ b/src/field-gather.mjs
+@@ -43,16 +43,20 @@ export function beginDrainWork(n,player,time,ground){
+  return {id:n.id,type:'leaf',work:'clear',start:time,duration:1.58,x:n.x,z:n.z,y:ground(n.x,n.z)+.11,
+    at:{x:player.x,y:player.y,z:player.z},yaw:player.bodyYaw??player.yaw??0};
+ }
++export function beginScreenWork(n,player,time,ground){
++ if(!n?.id||Math.hypot(n.x-player.x,n.z-player.z)>1.95)return null;
++ return {id:n.id,type:'fiber',work:'screen',start:time,duration:1.7,x:n.x,z:n.z,y:ground(n.x,n.z)+1.38,at:{x:player.x,y:player.y,z:player.z},yaw:player.bodyYaw??player.yaw??0};
++}
+ function plotWorkFrame(fx,player,age,{first,camera,clear}){
+- const u=age/fx.duration,clearing=fx.work==='clear',placing=fx.work==='plant'||fx.work==='build',building=fx.work==='build'||fx.work==='remove',turn=E(u/.19)*(1-E((u-.83)/.17)),
+-  down=E((u-.09)/.24)*(1-E((u-.68)/.30)),reach=E((u-.17)/.24)*(1-E((u-.65)/.25)),
++ const u=age/fx.duration,pulling=fx.work==='screen',clearing=fx.work==='clear'||pulling,placing=fx.work==='plant'||fx.work==='build',building=fx.work==='build'||fx.work==='remove',turn=E(u/.19)*(1-E((u-.83)/.17)),
++  down=(pulling?.14:1)*E((u-.09)/.24)*(1-E((u-.68)/.30)),reach=E((u-.17)/.24)*(1-E((u-.65)/.25)),
+   dx=fx.x-player.x,dz=fx.z-player.z,face=Math.hypot(dx,dz)>.02?Math.atan2(dx,-dz):fx.yaw,yaw=fx.yaw+angle(fx.yaw,face)*turn;
+  const signal=(building?.85:placing?.74:.98)*reach+.17*turn,cy=Math.cos(yaw),sy=Math.sin(yaw),
+-  hand={x:player.x+cy*.38+sy*(.21+.49*reach),y:player.y+1.03-.27*down+.10*turn,z:player.z+sy*.38-cy*(.21+.49*reach)};
++  hand={x:player.x+cy*.38+sy*(.21+.49*reach),y:player.y+(pulling?1.24:1.03)-.27*down+.10*turn,z:player.z+sy*.38-cy*(.21+.49*reach)};
+  let viewHand=null,viewArm=null;
+  if(first&&camera&&u>.05&&u<.94){
+   const {forward,right,up}=cameraBasis(camera),A=(f,r,v)=>camera.eye.map((x,i)=>x+forward[i]*f+right[i]*r+up[i]*v),rise=E(u/.17)*(1-E((u-.78)/.16)),
+-   start=A(.30,.49,-.59),elbow=A(.46+.04*reach,.50,-.51-.07*down),end=A(.69+.10*reach,.33-.07*reach,-.32-.15*down-.16*(1-rise)),wrist=end.map((x,i)=>lerp(elbow[i],x,.76));
++   start=A(.30,.49,-.59),elbow=A(.46+.04*reach,.50,-.51-.07*down),end=A(.69+.10*reach,.33-.07*reach,(pulling?-.09:-.32)-.15*down-.16*(1-rise)),wrist=end.map((x,i)=>lerp(elbow[i],x,.76));
+   if([start,elbow,wrist,end].every(p=>clear(...p))){viewArm={start,elbow,wrist,end,right,up};viewHand={x:end[0],y:end[1],z:end[2]};}
+  }
+  const goal=viewHand||hand,spot={x:fx.x,y:fx.y,z:fx.z},hold=placing?u>.085&&u<.44:u>.64&&u<.85;
+diff --git a/src/main.mjs b/src/main.mjs
+index 2df48c1..5fe32de 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {sunBedsObserved,sunScreenOpen,spreadSunScreen,sunScreenLabel,sunScreenReachable,sunScreenModels} from './sun-screen.mjs';
+ import {CAMP_SITES,CAMP_BY_ID,campSiteModel,campSiteLabel,campReachable,inspectCamp,campView,deployCamp,packCamp,restAtCamp,campSolids,fieldCampModels,campPreviewBoxes,campPlaces,campJournal,campLight} from './field-camp.mjs';
+ import {renderFieldCamp} from './field-camp-view.mjs';
+ import {craftCareKit,craftBridgeKit,craftTravelLamp,toggleTravelLamp,craftCampKit} from './life-craft.mjs';
+@@ -196,7 +197,7 @@ import {FOREST_PRACTICE,forestPracticeActors,practiceCopperModels} from './fores
+ import {SIDE,SIDE_NPCS,SIDE_SITES,TRAINERS,offered,acceptSide,sideTick,sideInit} from './side.mjs';
+ import {CROPS,cropInfo,cropYieldText,cropPreviewBoxes,availableCrop,cropDuration} from './crops.mjs';
+ import {PARCEL,parcelReserve,restoreParcel,parcelState,parcelAtCell,parcelCells,parcelFootprint,parcelCanPlace,parcelPlace,parcelRelocate,parcelRemove,parcelEntries,parcelClearForPlayer,parcelSites,parcelHasPlants} from './home-parcel.mjs';
+-import {beginGather,beginPlotWork,beginBuildWork,beginDrainWork,gatherFrame,drawGatherToken} from './field-gather.mjs';
++import {beginGather,beginPlotWork,beginBuildWork,beginDrainWork,beginScreenWork,gatherFrame,drawGatherToken} from './field-gather.mjs';
+ import {nodeAmount} from './resource-art.mjs';
+ import {HOME,PLOTS,SLOTS,NODES,GOODS,newHome,restoreHome,homePlotEntries,availableGood,claim,gather,availableNode,plotStage,plotPrompt,plant,harvest,build,remove,craftCapture,tickHome,homeActiveTime,buildSolids,homeModels,homeLights,facilityPreviewBoxes,buildSlotPrompt} from './home.mjs';
+ import {CHAPTER,PRISMS,CHIMES,LIGHTS,LIGHT_COLOR,SITE_LINES,restoreChapter,stageIndex,stageIs,advance,goal,decide,turnPrism,strikeChime,conversation,careObjective,beginCare,careIntake,careTurn,careFinish,optionalCareAvailable,noteNightClock,carePatientCalm,CARE_MODES,CLINIC_NURSE_POSITION,escortObjective,escortStep,evidenceObjective,evidenceSiteAvailable,beginEvidence,evidenceAct,evidenceFinish,clockStudyObjective,beginClockStudy,clockStudyAct,finishNarrativeClock,diagnoseClock,CLOCK_DIAGNOSES,borderObjective,borderAct,lakeStoryObjective,beginLakeStory,lakeStoryAct,stabilizerObjective,briefStabilizer} from './chapter.mjs';
+@@ -272,7 +273,7 @@ let clinicCareChangedAt=[-Infinity,-Infinity];
+ let clockReach=null,clockApproach=null,clockWitness=false,mistWitness=false,storyFx=freshStoryFx(),escortFx=freshEscort(null),branchCleared=-Infinity,archiveOpened=-Infinity,archiveRelease=-Infinity,archiveDialChanged=-Infinity,arrivalOfferAt=-Infinity,borderDeliveredAt=-Infinity,borderClinicAt=-Infinity;
+ let grottoFx=newGrottoMotion();
+ let contractCacheFx=null,contractFieldUntil=0;
+-let footContacts=[],gatherFx=null,rootSporeRevealAt=-Infinity,shadeDrainRevealAt=-Infinity,mistWeaveRevealAt=-Infinity,mistWeaveTransit={entry:null},sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
++let footContacts=[],gatherFx=null,rootSporeRevealAt=-Infinity,shadeDrainRevealAt=-Infinity,sunScreenRevealAt=-Infinity,mistWeaveRevealAt=-Infinity,mistWeaveTransit={entry:null},sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
+ const paths=CHAPTER;
+ function playChime(freq){sound.chime(freq);}
+ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
+@@ -363,7 +364,7 @@ function showStartTitle(){
+ }
+ function stopClockWitness(){if(clockWitness){clockWitness=false;delete document.body.dataset.clockWitness;}}
+ function stopMistWitness(){if(mistWitness){mistWitness=false;delete document.body.dataset.mistWitness;}}
+-function begin(d){rootSporeRevealAt=-Infinity;shadeDrainRevealAt=-Infinity;mistWeaveRevealAt=-Infinity;mistWeaveTransit={entry:null};Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
++function begin(d){rootSporeRevealAt=-Infinity;shadeDrainRevealAt=-Infinity;sunScreenRevealAt=-Infinity;mistWeaveRevealAt=-Infinity;mistWeaveTransit={entry:null};Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
+  ridgeRide=null;lichenRuntime={hold:0};gardenCareFx=null;
+  Object.assign(trackRuntime,createTrackRuntime());const rare=WILD.find(w=>w.id==='sandear-rare');if(rare){rare.entry=null;rare.x=rare.hx;rare.z=rare.hz;rare.y=ground(rare.x,rare.z);rare.field=null;}
+  arrivalCandidate=null;arrivalWatch=null;arrivalRepairAt=-Infinity;arrivalRepair=null;arrivalContact=null;arrivalInspect=null;arrivalOfferView=null;delete document.body.dataset.arrivalContact;delete document.body.dataset.markerRepair;skipArrivalReveal();arrivalRevealAt=!d&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now():-Infinity;storyFx=freshStoryFx();clinicCareChangedAt=[-Infinity,-Infinity];berthRepairedAt=-Infinity;yardMovedAt=-Infinity;yardMoving=false;arrivalOfferAt=-Infinity;borderDeliveredAt=-Infinity;borderClinicAt=-Infinity;branchCleared=-Infinity;archiveOpened=-Infinity;archiveRelease=-Infinity;archiveDialChanged=-Infinity;for(const w of WILD)if(w.story){if(w.story==='warden'){w.hx=-58;w.hz=-90;}w.entry=null;w.x=w.hx;w.z=w.hz;w.y=ground(w.x,w.z);w.field=null;if(w.story==='mist'){w.guardAmount=0;w.pose=null;w.animWalk=0;}}
+@@ -871,6 +872,7 @@ function nearest(shownId=null){
+ function interactionPresentation(n){
+  if(n?.id===ROOT_SEED.id||n?.id===ROOT_YOUNG.id)return {...n,n:rootSporeSiteLabel(state,n.id)};
+  if(n?.id===SHADE_SEED.id)return {...n,n:shadeBasinLabel(state,!shadeDrainFrame(state,time,shadeDrainRevealAt).seedVisible)};
++ if(n?.id==='sunhamlet-dry')return {...n,n:sunScreenLabel(state)};
+  if(n?.id===MOON_FLEECE_SEED.id)return {...n,n:'观察月绒花空壳'};
+  if(n?.kind==='fieldCamp')return {...n,n:campSiteLabel(state,CAMP_BY_ID[n.campId])};
+  if(n?.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang)return {...n,n:clockRopeReach(player,ground,(x,y,z,r)=>cameraClear(world,x,y,z,r))?'拉响晨钟':clockApproachCandidate(player,ground)?'靠近并拉响晨钟':'钟绳 · 铜纹脚踏板'};
+@@ -1489,7 +1491,12 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+  if(n.kind==='sunHamlet'){
+   if(n.id==='sunhamlet-basin'){openDialog(n.n,['坛口的青釉凉凉的。太阳一直照着，水面却被树荫遮了大半。','坛边放了几只小陶罐。居民从这里舀水浇苗，生灵也爱到树荫里歇脚。'],null,null,n);return;}
+   const dry=n.id==='sunhamlet-dry';
+-  openDialog(n.n,dry?['几株嫩叶蜷成细细的一团，土根周围虽湿润，叶尖还是有些发黄。']:['檐下的苗叶舒展，金色穗子微微开裂，露出洁白的纤絮。棚顶的缝里透下细窄的光。'],()=>{
++  if(dry&&sunScreenOpen(state)){openDialog('遮阳苗床',['帘子已经挡下灼人的午光，湿土不再直接曝晒。小苗需要慢慢恢复，不必守在这里。'],null,null,{...n,kind:'fieldIncident',y:n.y+.60});return;}
++  if(dry&&sunBedsObserved(state)){
++   if(!sunScreenReachable(player,ground)){toast('走到苗床前方的绳柄边，再拉帘。');return;}
++   if(spreadSunScreen(state)){sunScreenRevealAt=time;gatherFx=beginScreenWork(n,player,time,ground);ledgerOptional(state.journey,'sunhamlet:screen');save();sound.commandFeedback('confirm');toast('帘布沿木轨展开，幼苗留在阴凉里。');}return;
++  }
++  openDialog(n.n,dry?['几株嫩叶蜷成细细的一团，土根周围虽湿润，叶尖还是有些发黄。','折在木架后面的帘布还没拉开，前方有一道绳柄。']:['檐下的苗叶舒展，金色穗子微微开裂，露出洁白的纤絮。棚顶的缝里透下细窄的光。'],()=>{
+    if(inspectSunBed(state,dry?'dry':'shade')){ledgerOptional(state.journey,n.id);save();}
+   },null,{...n,kind:'fieldIncident',y:n.y+.60});return;
+  }
+@@ -3411,7 +3418,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(state&&time-evolutionBurst>=0&&time-evolutionBurst<2.4){const u=time-evolutionBurst;for(let i=0;i<14;i++){const a=i*Math.PI/7+u*3.7,r=.35+u*.65;box(items,companion.x+Math.cos(a)*r,companion.y+.7+u*.7+Math.sin(i)*.5,companion.z+Math.sin(a)*r,.13,.16,.13,ELEM[lead()?.element]||'#ffe3a1',a,.9);}}
+  if(fieldAssist){const fx=fieldAssistFrame(fieldAssist,time,fieldAssist.deck?(x,z)=>supportHeight(world,x,z,CANOPY.deck+.12):ground,fieldAssistReplacesFollower(fieldAssist,lead(),time)&&Math.hypot(companion.x-fieldAssist.x,companion.z-fieldAssist.z)<5?companion:null);if(fx){animal(items,fx.pet,time,fx.walk);shadow(fx.pet.x,fx.pet.z,.84,.72,fx.pet.y,.75);for(const v of fx.particles)box(items,v.x,v.y,v.z,v.size,v.size,v.size,v.color,Math.PI/4,v.glow);}else fieldAssist=null;}
+  if(phase==='world'){footContacts=keepFootContacts(footContacts,[],time);drawFootContacts(items,footContacts,time,box);}
+- const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);fieldCampModels(items,state,time,player,ground,box);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
++ const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);fieldCampModels(items,state,time,player,ground,box);sunScreenModels(items,state,time,player,ground,box,sunScreenRevealAt);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+diff --git a/src/sun-hamlet.mjs b/src/sun-hamlet.mjs
+index c7dca95..2f918c6 100644
+--- a/src/sun-hamlet.mjs
++++ b/src/sun-hamlet.mjs
+@@ -1,3 +1,4 @@
++import {sunBedsObserved,sunScreenOpen,sunScreenReady} from './sun-screen.mjs';
+ import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
+ // The eastern landform is a lived-in farming settlement, not another quest
+ // marker. Actual terrain, roofs, shade plots and residents share coordinates.
+@@ -63,7 +64,7 @@ export function inspectSunBed(state,which){
+  if(!['dry','shade'].includes(which))return false;
+  state.sideFacts??={};const id='sunhamlet:'+which,first=!state.sideFacts[id];state.sideFacts[id]=true;return first;
+ }
+-export const sunHamletReady=s=>!!(s?.sideFacts?.['sunhamlet:dry']&&s.sideFacts['sunhamlet:shade']);
++export const sunHamletReady=s=>sunScreenReady(s);
+ export function learnSunFlax(s){
+  if(!s?.home||!sunHamletReady(s)||s.sideFacts['sunhamlet:learned'])return false;
+  s.sideFacts['sunhamlet:learned']=true;s.home.unlocks??={};s.home.unlocks.sunFlax=true;grantCultivarSeed(s.home,'flax');return true;
+@@ -74,8 +75,9 @@ export function restoreSunFlax(s){
+ }
+ export function sunHamletGrowerLines(s){
+  if(s?.sideFacts?.['sunhamlet:learned'])return ['你把编篷的晴绒穗种下了吗？它喜欢有风的地方。穗子散开再剪，梗和外絮都能用。'];
+- if(sunHamletReady(s))return ['你也看出来了？同一把种子，放在太阳底下的小苗已经卷起来了，檐下那一床倒还精神。','不是怕光，只是我们这里的太阳不肯落山。苗还小，要给它一点歇息的地方。','拿一颗专门留作种苗的晴绒穗籽吧。你家那边有暮色的话，倒省了这块帘子。等穗子蓬开，把外絮剥下来，就是我们编棚用的好纤料。'];
+- return ['新苗刚冒头的时候最麻烦。你要是有空，去瞧瞧我那两床，日下一床，檐下一床。同样浇水，长出来却不一样。','我还留着几株好苗的种源，等会儿可以分你一份。'];
++ if(sunHamletReady(s))return ['这样就好了。小苗终于可以歇一歇，明早过来看，叶子应当会舒展开来。','我在另一床留了几枚种子，专为留种挑的。这可不是晒干的空壳。','来，拿一颗吧。你家那边如果有暮色，就省了这副帘子。等穗子蓬开再剪，外絮能织棚，梗也别扔。'];
++ if(sunBedsObserved(s)&&!sunScreenOpen(s))return ['你也看出来了？不是缺水，只是咱们这里的太阳不肯落山。','我拿阿绮织的帘子架在日下苗床上了，还没来得及拉开。你从木框前方拉一下那道绳，苗就能歇会儿。'];
++ return ['新苗刚冒头的时候最麻烦。你要是有空，去瞧瞧我那两床，日下一床，檐下一床。同样浇水，长出来却不一样。','我先看看这两床苗，手里的种源都得留着备用。'];
+ }
+ export function buildSunHamlet({B,S,ground,sites,rooms,floors,lights,house,rock,tree}){
+  const F=(x,y,z,w,h,d,c,mat=MAT.STONE,yaw=0)=>B(x,y,z,w,h,d,c,yaw,facetTag(mat));
+diff --git a/src/sun-screen.mjs b/src/sun-screen.mjs
+new file mode 100644
+index 0000000..0f4977a
+--- /dev/null
++++ b/src/sun-screen.mjs
+@@ -0,0 +1,67 @@
++// White-spun crop shade, a permanent local improvement rather than a task
++// requiring consumable material. The cloth rolls along rails over the
++// existing raised bed, never across a public walking lane.
++import {clamp,lerp,smooth} from './math.mjs';
++import {MAT} from './render-lighting.mjs';
++import {facetTag,sailTag,hullTag} from './faceted-geometry.mjs';
++import {packRotation} from './pose.mjs';
++export const SUN_SCREEN=Object.freeze({x:92,z:-191.13,nearZ:-189.68,farZ:-192.22,width:2.13,head:2.51,travel:2.19});
++const fact='sunhamlet:screen';
++export const sunBedsObserved=s=>!!(s?.sideFacts?.['sunhamlet:dry']&&s.sideFacts['sunhamlet:shade']);
++export const sunScreenOpen=s=>!!(s?.sideFacts?.[fact]||s?.sideFacts?.['sunhamlet:learned']);
++export function spreadSunScreen(s){
++ if(!s?.home||!sunBedsObserved(s)||sunScreenOpen(s))return false;
++ s.sideFacts??={};s.sideFacts[fact]=true;return true;
++}
++export const sunScreenReady=s=>sunBedsObserved(s)&&sunScreenOpen(s);
++export function sunScreenLabel(s){return sunScreenOpen(s)?'查看遮阳苗床':sunBedsObserved(s)?'拉开苗床遮帘':'日下的苗床';}
++export function sunScreenReachable(player,ground){
++ const p=SUN_SCREEN;if(!player||Math.abs(player.y-ground(player.x,player.z))>.65)return false;
++ return Math.hypot(player.x-p.x,player.z-p.nearZ)<1.9&&player.z>=p.nearZ-.16;
++}
++export const SUN_SCREEN_TIME=1.7;
++export function sunScreenFrame(s,time,revealAt=-Infinity){
++ const open=sunScreenOpen(s),age=open&&Number.isFinite(revealAt)?Math.max(0,time-revealAt):open?Infinity:0;
++ const travel=open?smooth(clamp((age-.18)/1.26,0,1)):0;
++ return {open,age,travel,rope:open&&age<SUN_SCREEN_TIME?.23*Math.sin(Math.PI*clamp(age/SUN_SCREEN_TIME,0,1)):0};
++}
++export function sunScreenModels(out,s,time,player,ground,box,revealAt=-Infinity){
++ const p=SUN_SCREEN;if(!s||Math.hypot(player.x-p.x,player.z-p.z)>47)return;
++ const g=ground(p.x,p.z),q=sunScreenFrame(s,time,revealAt),head=g+p.head,far=p.farZ,front=far+p.travel*q.travel;
++ const B=(x,y,z,w,h,d,c,r=0,tag=facetTag(MAT.WOOD))=>box(out,x,y,z,w,h,d,c,r,tag);
++ const tan='#b89972',dark='#786953',canvas='#e1d7b2',cross='#67958a',seam='#c0a37b';
++ // Shoes and posts remain confined to the existing solid raised bed.
++ for(const dx of [-1.03,1.03])for(const dz of [-1.06,1.06]){
++  const X=p.x+dx,Z=p.z+dz;B(X,g+.41,Z,.22,.16,.22,dark,0,facetTag(MAT.STONE));
++  B(X,g+1.48,Z,.095,2.24,.095,tan);B(X,head-.04,Z,.17,.12,.16,dark);
++ }
++ for(const dx of [-1.04,1.04]){
++  B(p.x+dx,head,p.z,.095,.11,2.39,dark);
++  B(p.x+dx,head+.09,p.z,.053,.055,2.39,seam);
++ }
++ B(p.x,head,far,2.23,.11,.095,tan);
++ // The rolled end narrows as cloth is drawn out over the bed.
++ const roll=.19-.108*q.travel;
++ B(p.x,head+.08,far,2.14,roll,roll+.04,canvas,0,hullTag(MAT.WOOD));B(p.x,head+.09,far,2.24,.032,.040,cross);
++ if(q.travel>.012){
++  const L=p.travel*q.travel,N=Math.max(1,Math.ceil(L/.32)),segment=L/N;
++  for(let j=0;j<N;j++){
++   const Z=far+segment*(j+.5),u=(j+.5)/N,loft=.024*Math.sin(u*Math.PI)*Math.sin(time*1.7+u*3.2);
++   B(p.x,head+.035+loft,Z,p.width,.035,segment+.033,j%3===1?cross:canvas,packRotation(0,loft*.16,0),MAT.WOOD);
++   for(const k of [-1,1])B(p.x+k*(p.width*.5-.052),head+.062+loft,Z,.037,.021,segment+.013,seam);
++  }
++  B(p.x,head+.05,front,2.23,.089,.10,dark);
++  for(const j of [-1,-.5,0,.5,1])B(p.x+j*.92,head-.005,front+.053,.026,.043,.055,seam);
++ }
++ // Two counterweight cords run on the two inner rails. Their handle moves
++ // during the hand pull, then settles in the front socket.
++ for(const dx of [-1.0,1.0]){
++  const len=Math.max(.08,far+p.travel-front);
++  B(p.x+dx,head-.075,front+len*.5,.022,.022,len,'#d3ad71');
++ }
++ const y0=head-.095,y1=g+1.38-q.rope,X=p.x+.06,Z=p.nearZ-.115;
++ B(X,(y0+y1)/2,Z,.025,y0-y1,.025,seam);
++ B(X,y1,Z,.23,.06,.08,cross,0,hullTag(MAT.WOOD));
++ // Weathered brass guide stop, all higher than bed edges.
++ B(X,head-.11,Z,.19,.13,.13,tan);
++}
