@@ -1,0 +1,16 @@
+# 长昼纪 · 独立工程备份
+
+此目录只备份原创游戏工程，独立于刷宝等其他项目。C381 是当前已验证基础备份；非正式发布，不是完整游戏。
+
+## 恢复 C381
+- 下载 C381/source-recovery.tgz、C381/audio.tgz.part-00、C381/audio.tgz.part-01。后两件是同一个原始音频归档因上传大小限制分成两部分，不是不同游戏包。
+- Linux/macOS：在下载目录执行 `tar -xzf source-recovery.tgz`、`cat audio.tgz.part-00 audio.tgz.part-01 > audio-assets.tgz`、`tar -xzf audio-assets.tgz`。
+- Windows PowerShell 可使用 `tar -xzf source-recovery.tgz`，用 CMD `copy /b audio.tgz.part-00+audio.tgz.part-01 audio-assets.tgz`，再 `tar -xzf audio-assets.tgz`。
+- 进入解压出来的 changzhouji 目录，执行 `node build.mjs`，生成 dist/。运行静态 HTTP 服务即可本地试玩。
+- 包含工程源码、原创音频、回归测试及历史几何测试基准；不含用户存档、凭据、账户配置或网站身份信息。C381 395 项回归通过，并有实际地图验收记录。
+
+## SHA256
+source-recovery.tgz 4967e21e25dbf9c6b4096ee5f9d8fc155c73c9e6bd5b26ae9d668ec9c06c66f8
+audio-assets.tgz e1d9465d875fa5c0f851c488c1f0ffcfc240abb25d607003ebe877dc27576fc9
+part-00 d6ca8ce2f30239bbbcb04098b042e99809e3513e5470c4dc1efd9e88be87df5f
+part-01 9e71af3ebf5f1837acb93dacf6fc669022d2b987a24bfe1927132b77235cc632
