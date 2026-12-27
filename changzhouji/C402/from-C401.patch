@@ -1,0 +1,576 @@
+diff --git a/design/c402-field-collaboration.md b/design/c402-field-collaboration.md
+new file mode 100644
+index 0000000..f67ad88
+--- /dev/null
++++ b/design/c402-field-collaboration.md
+@@ -0,0 +1,20 @@
++# C402 · 旅行选择与风景协作的可见反馈
++
++## QA 动机与范围
++从真实新旅程开始，C401 基线确认了捡旧表、观察三只初始伙伴、结伴、简芜的路标与镇广场交谈，随后不用完成作坊任务就可选择自由探索，实走到钟苔森林，开启林道旧旅箱并发现干涸的灯芯苗圃。原先的选择卡和奖励反馈与新旅行手册风格脱节；树干遮住伙伴，文字宣布完成时花没有清楚表现变化；奖励模糊，未提前告诉玩家适合的属性、是否花费道具。不能把更多奖励、更多指引当作探索质量。
++
++## 改动
++- 统一墨青、暖米白、黄铜与属性图标。三选一显示三只伙伴的实际属性与简短定位，保留面对实体观察、选择、改变主意的行为（不是远程按钮抽取）。普通互动决策与世界协作卡使用一致视觉；剧情对白保留电影式呈现。
++- 复苏苗圃的适合属性为水或草，显示实际能帮助的出战/随行伙伴与无需消耗道具；没有合适伙伴时可留待再次探索，不影响主线。不改属性/经济/地形和碰撞。
++- 实际场景中基于树干、冠层、地形、主体可见采样与行走约束挑选苗圃镜头以及伙伴行动站位；沿可通过的路走到一侧，施放水/草效果、植株渐生、花瓣展开及光源亮起，最后才揭晓完成标题和实际奖励。保持原来的静态地块不变，装饰和枯叶/花开动态添加。
++- 原奖励仍为灯果+2、常见花种包+2、路银+3、执行伙伴经验+8；原一次性状态与存档机制保持。更换其他协作道具时同样按实际对应奖励显示。奖励图直接用现有游戏物体的小型原生渲染。切换是否可领取时界面文本保持明确。
++- 实际浏览器发现Enter/Space在已聚焦的动作按钮上被全局对话快捷键吞掉；修正三个对话按钮的键盘确认，不改变E继续与禁用等待按钮。复核真实确认。奖品小图覆盖旧全局像素画布尺寸约束，避免溢出；390×844真实奖励为两列两排。
++- 提早探索时护林人阿池的对白具体指向附近苗圃、恢复与栖息地，让自由探索不再突然听到无上下文的指引。
++
++## 验收
++- C401 的新档是真实自然通行及交互，完成森林旧箱与水属性苗圃；不是跳过剧情或两小时验证。C402真实新档实际观察火属性伙伴选择卡、三种定位及取消未结伴，再次回到实体选择。
++- C402 使用仅供测试的独立本地QA存档（初始水泡獭、实际世界坐标西侧18.25,-47.10，苗圃未解决），通过实际桌面交互看到干苗、清晰协作卡、Tab聚焦/Enter确认、等待期间真实伙伴在树干另一侧施放水花、植物复苏、实际四项奖励。另一次独立测试刷新后确认苗圃保留复苏状态。首次预览曾遇云端浏览器超时，不能把超时当作成功；实际恢复的状态、真正执行的第二次完整过程及截图才为依据。
++- 最终 CSS/标题/键盘修正后独立390×844测试实际点击继续、实景打开、Tab/Space确认、等待期间标题仍为干涸、完成时转为复苏。真实两行两列四项准确奖励，牌面和图标无溢出。实际行囊灯果2→4、常见花种包2→4、路银12→15、捕捉器保持5；再互动为已恢复、奖励已领取，没有再次动作按钮。
++- 417个回归检查全通过；末次键盘与表现修正后13个相关检查复跑全部通过，另node语法检查及构建通过。镜头检查使用实际世界，桌面1.45及390:844纵横比均验证花槽四角与伙伴身头节点的几何视线、站位/路点行走和到达前不放粒子及光、准确一次性原奖励、三选一只读比较。
++- 这个阶段改的是探索操作、环境演出和反馈，不宣称已经达到完整大世界或商业游戏视觉水平；后续仍须继续改开场伙伴场景、真实角色动作与构图、地图层次、鲜活的生态和实际游玩测试。
++- 新版本源文件，不覆盖C102在线体验版；QA注入仅在隔离构建目录，归档前清理。
+diff --git a/field-ui.css b/field-ui.css
+index 737bf02..655e5b6 100644
+--- a/field-ui.css
++++ b/field-ui.css
+@@ -81,3 +81,61 @@
+ }
+ /* Readable even when the quest is against bright, open sky. */
+ #questHud.quest:not(.quest-focus-only){background:linear-gradient(90deg,#18363eea,#1e383ed6 78%,#18333baf)}
++/* C402 · World choices belong to the same material palette as the
++   travel manual and equipment folio. Keep cinematic speech unboxed. */
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])),
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])){
++ width:min(860px,94vw);bottom:24px;padding:15px 20px 16px;background:radial-gradient(ellipse at 20% 0%,#42605870,transparent 60%),linear-gradient(138deg,#213e42f7,#17333cf5 85%);border:1px solid #b8c19a9c;border-radius:7px;box-shadow:0 15px 50px #0b2029bd;color:#eee5cc;text-align:left
++}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) .dialog-head,
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) .dialog-head{display:flex;justify-content:space-between;align-items:center;padding:0 0 8px;border-bottom:1px solid #adb99861;gap:9px}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #speaker,
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) #speaker{font-size:21px;letter-spacing:.025em;line-height:1.35;color:#f2dfb5;text-shadow:none}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #chapterLabel,
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) #chapterLabel{display:block;font-size:11px;color:#c6d4ba}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #dialogText,
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) #dialogText{font-size:16px;line-height:1.55;color:#f0e5cb;text-shadow:none;text-align:left;margin:9px 0;min-height:0;max-width:none}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) .dialog-actions,
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) .dialog-actions{justify-content:flex-end;gap:7px;margin-top:9px}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #dialogAction{background:linear-gradient(135deg,#ecd198,#c6a870);color:#1d3b3a;border:1px solid #ecd49c;border-radius:4px;font-weight:700}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #dialogAction:hover:not(:disabled){background:#f4daa4;border-color:#f6e0b8}
++#dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) :is(#dialogNext,#dialogAction2),
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) #dialogNext{background:#25474a;color:#eadfc2;border:1px solid #9cb49a8d;border-radius:4px;font-weight:600;box-shadow:none}
++#dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])):before{display:none}
++#dialog.field-collaboration #dialogNext:disabled{opacity:.55;cursor:default}
++#dialogContext:not([hidden]){display:block;margin:7px 0}
++.field-context-preflight{display:grid;grid-template-columns:minmax(155px,.85fr) minmax(0,1.15fr);gap:8px}
++.field-context-preflight>div:first-child,.field-context-status,.field-helper,.field-receipt,.starter-context{min-width:0;background:#173a40b5;border:1px solid #a3b99674;border-radius:4px;padding:7px 9px}
++.field-context-preflight>div:first-child>small,.starter-context>div>small{display:block;font-size:11px;color:#b8cbaa;margin-bottom:4px}
++.field-type-list,.starter-context-options{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
++.field-type{display:inline-flex;align-items:center;gap:5px;min-width:40px;padding:4px 6px;border-radius:3px;border:1px solid #98ab9278;background:#24443f;color:var(--field-e)}
++.field-type.matched{background:#3b5947;border-color:#cfca91}
++.field-type svg,.starter-context-option svg{display:block;flex-shrink:0}
++.field-helper{display:flex;align-items:center;gap:8px;min-height:49px}
++.field-helper>span{display:block;width:64px;height:48px;flex-shrink:0;background:#38534a;border-radius:4px;overflow:hidden}
++.field-helper>span canvas,.field-reward>span canvas{display:block;width:100%;height:100%;min-height:0;max-width:100%;max-height:100%;aspect-ratio:auto;object-fit:contain;background:transparent;border:0;border-radius:0;box-shadow:none}
++.field-helper>div{display:grid;gap:4px;min-width:0}.field-helper b{font-size:13px;color:#dbe8b8}.field-helper.unavailable b{color:#e6c0a8}.field-helper small,.field-context-status>span{font-size:11px;line-height:1.45;color:#c9d2b9}
++.field-context-status{display:flex;align-items:center;gap:9px}.field-context-status>b{font-size:13px;color:#dfdfb0;flex-shrink:0}
++.field-receipt-title{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:0 0 5px}.field-receipt-title b{font-size:14px;color:#ead8a8}.field-receipt-title small{font-size:10px;color:#b6c9a8}
++.field-reward-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
++.field-reward{display:flex;align-items:center;gap:6px;min-width:0;background:#294c4b;border:1px solid #adc09a75;border-radius:4px;padding:5px;text-align:left}
++.field-reward>span{display:grid;place-items:center;width:39px;height:36px;flex-shrink:0;border-radius:3px;background:#1e3a41;overflow:hidden}.field-reward>span.field-xp-icon{color:#e8ce88;font-size:21px}
++.field-reward>div{display:grid;gap:3px;min-width:0}.field-reward small{font-size:11px;color:#c8d5bb;line-height:1.3}.field-reward b{font-size:15px;color:#f3d299}
++.starter-context{display:grid;gap:5px}
++.starter-context-option{min-width:0;flex:1;display:flex;align-items:center;gap:5px;padding:5px 7px;background:#203f43;border:1px solid #95b09761;border-radius:4px;color:var(--field-e)}
++.starter-context-option.selected{background:#45614d;border-color:#e9d29b}
++.starter-context-option>span{display:grid;gap:2px;min-width:0}.starter-context-option b{font-size:12px;line-height:1.25;color:#e6dbba}.starter-context-option small{font-size:10px;color:#bfd0b5}.starter-context p{font-size:12px!important;line-height:1.4!important;color:#e5d3a7;margin:2px 0!important;text-align:left}
++@media(max-width:700px){
++ #dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])),
++ #dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])){bottom:13px;width:95vw;padding:10px 11px 11px}
++ #dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #speaker,
++ #dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) #speaker{font-size:17px}
++ #dialog:not(.wild-meeting):not([hidden]):has(#dialogAction:not([hidden]),#dialogAction2:not([hidden])) #dialogText,
++ #dialog.field-collaboration:not([hidden]):has(#dialogContext:not([hidden])) #dialogText{font-size:14px;line-height:1.45;margin:7px 0}
++ .field-context-preflight{grid-template-columns:1fr;gap:4px}.field-context-preflight>div:first-child,.field-helper,.field-receipt,.starter-context{padding:5px 6px}
++ .field-helper{min-height:38px;gap:6px}.field-helper>span{width:48px;height:36px}.field-helper b{font-size:12px}.field-helper small{font-size:10px}
++ .field-type-list{gap:4px}.field-type{font-size:11px;padding:3px 5px}.field-type svg{width:14px;height:14px}
++ .field-reward-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.field-reward{padding:4px;gap:4px}.field-reward>span{width:32px;height:29px}.field-reward small{font-size:10px}.field-reward b{font-size:13px}
++ .starter-context-option{padding:4px;gap:3px}.starter-context-option>svg{width:14px;height:14px}.starter-context-option b{font-size:11px}.starter-context-option small{font-size:9px}.starter-context p{font-size:11px!important}
++ #dialogContext:not([hidden]){margin:5px 0}
++}
+diff --git a/index.html b/index.html
+index 79b347c..b750016 100644
+--- a/index.html
++++ b/index.html
+@@ -20,7 +20,7 @@
+ <section class="overlay" id="start"><div class="backdrop"></div><article class="start-card title-scene"><div class="kicker"><span class="kicker-dot"></span> LONGDAY CHRONICLES</div><h1>长昼<span>纪</span></h1><p class="intro">陌生的来路</p><div class="start-footer"><button class="primary" id="startBtn">开始旅程</button><button id="resumeBtn" hidden>继续旅程</button><button id="startGraphics">画质 · 自动</button></div></article></section>
+ <div id="travelCurtain" hidden aria-live="polite"><div><span class="travel-icon">✦</span><b id="travelCaption">旅运途中</b><small>已探索的聚落之间</small></div></div>
+ <section class="overlay" id="panel" hidden><article class="panel-card"><div class="panel-top"><div class="panel-title-stack"><small id="panelCategory">旅行界面</small><b id="panelTitle"></b></div><button id="closePanel" aria-label="关闭">✕</button></div><div id="panelBody"></div></article></section>
+-<section id="dialog" hidden><div id="keepsakeInsert" hidden></div><div class="dialog-head"><span id="speaker"></span><span id="chapterLabel">暮色边境</span></div><p id="dialogText"></p><details id="encounterInfo" hidden><summary id="encounterSummary"></summary><div id="encounterRisk"></div><div id="encounterDescription"></div></details><div id="friendChoices" hidden></div><div class="dialog-actions"><button id="dialogAction2" hidden>投喂</button><button id="dialogAction" hidden>挑战并尝试收服</button><button class="primary" id="dialogNext">继续</button></div></section>
++<section id="dialog" hidden><div id="keepsakeInsert" hidden></div><div class="dialog-head"><span id="speaker"></span><span id="chapterLabel">暮色边境</span></div><p id="dialogText"></p><div id="dialogContext" hidden></div><details id="encounterInfo" hidden><summary id="encounterSummary"></summary><div id="encounterRisk"></div><div id="encounterDescription"></div></details><div id="friendChoices" hidden></div><div class="dialog-actions"><button id="dialogAction2" hidden>投喂</button><button id="dialogAction" hidden>挑战并尝试收服</button><button class="primary" id="dialogNext">继续</button></div></section>
+ <section id="battleHud" hidden aria-label="回合战斗">
+ <header class="battle-head"><div class="battle-encounter"><span class="encounter-glyph" aria-hidden="true">✦</span><div><small id="battleType">野外遭遇</small><b id="battleTitle">精灵战斗</b></div></div><div class="battle-turn"><div id="battleRound">第 1 回合</div><small id="battlePhase">安排指令</small></div><button id="retreatBtn"><span aria-hidden="true">↗</span> 撤离</button></header>
+ <div id="battleAllies" class="battle-bars ours"></div><div id="battleEnemies" class="battle-bars theirs"></div>
+diff --git a/lab/field-collaboration-check.mjs b/lab/field-collaboration-check.mjs
+new file mode 100644
+index 0000000..95d5eca
+--- /dev/null
++++ b/lab/field-collaboration-check.mjs
+@@ -0,0 +1,42 @@
++import assert from 'node:assert/strict';
++import {createWorld,ground,canWalk,cameraClear} from '../src/world.mjs';
++import {FIELD_INCIDENTS,fieldIncidentStatus,activateIncident,fieldAssistFrame,fieldAssistRoutePoint,fieldIncidentLights} from '../src/field-companions.mjs';
++import {planSpringBedScene,springBedSight} from '../src/field-collaboration-camera.mjs';
++import {renderFieldContext,fieldRewardEntries,renderFieldRewards,renderStarterContext,focusedDialogAction} from '../src/field-collaboration-view.mjs';
++import {ARRIVAL_STARTERS} from '../src/arrival-journey.mjs';
++import {SPECIES} from '../src/creatures.mjs';
++const w=createWorld(),p=w.sites.find(v=>v.id==='spring-bed'),clear=(x,y,z,r)=>cameraClear(w,x,y,z,r),walk=(x,z,y)=>canWalk(w,x,z,y,.30,1.45);
++const state={party:[{id:'unrelated',n:'火团獾',species:'ember',element:'火',hp:45},{id:'actual',n:'水泡獭',species:'brook',element:'水',hp:42}],sideFacts:{}};
++let q=fieldIncidentStatus(state,'spring-bed');assert.equal(q.ally.id,'actual');
++let html=renderFieldContext(q);assert(html.includes('水泡獭 可以帮忙')&&html.includes('无需消耗道具')&&!html.includes('探索所得'));
++assert(renderFieldContext(fieldIncidentStatus({party:[state.party[0]],sideFacts:{}},'spring-bed')).includes('暂时没有合适的随行伙伴'));
++const before=JSON.stringify(state);for(const c of ARRIVAL_STARTERS){const h=renderStarterContext(ARRIVAL_STARTERS,SPECIES,c.species);assert(h.includes('三选一'));assert.equal((h.match(/starter-context-option selected/g)||[]).length,1);for(const p of ARRIVAL_STARTERS)assert(h.includes(p.n));}assert.equal(JSON.stringify(state),before);
++const result=activateIncident(state,'spring-bed');assert.deepEqual(fieldRewardEntries(result.reward,result.ally).map(x=>[x.key,x.amount]),[['berry',2],['seed',2],['coins',3],['xp',8]]);
++assert(renderFieldRewards(result).includes('常见花种包')&&renderFieldRewards(result).includes('水泡獭 经验'));
++assert(!activateIncident(state,'spring-bed'));assert(renderFieldContext(fieldIncidentStatus(state,'spring-bed')).includes('已恢复'));
++const a={x:18.25,z:-47.10,y:ground(18.25,-47.10)},from={x:a.x-.35,z:a.z+.35,y:ground(a.x-.35,a.z+.35)};
++for(const aspect of [1.45,390/844]){
++ const b=JSON.stringify(a),r=planSpringBedScene(a,p,from,aspect,clear,walk,ground);assert(r&&!r.bedOnly,'actual west approach must frame plant and helper');assert.equal(JSON.stringify(a),b);
++ assert(walk(r.stand.x,r.stand.z,r.stand.y));
++ // The tree at 19,-48 used to obscure the acting companion. Every low
++ // visible section, including both rear bed corners and helper head, now
++ // has real collision-tested sight from this chosen shot.
++ const pts=[[p.x-1.05,p.y+.53,p.z-.84],[p.x-1.05,p.y+.53,p.z+.84],[p.x+1.05,p.y+.53,p.z-.84],[p.x+1.05,p.y+.53,p.z+.84],[r.stand.x,r.stand.y+.72,r.stand.z],[r.stand.x,r.stand.y+1.14,r.stand.z]];
++ assert(pts.every(q=>springBedSight(clear,ground,r.camera.eye,q)));
++ for(let i=0;i<31;i++){const k=fieldAssistRoutePoint(r.path,i/30);assert(k&&walk(k.x,k.z,ground(k.x,k.z)));}
++ const travel=r.travelDuration,assist={id:'spring-bed',petId:'actual',species:'brook',element:'水',x:r.stand.x,z:r.stand.z,tx:p.x,tz:p.z,ty:p.y+.65,start:1,from:r.from,path:r.path,travelDuration:travel,effectStart:travel+.14,bloomDelay:travel+.94,duration:travel*2+2.2,returnAt:travel+2.2};
++ assert(fieldAssistFrame(assist,1+.12,ground).pet);assert.equal(fieldAssistFrame(assist,1+.12,ground).particles.length,0);
++ assert(fieldAssistFrame(assist,1+travel+.45,ground).particles.length>0);
++ assert.equal(fieldIncidentLights(state,ground,1+travel,assist).length,0);
++ assert(fieldIncidentLights(state,ground,1+travel+2.2,assist).some(x=>x.power>0));
++ console.log('Actual spring-bed camera safe:',aspect.toFixed(2),r.camera.eye.map(n=>n.toFixed(2)).join(','),'helper stand',r.stand.x.toFixed(2),r.stand.z.toFixed(2),'path points',r.path.length);
++}
++console.log('World optional collaboration, read-only starter comparison, accurate one-time reward and real tree occlusion corrected.');
++
++const button={id:'dialogAction',hidden:false,disabled:false};
++assert(focusedDialogAction('enter',button,true)&&focusedDialogAction(' ',button,true));
++assert(!focusedDialogAction('e',button,true)&&!focusedDialogAction('enter',button,false));
++assert(!focusedDialogAction(' ',{...button,disabled:true},true));
++assert(!focusedDialogAction('enter',{...button,hidden:true},true));
++assert(focusedDialogAction('enter',{...button,id:'dialogNext'},true));
++console.log('Focused dialog decisions honor Enter/Space instead of the global continue action.');
+diff --git a/lab/field-companions-check.mjs b/lab/field-companions-check.mjs
+index 7c3ef73..addba21 100644
+--- a/lab/field-companions-check.mjs
++++ b/lab/field-companions-check.mjs
+@@ -11,7 +11,7 @@ for(const p of FIELD_INCIDENTS){const q=world.sites.find(s=>s.id===p.id);assert(
+  let after=[];fieldIncidentModels(after,state,{x:p.x,z:p.z},1,box,ground);assert.notDeepEqual(before,after);
+  assert(after.every(Number.isFinite));assert(fieldIncidentStatus(JSON.parse(JSON.stringify(state)),p.id).done);
+ }
+-let missing={sideFacts:{},party:[{species:'ember',element:'火',hp:0}]};assert(!activateIncident(missing,'night-mark'));assert.equal(fieldIncidentLights(missing,ground).length,0);assert.equal(fieldIncidentLights(state,ground).length,1);
++let missing={sideFacts:{},party:[{species:'ember',element:'火',hp:0}]};assert(!activateIncident(missing,'night-mark'));assert.equal(fieldIncidentLights(missing,ground).length,0);assert.equal(fieldIncidentLights(state,ground).length,2);assert(fieldIncidentLights(state,ground).some(l=>Math.abs(l.x-FIELD_INCIDENTS[0].x)<.01&&l.power<.5));
+ console.log({incidents:FIELD_INCIDENTS.length,compatiblePartyOnly:true,persistentModelChanges:true,rewardRepeatBlocked:true});
+ const {fieldAssistFrame}=await import('../src/field-companions.mjs');
+ const actor={species:'ember',element:'火',x:1,z:1,tx:2,tz:2,ty:5,start:1};
+diff --git a/src/field-collaboration-camera.mjs b/src/field-collaboration-camera.mjs
+new file mode 100644
+index 0000000..3ba5ce5
+--- /dev/null
++++ b/src/field-collaboration-camera.mjs
+@@ -0,0 +1,81 @@
++// A real, collision-checked shot for the first optional elemental encounter.
++// The old visitor-side close-up saw the nursery centre but missed the helper
++// behind a mature tree. Compose the entire planted surface and the actual
++// working companion, not just a safe ray to the centre.
++import {HUMAN_EYE} from './human-scale.mjs';
++import {cameraBasis} from './render-lighting.mjs';
++import {dot,sub,rad} from './math.mjs';
++const mix=(a,b,t)=>a+(b-a)*t;
++const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
++const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
++export function springBedSight(clear,ground,eye,at){
++ const d=Math.hypot(at[0]-eye[0],at[1]-eye[1],at[2]-eye[2]);if(d<.1)return false;
++ const end=Math.max(0,1-.20/d),step=Math.min(.075,.18/d);
++ for(let t=0;t<end;t+=step){const x=mix(eye[0],at[0],t),y=mix(eye[1],at[1],t),z=mix(eye[2],at[2],t);if(y<ground(x,z)+.08||!clear(x,y,z,.14))return false;}
++ return true;
++}
++const bedPoints=t=>[[0,.82,0],[-1.05,.53,-.84],[-1.05,.53,.84],[1.05,.53,-.84],[1.05,.53,.84],[-.84,1.26,0],[.84,1.26,0]].map(([x,y,z])=>[t.x+x,t.y+y,t.z+z]);
++const helperPoints=s=>[[0,.72,0],[-.22,1.14,0],[.22,1.14,0],[0,.36,-.22],[0,.36,.22]].map(([x,y,z])=>[s.x+x,s.y+y,s.z+z]);
++const forward=(eye,at)=>{const [dx,dy,dz]=sub(at,eye);return {eye,at,fov:58,yaw:Math.atan2(dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz)),conversation:true,storyShot:'spring-bed-cooperation'};};
++function directPath(a,b,walk,ground){
++ const d=length(a,b);if(d>5.6)return false;const n=Math.max(1,Math.ceil(d/.20));let previous=ground(a.x,a.z);
++ for(let i=0;i<=n;i++){const x=mix(a.x,b.x,i/n),z=mix(a.z,b.z,i/n),y=ground(x,z);if(Math.abs(y-previous)>.38||!walk(x,z,y))return false;previous=y;}
++ return true;
++}
++function reachableRoute(a,b,walk,ground){
++ if(directPath(a,b,walk,ground))return [a,b];
++ const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1,mx=(a.x+b.x)*.5,mz=(a.z+b.z)*.5;
++ for(const off of [.65,-.65,1.05,-1.05,1.45,-1.45,1.9,-1.9,2.35,-2.35]){
++  const q={x:mx-dz/d*off,z:mz+dx/d*off};
++  if(directPath(a,q,walk,ground)&&directPath(q,b,walk,ground)&&length(a,q)+length(q,b)<=7.4)return [a,q,b];
++ }
++ return null;
++}
++const routeLength=path=>path?.slice(1).reduce((n,p,i)=>n+length(p,path[i]),0)||0;
++function project(cam,q,aspect,basis=cameraBasis(cam)){
++ const v=sub(q,cam.eye),z=dot(v,basis.forward),t=Math.tan(rad(cam.fov*.5));
++ return {x:dot(v,basis.right)/(z*t*aspect),y:dot(v,basis.up)/(z*t),z};
++}
++// Prefer keeping the player-side camera when possible. Test all sides of
++// the tree and the full low stone bed; stable choice for the entire action.
++export function chooseSpringBedCamera(player,site,stand,aspect,clear,ground){
++ const base=[player.x,player.y+HUMAN_EYE,player.z],points=bedPoints(site),h=stand?helperPoints(stand):[],all=[...points,...h],narrow=aspect<.79;
++ const at=[stand?mix(site.x,stand.x,.32):site.x,site.y+.68,stand?mix(site.z,stand.z,.32):site.z];
++ const originAngle=Math.atan2(player.x-site.x,player.z-site.z),angles=[0,.36,-.36,.72,-.72,1.1,-1.1,1.52,-1.52,2.06,-2.06,2.65,-2.65,Math.PI].map(x=>originAngle+x);
++ const candidates=[];
++ for(const angle of angles)for(const range of narrow?[6.15,7.10,8.0,5.25]:[4.75,5.25,5.85,6.45])for(const rise of [2.05,2.60,3.08]){
++  const x=at[0]+Math.sin(angle)*range,z=at[2]+Math.cos(angle)*range,eye=[x,Math.max(site.y+rise,ground(x,z)+.48),z],cam=forward(eye,at);
++  candidates.push({cam,score:range+.22*Math.abs(rise-2.6)+.32*Math.abs(angle-originAngle)});
++ }
++ // Sort geometric candidates before expensive real-geometry ray checks.
++ // Only the best valid shot is needed, once per interaction.
++ candidates.sort((a,b)=>a.score-b.score);
++ for(const {cam} of candidates){
++  const basis=cameraBasis(cam),projections=all.map(q=>project(cam,q,aspect,basis));
++  if(projections.some(p=>p.z<.55||Math.abs(p.x)>(narrow?.92:.86)||p.y<-.43||p.y>.82))continue;
++  const bed=project(cam,[site.x,site.y+.77,site.z],aspect,basis),pet=stand&&project(cam,[stand.x,stand.y+.7,stand.z],aspect,basis);
++  if(pet&&Math.abs(pet.x-bed.x)<(narrow?.13:.19))continue;
++  if(!springBedSight(clear,ground,base,cam.eye))continue;
++  if(all.some(q=>!springBedSight(clear,ground,cam.eye,q)))continue;
++  return cam;
++ }
++ return null;
++}
++export function planSpringBedScene(player,site,companion,aspect,clear,walk,ground){
++ const from=companion&&length(companion,site)<5.6?companion:null,dist=length(player,site),ang=Math.atan2(player.x-site.x,player.z-site.z);
++ const stands=[];
++ for(const offset of [0,.7,-.7,1.25,-1.25,1.8,-1.8,2.4,-2.4,Math.PI])for(const r of [1.87,2.10,2.33]){
++  const a=ang+offset,x=site.x+Math.sin(a)*r,z=site.z+Math.cos(a)*r,y=ground(x,z);
++  // Do not place the helper over the working bed or float above the slope.
++  if(Math.abs(x-site.x)<1.55&&Math.abs(z-site.z)<1.40)continue;
++  if(Math.abs(y-site.y)>.85||!walk(x,z,y))continue;
++  const q={x,z,y},path=from?reachableRoute(from,q,walk,ground):null;if(from&&!path)continue;
++  stands.push({q,path,score:(from?routeLength(path):length(player,q))+.20*Math.abs(r-1.9)+.08*Math.abs(offset)});
++ }
++ stands.sort((a,b)=>a.score-b.score);
++ for(const s of stands.slice(0,9)){const camera=chooseSpringBedCamera(player,site,s.q,aspect,clear,ground);if(camera)return {stand:s.q,camera,from:from?{x:from.x,z:from.z}:null,path:s.path,travelDuration:clamp(routeLength(s.path)/3.2,.50,2.15)};}
++ // If the player approached a very narrow obstacle, use an independently
++ // clear stand and a shot that still visibly includes the nursery.
++ for(const s of stands){const camera=chooseSpringBedCamera(player,site,null,aspect,clear,ground);if(camera)return {stand:s.q,camera,from:from?{x:from.x,z:from.z}:null,path:s.path,travelDuration:clamp(routeLength(s.path)/3.2,.50,2.15),bedOnly:true};}
++ return null;
++}
+diff --git a/src/field-collaboration-view.mjs b/src/field-collaboration-view.mjs
+new file mode 100644
+index 0000000..bd60268
+--- /dev/null
++++ b/src/field-collaboration-view.mjs
+@@ -0,0 +1,31 @@
++// The physical world is the interface. Present just the actual attribute
++// relationship and the outcome of a completed optional encounter; no fake
++// skill slots, quests, additional requirements or pre-awarded rewards.
++import {elementIcon,elementColor} from './battle-ui-presentation.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const types=(types,match)=>types.map(e=>'<span class="field-type '+(e===match?'matched':'')+'" style="--field-e:'+elementColor(e)+'">'+elementIcon(e,17)+esc(e)+'</span>').join('');
++export function renderFieldContext(q){
++ if(!q?.p)return '';
++ if(q.done)return '<div class="field-context-status"><b>已恢复</b><span>这处景观已保留在世界中 · 探索奖励已领取</span></div>';
++ const a=q.ally,valid=!!a;
++ return '<div class="field-context-preflight"><div><small>环境协作 · 适合的属性</small><div class="field-type-list">'+types(q.p.types,a?.element)+'</div></div><div class="field-helper '+(valid?'ready':'unavailable')+'">'+(valid?'<span data-field-pet-art="'+esc(a.species)+'" aria-hidden="true"></span>':'')+'<div><b>'+(valid?esc(a.n)+' 可以帮忙':'暂时没有合适的随行伙伴')+'</b><small>'+(valid?'无需消耗道具 · 可随时继续探索':'这是可选发现，不影响主线。回来时再试即可。')+'</small></div></div></div>';
++}
++const names={berry:['灯果','berry'],seed:['常见花种包','seed'],stone:['石料','stone'],coins:['路银','coins']};
++export function fieldRewardEntries(reward,pet,xp=8){
++ const rows=Object.entries(names).filter(([k])=>Number(reward?.[k])>0).map(([k,[name,art]])=>({key:k,name,art,amount:reward[k]}));
++ if(xp>0&&pet)rows.push({key:'xp',name:pet.n+' 经验',art:null,amount:xp});
++ return rows;
++}
++export function renderFieldRewards(result,xp=8){
++ return '<div class="field-receipt"><div class="field-receipt-title"><b>探索所得</b><small>已放入行囊</small></div><div class="field-reward-grid">'+fieldRewardEntries(result.reward,result.ally,xp).map(r=>'<div class="field-reward"><span '+(r.art?'data-field-reward-art="'+esc(r.art)+'"':'class="field-xp-icon"')+' aria-hidden="true">'+(r.art?'':'✦')+'</span><div><small>'+esc(r.name)+'</small><b>+'+esc(r.amount)+'</b></div></div>').join('')+'</div></div>';
++}
++const roles={ember:'进攻',brook:'支援',bud:'控制'};
++export function renderStarterContext(starters,species,selected){
++ return '<div class="starter-context"><div><small>初始旅伴 · 三选一</small><div class="starter-context-options">'+starters.map(c=>{const p=species[c.species],active=c.species===selected;return '<span class="starter-context-option '+(active?'selected':'')+'" style="--field-e:'+elementColor(p.element)+'">'+elementIcon(p.element,17)+'<span><b>'+esc(p.n)+'</b><small>'+p.element+' · '+esc(roles[c.species])+'</small></span></span>';}).join('')+'</div></div><p>'+esc(starters.find(c=>c.species===selected)?.hint||'')+'</p></div>';
++}
++
++// Global movement/dialog shortcuts should not swallow Enter/Space on a
++// focused confirmation button. A disabled reveal button is never actionable.
++export function focusedDialogAction(key,target,active){
++ return !!active&&['enter',' '].includes(key)&&['dialogAction','dialogAction2','dialogNext'].includes(target?.id)&&!target.hidden&&!target.disabled;
++}
+diff --git a/src/field-companions.mjs b/src/field-companions.mjs
+index 64543de..e883b75 100644
+--- a/src/field-companions.mjs
++++ b/src/field-companions.mjs
+@@ -1,5 +1,6 @@
+ import {cropTendFrame} from './crop-tending.mjs';
+ import {MAT} from './render-lighting.mjs';
++import {facetTag,hullTag} from './faceted-geometry.mjs';
+ export const FIELD_INCIDENTS=[
+  {id:'spring-bed',n:'干涸的灯芯苗圃',afterName:'复苏的灯芯苗圃',x:21,z:-48,types:['水','草'],hint:'能引来水汽或催生嫩叶的同行伙伴可以帮助这些幼苗。钟苔林有芽角兽，暮泉附近也有水生精灵。',check:'石槽底部仍有根须，嫩叶却因失去水汽而卷曲。',after:'细小的叶尖重新舒展，石缝中的灯芯开始发光。这里恢复了原本的生机。',reward:{berry:2,seed:2,coins:3},color:'#9bd39f'},
+  {id:'sand-script',n:'砂封的巡测铭石',afterName:'露出的巡测铭石',x:78,z:-16,types:['风','岩'],hint:'风能吹走浮砂，岩系伙伴能辨认石层；永昼旱原的砂背甲或晴羽鹭可以帮忙。',check:'一层细砂埋住了旧巡测人的铭刻，拨开少许砂粒便能看见深色构造。',after:'砂粒落入浅槽，露出一段旧文：巡测站曾经依靠生灵而非机械辨认天气。你将铭刻记下。',reward:{stone:3,coins:4},color:'#d7ad76'},
+@@ -40,14 +41,42 @@ export function buildIncidentSites({B,S,sites,ground}){
+ }
+ export function fieldIncidentModels(out,state,player,time,box,ground,assist=null){
+  for(const p of FIELD_INCIDENTS){if(Math.hypot(player.x-p.x,player.z-p.z)>65)continue;
+-  const y=ground(p.x,p.z),done=!!state?.sideFacts?.['field:'+p.id],growth=done?(assist?.id===p.id?Math.min(1,Math.max(0,(time-assist.start-.32)/1.25)):1):0;
++  const y=ground(p.x,p.z),done=!!state?.sideFacts?.['field:'+p.id],growth=done?(assist?.id===p.id?Math.min(1,Math.max(0,(time-assist.start-(assist.bloomDelay??.32))/(assist.bloomDuration??1.25))):1):0;
+   const B=(x,h,z,w,d,l,c,emit=0)=>box(out,p.x+x,y+h,p.z+z,w,d,l,c,0,emit);
+   if(p.id==='spring-bed'){
+-   for(let i=0;i<7;i++){let X=(i%3-1)*.63,Z=(Math.floor(i/3)-.85)*.55,H=.15+(i%2)*.07+growth*(.43+(i%3)*.14-(i%2)*.07);
+-    B(X,.30+H*.50,Z,.11,H,.11,growth>.4?'#6c9d64':'#91845d');
+-    for(const sign of [-1,1])B(X+sign*(.07+.11*growth),.35+H*.67,Z,.24,.07+.10*growth,.27,growth>.40?'#9bc67b':'#a39263');
+-    if(growth>.38){B(X,.40+H,Z,.25*growth,.21*growth,.25*growth,'#e3d19a',.35*growth);if(i%2===0)B(X,.62+H+.13*Math.sin(time*1.9+i),Z,.07,.08,.07,'#e4edb4',.55);}
++   // These are the same actual seven plants before and after. Their soil
++   // darkens and stems straighten progressively once the real helper's
++   // particles reach the bed. Fresh flowers are lantern-shaped, not cubes.
++   const G=growth,wet=G>.30,flower=G>.26;
++   const craft=(X,Y,Z,w,h,d,c,tag=0,rot=0)=>box(out,p.x+X,y+Y,p.z+Z,w,h,d,c,rot,tag);
++   // Decorative skin only: the unchanged six static foundation boxes
++   // retain every historical terrain/collision index. Bronze/jade trim
++   // is laid along the exact edges of the working stone trough.
++   for(const k of [-1,1]){
++    for(let j=-2;j<=2;j++)craft(k*1.19,.30,j*.445,.174,.24,.411,j%2?'#93a69a':'#728f86',facetTag(MAT.CERAMIC));
++    for(let j=-2;j<=2;j++)craft(j*.477,.30,k*1.065,.445,.24,.174,j%2?'#8e9d85':'#a0ab8f',facetTag(MAT.STONE));
++    for(const z of [-1.045,1.045])craft(k*1.19,.445,z,.20,.060,.20,'#c3b69a',facetTag(MAT.STONE));
++    craft(k*1.19,.431,0,.185,.062,1.92,'#b0b99a',facetTag(MAT.CERAMIC));
+    }
++   craft(0,.43,1.065,.65,.095,.21,'#8dada0',facetTag(MAT.CERAMIC));
++   for(let j=0;j<4;j++)craft(-1.13+j*.23,.47,-.99,.16,.035,.105,j%2?'#729168':'#8ca76d',hullTag(MAT.LEAF));
++   for(let i=0;i<7;i++){
++    const X=(i%3-1)*.63,Z=(Math.floor(i/3)-.85)*.55,base=.30,stem=.15+(i%2)*.07+G*(.39+(i%3)*.13-(i%2)*.07);
++    craft(X,.294,Z,.46,.055,.42,wet?'#536b4f':'#8b7755',hullTag(MAT.STONE),i*.3);
++    craft(X,base+stem*.50,Z,.085+.02*G,stem,.08,wet?'#628d62':'#958460',facetTag(MAT.LEAF));
++    for(let j=0;j<3;j++){
++     const a=i*2.31+j*2.094,spread=.09+.14*G,Y=base+stem*(.43+.15*j);
++     craft(X+Math.cos(a)*spread,Y,Z+Math.sin(a)*spread,.14+.22*G,.08+.04*G,.13+.07*G,wet?(j%2?'#a6bd76':'#779c6f'):'#a49364',hullTag(MAT.LEAF),a);
++    }
++    if(flower){
++     const f=Math.max(.04,(G-.26)/.74),Y=base+stem+.10*f,r=.10+.095*f;
++     craft(X,Y-.04,Z,.19*f,.11*f,.18*f,'#7da276',hullTag(MAT.LEAF));
++     for(let j=0;j<5;j++){const a=i*1.37+j*6.283/5;craft(X+Math.cos(a)*r*f,Y+.035*f,Z+Math.sin(a)*r*f,.13*f+.015,.165*f,.12*f+.015,j%2?'#ead4a2':'#e9e1af',hullTag(.30*G),a);}
++     craft(X,Y+.105*f,Z,.12*f,.135*f,.12*f,'#ffe4a0',hullTag(.67*G));
++     if(G>.82&&i%2===0){const a=time*.66+i*2.3;craft(X+Math.cos(a)*.07,Y+.25+.05*Math.sin(time*1.7+i),Z+Math.sin(a)*.07,.049,.072,.049,'#f0edc3',hullTag(.35*G));}
++    }
++   }
++   if(G>0&&G<1){for(let i=0;i<12;i++){const a=i*2.399,rad=.18+(i%5)*.21;craft(Math.cos(a)*rad,.36+.43*G+(i%4)*.055,Math.sin(a)*rad,.042,.055,.042,i%2?'#a4dfd6':'#dce9b2',hullTag(.35*(1-G)),a);}}
+   }else if(p.id==='sand-script'){
+    if(growth<.7){for(let i=0;i<9;i++){let X=(i%3-1)*.46,Z=.47+Math.floor(i/3)*.10;B(X,.39+(i%3)*.17,Z,.49,.40,.25,'#c6a278');}}
+    else{
+@@ -68,28 +97,47 @@ export function fieldIncidentModels(out,state,player,time,box,ground,assist=null
+  }
+ }
+ 
+-export function fieldIncidentLights(state,ground){const p=FIELD_INCIDENTS[2];return state?.sideFacts?.['field:'+p.id]?[{x:p.x,z:p.z,y:ground(p.x,p.z)+2.35,color:[.35,.95,.76],power:.85}]:[];}
++export function fieldIncidentLights(state,ground,time=null,assist=null){
++ const lights=[],p=FIELD_INCIDENTS[2],b=FIELD_INCIDENTS[0];
++ if(state?.sideFacts?.['field:'+p.id])lights.push({x:p.x,z:p.z,y:ground(p.x,p.z)+2.35,color:[.35,.95,.76],power:.85});
++ if(state?.sideFacts?.['field:'+b.id]){
++  const g=assist?.id===b.id&&Number.isFinite(time)?Math.max(0,Math.min(1,(time-assist.start-(assist.bloomDelay??.32))/(assist.bloomDuration??1.25))):1;
++  if(g>.45)lights.push({x:b.x,z:b.z,y:ground(b.x,b.z)+.99,color:[1,.87,.55],power:.32*g});
++ }
++ return lights;
++}
+ 
+ // Actual assisting animal enters the scene for a brief field action.
+ // Transient visual only; the persistent incident was resolved separately.
+ export function fieldAssistReplacesFollower(assist,pet,time){
+- return !!assist&&!!pet?.id&&assist.petId===pet.id&&time>=assist.start&&time-assist.start<3.8;
++ return !!assist&&!!pet?.id&&assist.petId===pet.id&&time>=assist.start&&time-assist.start<(assist.duration??3.8);
++}
++// Distance-parameterized walk through a short prevalidated route, rather
++// than teleporting a visibly working partner through a tree or stone rim.
++export function fieldAssistRoutePoint(route,t){
++ if(!route?.length)return null;if(route.length===1)return {...route[0]};
++ const ds=route.slice(1).map((p,i)=>Math.hypot(p.x-route[i].x,p.z-route[i].z)),total=ds.reduce((n,d)=>n+d,0);
++ let at=Math.max(0,Math.min(1,t))*total;for(let i=0;i<ds.length;i++){if(at<=ds[i]||i===ds.length-1){const a=route[i],b=route[i+1],q=ds[i]>1e-8?Math.min(1,at/ds[i]):1;return {x:a.x+(b.x-a.x)*q,z:a.z+(b.z-a.z)*q,yaw:Math.atan2(b.x-a.x,-(b.z-a.z))};}at-=ds[i];}
++ return {...route[route.length-1]};
+ }
+ export function fieldAssistFrame(assist,time,ground,returnTo=null){
+- if(!assist)return null;if(assist.care)return cropTendFrame(assist,time,ground,returnTo);const age=time-assist.start;if(age<0||age>=3.8)return null;
+- const q=Math.min(1,Math.max(0,(age-.35)/1.45)),pulse=Math.sin(Math.PI*q);
++ if(!assist)return null;if(assist.care)return cropTendFrame(assist,time,ground,returnTo);const age=time-assist.start,duration=assist.duration??3.8;if(age<0||age>=duration)return null;
++ const journey=assist.travelDuration??.48,actionAt=assist.effectStart??.48,returnAt=assist.returnAt??2.9,returnDuration=Math.max(.05,duration-returnAt);
++ const q=Math.min(1,Math.max(0,(age-(assist.effectStart??.35))/1.45)),pulse=Math.sin(Math.PI*q);
+  const from=assist.from, mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
+- const startT=ease(Math.min(1,age/.48)),endT=ease(Math.max(0,Math.min(1,(age-2.9)/.85)));
++ const startT=ease(Math.min(1,age/journey)),endT=ease(Math.max(0,Math.min(1,(age-returnAt)/returnDuration)));
+  const X=returnTo?mix(assist.x,returnTo.x,endT):assist.x,Z=returnTo?mix(assist.z,returnTo.z,endT):assist.z;
+- const x=from?mix(from.x,X,startT):X,z=from?mix(from.z,Z,startT):Z;
+- const travel=(from&&age<.48)||(returnTo&&age>2.9);
++ const routed=assist.path?.length>1?(age<journey?fieldAssistRoutePoint(assist.path,startT):age>returnAt&&returnTo?fieldAssistRoutePoint(assist.path,1-endT):null):null;
++ const x=routed?.x??(from?mix(from.x,X,startT):X),z=routed?.z??(from?mix(from.z,Z,startT):Z);
++ const travel=(from&&age<journey)||(returnTo&&age>returnAt);
++ const yaw=routed?((routed.yaw||0)+(age>returnAt?Math.PI:0)):travel&&age<journey?Math.atan2(assist.x-x,-(assist.z-z)):travel&&returnTo?Math.atan2(returnTo.x-x,-(returnTo.z-z)):Math.atan2(assist.tx-assist.x,-(assist.tz-assist.z));
+  const pet={
+   species:assist.species,x,z,y:ground(x,z)+.12*pulse,
+-  yaw:travel&&age<.48?Math.atan2(assist.x-x,-(assist.z-z)):travel&&returnTo?Math.atan2(returnTo.x-x,-(returnTo.z-z)):Math.atan2(assist.tx-assist.x,-(assist.tz-assist.z)),phase:2,scale:returnTo?.scale??.82,
++  yaw,phase:2,scale:returnTo?.scale??.82,
+   pose:{pitch:-.13*pulse,roll:.055*Math.sin(q*7),squash:1-.07*pulse,pivot:.15}
+  },particles=[],colors={'火':['#fdc06d','#f28f56'],'水':['#80cbe7','#c2efe0'],'草':['#93ca81','#e5d998'],'光':['#edeb9c','#b6f4dc'],'风':['#ddd3a9','#b1d3c5'],'岩':['#bfa47e','#dcc18e']};
+  const pal=colors[assist.element]||['#dce6cf','#a7bbb3'];
+- for(let i=0;i<13;i++){const u=(age-.48-i*.045)/1.05;if(u<0||u>1)continue;const X=assist.x+(assist.tx-assist.x)*u+Math.sin(i*2.4+u*5)*.24*Math.sin(u*Math.PI),Z=assist.z+(assist.tz-assist.z)*u+Math.cos(i*2.4+u*5)*.24*Math.sin(u*Math.PI),Y=ground(assist.x,assist.z)+.62+(assist.ty-(ground(assist.x,assist.z)+.62))*u+Math.sin(u*Math.PI)*.65;
++ for(let i=0;i<13;i++){const u=(age-actionAt-i*.045)/1.05;if(u<0||u>1)continue;const X=assist.x+(assist.tx-assist.x)*u+Math.sin(i*2.4+u*5)*.24*Math.sin(u*Math.PI),Z=assist.z+(assist.tz-assist.z)*u+Math.cos(i*2.4+u*5)*.24*Math.sin(u*Math.PI),Y=ground(assist.x,assist.z)+.62+(assist.ty-(ground(assist.x,assist.z)+.62))*u+Math.sin(u*Math.PI)*.65;
+   particles.push({x:X,z:Z,y:Y,size:.08+.05*(i%3),color:pal[i%2],glow:.65});}
+  return {pet,particles,walk:travel?.65:.14};
+ }
+diff --git a/src/main.mjs b/src/main.mjs
+index f38dd41..d3d96d3 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,5 @@
++import {renderFieldContext,renderFieldRewards,renderStarterContext,focusedDialogAction} from './field-collaboration-view.mjs';
++import {planSpringBedScene,chooseSpringBedCamera} from './field-collaboration-camera.mjs';
+ import {renderSettings,graphicsMetrics} from './settings-view.mjs';
+ import {buildSlotView,facilityUseView,renderBuildSlot,renderFacilityUse,restAtFacility} from './facility-view.mjs';
+ import {parcelDraftView,renderParcelPlanner,PARCEL_REASON} from './parcel-view.mjs';
+@@ -472,8 +474,8 @@ function handleArrival(n){
+   if(a.starterChoice==='pending'&&candidate){
+    arrivalOfferAt=-Infinity;
+    openDialog(pet.n+' · '+pet.element,[candidate.text],()=>{arrivalCandidate=null;arrivalOfferAt=-Infinity;},bond,focus());
+-   const hint=document.createElement('small');hint.className='starter-role';hint.textContent=candidate.hint;
+-   $('dialogText').append(hint);$('dialogAction').textContent='邀请它同行';$('dialogNext').textContent='去看看另外两只';
++   $('dialog').classList.add('starter-decision');
++   setDialogueContext(renderStarterContext(ARRIVAL_STARTERS,SPECIES,id));$('dialogAction').textContent='邀请它同行';$('dialogNext').textContent='再观察其他伙伴';
+   }else bond();
+   return;
+  }
+@@ -1597,21 +1599,45 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   ],()=>{if(markSurvey(state)){ledgerOptional(state.journey,'survey:mark');save();}},null,{...n,kind:'fieldIncident',y:n.y});return;
+  }
+  if(n.kind==='fieldIncident'){
+-   const q=fieldIncidentStatus(state,n.id);
+-   if(q.done)openDialog(q.p.afterName,n.id==='saddle-seeds'?[q.p.after]:[q.p.after,'已经记入旅途足迹。'],null,null,n);
+-   else if(!q.ally)openDialog(n.n,[q.p.check,q.p.hint],null,null,n);
+-   else {openDialog(n.n,[q.p.check,q.ally.n+'可以试着帮忙。'],null,()=>{
+-    const result=activateIncident(state,n.id);if(!result)return;if(n.id==='saddle-seeds'){const a=NPC.find(v=>v.id===SADDLE_KEEPER.id);if(a){a.animWalk=0;a.storyProp='seedbag';a.signal=-.85;}}ledgerOptional(state.journey,'field:'+n.id);
++  const q=fieldIncidentStatus(state,n.id);if(!q.p)return;
++  const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
++  let plan=null,fieldCamera=null;
++  if(n.id==='spring-bed'){
++   const clear=(x,y,z,r)=>cameraClear(world,x,y,z,r),walk=(x,z,y)=>canWalk(world,x,z,y,.30,1.45);
++   const leadHelper=q.ally&&lead()?.id===q.ally.id&&!companion.hideGeometry&&Math.hypot(companion.x-n.x,companion.z-n.z)<5.6?companion:null;
++   if(q.ally&&!q.done)plan=planSpringBedScene(player,n,leadHelper,aspect,clear,walk,ground);
++   fieldCamera=plan?.camera||chooseSpringBedCamera(player,n,null,aspect,clear,ground);
++  }
++  const decorate=html=>{$('dialog').classList.add('field-collaboration');setDialogueContext(html);if(fieldCamera)dialog.fieldCamera=fieldCamera;};
++  if(q.done){openDialog(q.p.afterName,[q.p.after],null,null,n);decorate(renderFieldContext(q));$('dialogNext').textContent='返回探索';}
++  else if(!q.ally){openDialog(n.n,[q.p.check+' '+q.p.hint],null,null,n);decorate(renderFieldContext(q));$('dialogNext').textContent='先离开';}
++  else{
++   openDialog(n.n,[q.p.check],null,()=>{
++    if(fieldAssist){toast('等伙伴把手头的事情做完。');return;}
++    const result=activateIncident(state,n.id);if(!result)return;
++    if(n.id==='saddle-seeds'){const a=NPC.find(v=>v.id===SADDLE_KEEPER.id);if(a){a.animWalk=0;a.storyProp='seedbag';a.signal=-.85;}}
++    ledgerOptional(state.journey,'field:'+n.id);
+     for(const k of ['berry','seed','stone'])state.home[k]+=result.reward[k]||0;
+-    earnCoins(state,result.reward.coins||0);grantXP(result.ally,8);setPartner();save();sound.cue('survey-song');
+-    const dx=player.x-n.x,dz=player.z-n.z,ang=Math.atan2(dx,dz);
+-    for(const offset of [-1.57,1.57,-.85,.85,0]){let X=n.x+Math.sin(ang+offset)*1.9,Z=n.z+Math.cos(ang+offset)*1.9;
++    earnCoins(state,result.reward.coins||0);const notices=grantXP(result.ally,8);setPartner();save();
++    const dx=player.x-n.x,dz=player.z-n.z,ang=Math.atan2(dx,dz);let revealDelay=1.75;
++    if(plan){
++     const travel=plan.travelDuration,effectStart=travel+.14,bloomDelay=effectStart+.80;
++     revealDelay=bloomDelay+1.04;
++     startFieldAssist({id:n.id,x:plan.stand.x,z:plan.stand.z,tx:n.x,tz:n.z,ty:ground(n.x,n.z)+.65,path:plan.path,from:plan.from,travelDuration:travel,effectStart,bloomDelay,bloomDuration:.91,returnAt:revealDelay+.28,duration:revealDelay+.28+travel},result.ally);
++    }else for(const offset of [-1.57,1.57,-.85,.85,0]){let X=n.x+Math.sin(ang+offset)*1.9,Z=n.z+Math.cos(ang+offset)*1.9;
+      if(canWalk(world,X,Z,ground(X,Z),.30)&&(n.id!=='saddle-seeds'||NPC.every(a=>Math.hypot(a.x-X,a.z-Z)>.9))){startFieldAssist({id:n.id,x:X,z:Z,tx:n.x,tz:n.z,ty:ground(n.x,n.z)+(n.id==='night-mark'?2.35:n.id==='sand-script'?1.05:.65)},result.ally);break;}}
+-
+-    openDialog(result.incident.afterName,n.id==='saddle-seeds'?[result.incident.after,{speaker:SADDLE_KEEPER.id,text:'成了！这几颗你拿着，种在院子里试试。留一袋给山下的人就够了。',gesture:'hold',prop:'seedbag'}]:[result.incident.after,'你获得一些旅行补给，完成这次伙伴协作。'],()=>toast('伙伴协作完成 · '+result.ally.n),null,n);
+-   },n);$('dialogAction').textContent='让 '+q.ally.n+' 帮忙';}
+-   return;
++    const text=n.id==='saddle-seeds'?[result.incident.after,{speaker:SADDLE_KEEPER.id,text:'成了！这几颗你拿着，种在院子里试试。留一袋给山下的人就够了。',gesture:'hold',prop:'seedbag'}]:[result.incident.after];
++    openDialog(n.n,text,()=>{},null,n);
++    decorate('');
++    dialog.fieldReveal={result,notices,at:time+(fieldAssist?.id===n.id?revealDelay:0),cueAt:time+(plan?plan.travelDuration+.14:0),revealed:false,cued:false};
++    $('dialogContext').hidden=true;$('dialogText').textContent=result.ally.n+' 正在尝试……';$('dialogNext').textContent='等待伙伴';$('dialogNext').disabled=true;
++    updateFieldReveal();
++   },n);
++   decorate(renderFieldContext(q));$('dialogAction').textContent='让 '+q.ally.n+' 帮忙';$('dialogNext').textContent='先不打扰';
++  }
++  return;
+  }
++
+  if(n.kind==='contract-cache'){
+   const r=claimContractReward(state.contracts,n.reward);
+   if(!r){toast('旅箱已经打开过了。');return;}
+@@ -1689,6 +1715,11 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   let cinematic=chapterScene(goal(state.story).id,n.id,state.story.choice,state.story,state.arrival);if(n.id==='cen'&&stageIs(state.story,'choose')&&state.story.stabilizerBrief)cinematic=null;let ls=cinematic||outcomeDialogue(n.id,state.story)||conversation(n.id,state.story)||[...n.lines];if(n.id==='lanternmedic'&&stageIs(state.story,'medic')&&state.story.care>0&&!arcClinicOptional(state.story)){cinematic=null;ls=['桑辰在驿站北面的星灯疗养所等你。先帮他安顿幼兽。'];}if(n.id==='cen'&&stageIs(state.story,'choose')&&state.story.stabilizerBrief)ls=['两种试行方式都可以。铜轮就在西边的观测站。这里我继续看着，不会让它失控。'];if(n.id==='innkeeper'&&n.storyStaged)ls=['今天第一炉的面包都凉了。等洛汶查清钟声为什么没有响吧。'];if(n.id==='cityguard'&&state.story.done)ls=['旅行许可有效。欢迎进入明昼城的巡测档案区。','日廊书馆已为你开放旧日观测手记，馆藏阅览台就在城北。'];if(n.id==='cen'&&stageIs(state.story,'cen')){if(state.story.evidence>0&&state.story.evidence<5){cinematic=null;ls=lakeEscortEnabled(state.story)?['屋里那只铜轮还能转。你试试两边的位置，回来和我说。']:['东侧巡测档馆的门可以用配重杆打开。用线路图和模拟台复核两种状态，回来告诉我。'];}else if(state.story.evidence===5)ls=[...ls,'在进入装置前，我会替你的伙伴恢复体力。'];}
+   if(!cinematic){const local=sideNpcDialogue(state,n.id);if(local)ls=local;}
+   if(!cinematic&&n.id==='luowen'&&stageIs(state.story,'arrival')&&!state.sideFacts['starter:welcome-kit'])ls=[...ls,'这两个灯果你拿着。遇到愿意亲近人的小精灵，可以试着投喂它们，而不一定要先战斗。'];
++  if(n.id==='a-chi'&&!state.story.done&&state.story.step<stageIndex('forest'))ls=[
++   '刚从镇上来？往坡边稍微让一让，这几天林里的鸟容易受惊。',
++   state.sideFacts['field:spring-bed']?'路边那槽灯芯花又直起叶子了。是你们做的吧？等开花了，夜里走林道的人就不用摸黑过这段路。':'沿右手的坡上去，有一槽许久没得水的灯芯苗。别动根须，能唤来水汽或新芽的伙伴或许能帮忙。',
++   '这儿是歇脚处。叫你的小家伙过来喝点水吧，缺了捕捉器也拿几个。走林子时别勉强交战。'
++  ];
+   if(n.id==='a-chi'&&stageIs(state.story,'forest'))ls=[...ls,isArcV3(state.story)?'哎，你身边这个也过来。跑这么远，让它在这里歇一会儿。':'你的伙伴一路上可能累了。这里是巡林人的歇脚处，我给它们恢复体力；以后沿路回来也可以休整。',...(!state.sideFacts['starter:welcome-kit']?['还有两个灯果，温和的精灵也许会愿意接受。']:[])];
+   const mentorship=(!state.story.done&&stageIs(state.story,'forest')&&n.id==='a-chi')?'mist':(!state.story.done&&stageIs(state.story,'medic')&&n.id==='lanternmedic')?'glimmer':(!state.story.done&&stageIs(state.story,'cen')&&n.id==='cen')?'warden':null;
+   if(mentorship&&singleStoryPartner(state.party)&&!(mentorship==='warden'&&lakeEscortEnabled(state.story)&&state.story.evidence<5)){
+@@ -1961,8 +1992,23 @@ function applyDialogBeat(){
+  if(b?.cue)sound.storyCue(b.cue);
+  if(b?.arrivalReply)arrivalReplyChoices();
+ }
++function setDialogueContext(html){
++ const root=$('dialogContext');root.innerHTML=html||'';root.hidden=!html;
++ for(const el of root.querySelectorAll('[data-field-pet-art],[data-field-reward-art]')){
++  const pet=el.dataset.fieldPetArt,item=el.dataset.fieldRewardArt;
++  el.append(pet?portrait(pet,74,56):boxPortrait(inventoryArtBoxes(item),48,39));
++ }
++}
++function updateFieldReveal(){
++ const r=phase==='dialog'&&dialog?.fieldReveal;if(!r||r.revealed)return;
++ if(!r.cued&&time>=r.cueAt){r.cued=true;sound.cue('survey-song');}
++ if(time<r.at)return;
++ r.revealed=true;const b=dialog.lines[dialog.i];dialog.n=r.result.incident.afterName;$('speaker').textContent=dialog.n;$('dialogText').textContent=beatText(b);
++ setDialogueContext(renderFieldRewards(r.result,8));
++ $('dialogNext').textContent=dialog.lines.length>1?'继续':'返回探索';$('dialogNext').disabled=false;
++}
+ function openDialog(n,lines,end,action=null,focus=null){
+- if(contractFieldUntil)hideContractFieldReward();keys.clear();phase='dialog';lastCanvasDraw=-Infinity;dialogAction=action;$('dialog').classList.remove('wild-meeting','arrival-reply');$('dialogNext').hidden=false;$('encounterInfo').hidden=true;$('encounterInfo').open=false;$('friendChoices').hidden=true;$('friendChoices').replaceChildren();$('friendChoices').onclick=null; $('dialog').classList.toggle('arrival-choice',!!action&&(focus?.id===ARRIVAL.marker.id||ARRIVAL_STARTERS.some(p=>p.id===focus?.id)));$('dialogAction').hidden=!action;$('dialogAction').textContent='挑战并尝试收服';$('dialogAction2').hidden=true;
++ if(contractFieldUntil)hideContractFieldReward();keys.clear();phase='dialog';lastCanvasDraw=-Infinity;dialogAction=action;$('dialog').classList.remove('wild-meeting','arrival-reply','field-collaboration','starter-decision');setDialogueContext('');$('dialogNext').disabled=false;$('dialogNext').hidden=false;$('encounterInfo').hidden=true;$('encounterInfo').open=false;$('friendChoices').hidden=true;$('friendChoices').replaceChildren();$('friendChoices').onclick=null; $('dialog').classList.toggle('arrival-choice',!!action&&(focus?.id===ARRIVAL.marker.id||ARRIVAL_STARTERS.some(p=>p.id===focus?.id)));$('dialogAction').hidden=!action;$('dialogAction').textContent='挑战并尝试收服';$('dialogAction2').hidden=true;
+  dialog={n,lines,i:0,end,lineStart:performance.now(),focus:dialogFocus(focus),baseFocus:dialogFocus(focus)};
+  $('chapterLabel').textContent=ch2Active(state?.story2)?CH2_TITLE:'暮色边境';applyDialogBeat();$('dialog').hidden=false;
+ }
+@@ -1984,7 +2030,7 @@ function openWildMeeting(w,u,risk,gentle){
+  $('encounterRisk').textContent=info.detail;$('encounterDescription').textContent=info.description+(carryRoom(state)?'':' '+CARRY_FULL_TEXT+' M 地图可标记中心。');
+  if(gentle){$('dialogAction2').hidden=false;$('dialogAction2').disabled=!carryRoom(state);$('dialogAction2').textContent=carryRoom(state)?'友好接近 · '+friendshipStatus(state,w).trust+'/2':'随身已满';$('dialogAction2').onclick=()=>friendshipPanel(w);}
+ }
+-function nextDialog(){if(!dialog||arrivalRepair)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
++function nextDialog(){if(!dialog||arrivalRepair||dialog.fieldReveal&&!dialog.fieldReveal.revealed)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+ function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+@@ -2824,7 +2870,7 @@ function camera(dt){
+    if(dialog.oasisInsert===undefined||Math.abs((dialog.oasisInsertAspect??aspect)-aspect)>.025){dialog.oasisInsert=oasisNoteCamera(player,dialog.landmark,canSee,aspect,NPC.filter(a=>Math.hypot(a.x-dialog.landmark.x,a.z-dialog.landmark.z)<6))||false;dialog.oasisInsertAspect=aspect;}
+    insert=dialog.oasisInsert;
+   }
+-  const shot=mistView||markerView||pair||gift||insert||staged||dialogueCamera(player,dialog.baseFocus?.id===ARRIVAL.marker.id?dialog.baseFocus:focus,canSee);
++  const shot=dialog.fieldCamera||mistView||markerView||pair||gift||insert||staged||dialogueCamera(player,dialog.baseFocus?.id===ARRIVAL.marker.id?dialog.baseFocus:focus,canSee);
+   if(shot){priorWorldCamera=null;firstEyeState.valid=false;return shot;}
+  }
+  let yaw=player.yaw,pitch=camMode==='third'?clamp(player.pitch,-.8,.55):player.pitch,fx=Math.sin(yaw)*Math.cos(pitch),fz=-Math.cos(yaw)*Math.cos(pitch),fy=Math.sin(pitch);
+@@ -2872,7 +2918,7 @@ function startFieldAssist(data,pet){
+  const leader=lead()?.id===pet.id,nearby=leader&&Math.hypot(companion.x-data.x,companion.z-data.z)<=4;
+  // Keep one visual instance for a specific owned pet, not species. The
+  // normal follower continues tracking for the return point while hidden.
+- fieldAssist={...data,petId:pet.id,species:pet.species,element:pet.element,start:time,from:data.care?data.from:nearby?{x:companion.x,z:companion.z}:null};
++ fieldAssist={...data,petId:pet.id,species:pet.species,element:pet.element,start:time,from:Object.hasOwn(data,'from')?data.from:nearby?{x:companion.x,z:companion.z}:null};
+ }
+ const shoreWater=(x,z)=>{const p=pondAt(x,z);if(!p)return null;const depth=p.level-ground(x,z);return depth>.02?{level:p.level,depth}:null;};
+ function updateAnimals(dt){for(const w of WILD){
+@@ -3008,7 +3054,7 @@ function updateAnimals(dt){for(const w of WILD){
+    canRejoin:(a,p)=>{const yaw=p.yaw,dx=a.x-p.x,dz=a.z-p.z;return dx*Math.sin(yaw)-dz*Math.cos(yaw)<-8.2||Math.hypot(dx,dz)>18;}
+  });
+ }
+-function render(t){const prepStart=performance.now();const elapsed=t-last;let dt=simulationDelta(t,last,document.hidden);last=t;time+=dt;if(releaseGrottoGate(grottoFx,time))syncBuilds();if(Number.isFinite(archiveRelease)&&time>=archiveRelease){archiveRelease=-Infinity;syncBuilds();}ledgerTick(state?.journey,phase,elapsed,{visible:!document.hidden,active:t-lastIntentAt<45000||keys.size>0,busyBattle:!!battleUi?.working,free:freeRoamSession()});if(document.hidden){requestAnimationFrame(render);return;}if(fieldAssist?.care&&!fieldAssist.committed&&phase!=='world')fieldAssist=null;if((phase==='start'||phase==='panel')&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)){requestAnimationFrame(render);return;}if(phase==='dialog'&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)&&t-lastCanvasDraw<(renderer.tier===0?120:70)){requestAnimationFrame(render);return;}lastDrawPhase=phase;lastCanvasDraw=t;if(state){const active=t-lastIntentAt<45000||keys.size>0,homeDt=homeActiveTime(phase,dt,{visible:!document.hidden,active,busyBattle:!!battleUi?.working});if(homeDt>0){tickHome(state.home,homeDt);if(phase==='world'&&tickRanch(state,homeDt))save();}}if(phase==='battle'&&battleUi){resetLocomotion(player,true);let scene=orientArenaStageScene(arenaFrame(battleUi.g,battleUi.fx,time,battleUi.plan,canvas.clientWidth/Math.max(1,canvas.clientHeight),(performance.now()-battleUi.enteredAt)/1000,canvas.clientHeight,Number.isFinite(battleUi.resultAt)?(performance.now()-battleUi.resultAt)/1000:null),battleArenaKey);renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;const atmosphere=habitatEnvironment(ambience(battleWild.x,battleWild.z),battleArenaKey);if(scene.lights.length)atmosphere.localLights=[...scene.lights,...(atmosphere.localLights||[])].slice(0,4);renderer.draw(scene.camera,atmosphere,scene.items,scene.shadows);requestAnimationFrame(render);return;}for(const step of simulationSteps(dt,.04))input(step);
++function render(t){const prepStart=performance.now();const elapsed=t-last;let dt=simulationDelta(t,last,document.hidden);last=t;time+=dt;updateFieldReveal();if(releaseGrottoGate(grottoFx,time))syncBuilds();if(Number.isFinite(archiveRelease)&&time>=archiveRelease){archiveRelease=-Infinity;syncBuilds();}ledgerTick(state?.journey,phase,elapsed,{visible:!document.hidden,active:t-lastIntentAt<45000||keys.size>0,busyBattle:!!battleUi?.working,free:freeRoamSession()});if(document.hidden){requestAnimationFrame(render);return;}if(fieldAssist?.care&&!fieldAssist.committed&&phase!=='world')fieldAssist=null;if((phase==='start'||phase==='panel')&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)){requestAnimationFrame(render);return;}if(phase==='dialog'&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)&&t-lastCanvasDraw<(renderer.tier===0?120:70)){requestAnimationFrame(render);return;}lastDrawPhase=phase;lastCanvasDraw=t;if(state){const active=t-lastIntentAt<45000||keys.size>0,homeDt=homeActiveTime(phase,dt,{visible:!document.hidden,active,busyBattle:!!battleUi?.working});if(homeDt>0){tickHome(state.home,homeDt);if(phase==='world'&&tickRanch(state,homeDt))save();}}if(phase==='battle'&&battleUi){resetLocomotion(player,true);let scene=orientArenaStageScene(arenaFrame(battleUi.g,battleUi.fx,time,battleUi.plan,canvas.clientWidth/Math.max(1,canvas.clientHeight),(performance.now()-battleUi.enteredAt)/1000,canvas.clientHeight,Number.isFinite(battleUi.resultAt)?(performance.now()-battleUi.resultAt)/1000:null),battleArenaKey);renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;const atmosphere=habitatEnvironment(ambience(battleWild.x,battleWild.z),battleArenaKey);if(scene.lights.length)atmosphere.localLights=[...scene.lights,...(atmosphere.localLights||[])].slice(0,4);renderer.draw(scene.camera,atmosphere,scene.items,scene.shadows);requestAnimationFrame(render);return;}for(const step of simulationSteps(dt,.04))input(step);
+  if(fieldAssist?.care){
+   if(phase!=='world'||Math.hypot(player.x-fieldAssist.tx,player.z-fieldAssist.tz)>5.0){fieldAssist=null;}
+   else if(!fieldAssist.committed&&time-fieldAssist.start>=TEND_CONTACT){const r=commitCropTend(state,fieldAssist.care);fieldAssist.committed=true;if(r){save();toast(SPECIES[r.pet.species].n+'完成'+r.verb+'，成熟提前 '+r.advance+' 秒。');}else toast('这一株已经不需要照料了。');}
+@@ -3224,7 +3270,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  if(phase==='dialog'&&dialog?.beat?.shot==='nest-watch'&&cam.storyShot==='nest-watch')nestWatchModels(items,player,(performance.now()-dialog.lineStart)/1000);
+  if(phase==='start'||Math.hypot(player.x,player.z+3)<105){clockHandModels(items,box,packRotation,ground,state?.story,time);clockBellModels(items,ground,storyFx,time);clockRopeStandingPlate(items,ground);}
+  let a=ambience(player.x,player.z),room=clockTerraceAt(world,player.x,player.z,player.y)?null:roomAt(world,player.x,player.z);if(!room){const region=areaAt(player.x,player.z);a=outcomeAmbience(a,state?.story,region,regionBlend(player.x,player.z,false,region==='coast'));}
+- if((!room||room.openRoof&&player.y>=GARDENS.deck-.2)&&world.lights?.length){a.localLights=[...outcomeLights(world.lights,state?.story),...borderLights(state?.story,ground),...lakeStoryLights(state?.story,storyFx,time,ground),...(nightLamp?[nightLamp.light]:[]),...homeLights(state?.home,ground),...fieldIncidentLights(state,ground),...roostLights(state,ground),...(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125?chapter2Lights(state.story2,time):[])].filter(q=>Math.hypot(player.x-q.x,player.z-q.z)<18).sort((q,r)=>Math.hypot(player.x-q.x,player.z-q.z)-Math.hypot(player.x-r.x,player.z-r.z)).slice(0,4);}
++ if((!room||room.openRoof&&player.y>=GARDENS.deck-.2)&&world.lights?.length){a.localLights=[...outcomeLights(world.lights,state?.story),...borderLights(state?.story,ground),...lakeStoryLights(state?.story,storyFx,time,ground),...(nightLamp?[nightLamp.light]:[]),...homeLights(state?.home,ground),...fieldIncidentLights(state,ground,time,fieldAssist),...roostLights(state,ground),...(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125?chapter2Lights(state.story2,time):[])].filter(q=>Math.hypot(player.x-q.x,player.z-q.z)<18).sort((q,r)=>Math.hypot(player.x-q.x,player.z-q.z)-Math.hypot(player.x-r.x,player.z-r.z)).slice(0,4);}
+  if(coldInterior(player.x,player.z)){
+    const localLights=world.lights.filter(q=>Math.hypot(player.x-q.x,player.z-q.z)<15).sort((q,r)=>Math.hypot(player.x-q.x,player.z-q.z)-Math.hypot(player.x-r.x,player.z-r.z)).slice(0,4);
+    a={...a,interior:1,amb:[.75,.77,.71],sun:[.46,.48,.41],localLights,sky:[.62,.75,.78],fog:[.60,.71,.69],fogNear:22,fogFar:68};
+@@ -3246,7 +3292,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));
+  if(t-uiAt>115){uiAt=t;updateHud();updateSettingsMetrics();}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
+ }
+-function keydown(e){lastIntentAt=performance.now();if(phase==='world'&&e.target?.id==='interaction'&&[' ','enter'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)interact();return;}if(phase==='battle'){if(e.repeat&&[' ','f','r'].includes(e.key.toLowerCase())){e.preventDefault();return;}if(battleUi?.key(e.key.toLowerCase(),e.timeStamp))e.preventDefault();return;}if(e.target?.tagName==='INPUT'||e.target?.tagName==='SELECT')return;let k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift','e','v','m','p','j','h','escape'].includes(k))e.preventDefault();if(e.repeat&&['e','v','m','p','j','h','escape',' '].includes(k))return;
++function keydown(e){lastIntentAt=performance.now();if(phase==='world'&&e.target?.id==='interaction'&&[' ','enter'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)interact();return;}if(phase==='battle'){if(e.repeat&&[' ','f','r'].includes(e.key.toLowerCase())){e.preventDefault();return;}if(battleUi?.key(e.key.toLowerCase(),e.timeStamp))e.preventDefault();return;}if(e.target?.tagName==='INPUT'||e.target?.tagName==='SELECT')return;let k=e.key.toLowerCase();if(focusedDialogAction(k,e.target,phase==='dialog')){e.preventDefault();if(!e.repeat)e.target.click();return;}if([' ','arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift','e','v','m','p','j','h','escape'].includes(k))e.preventDefault();if(e.repeat&&['e','v','m','p','j','h','escape',' '].includes(k))return;
+  if(phase==='dialog'){if(dialog?.replyPending){if(!e.repeat&&k==='escape'){e.preventDefault();leaveArrivalReply();}else if(!e.repeat&&['1','2'].includes(k)){e.preventDefault();chooseArrivalAnswer(ARRIVAL_CHOICES[Number(k)-1]?.id);}else if((k==='e'||k==='enter')&&e.target===$('friendChoices')){e.preventDefault();}else if(!e.repeat&&k===' '&&e.target?.dataset?.arrivalAnswer){e.preventDefault();chooseArrivalAnswer(e.target.dataset.arrivalAnswer);}return;}if(k==='e'||k==='enter'||k==='escape'&&dialog?.wildMeeting){e.preventDefault();if(!e.repeat)nextDialog();}return}
+  if(phase==='panel'){if(k==='escape'||k==='m'||k==='p'||k==='b')closePanel();return}
+  if(phase!=='world')return;stopClockWitness();stopMistWitness();skipArrivalReveal();
