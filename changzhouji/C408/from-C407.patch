@@ -1,0 +1,537 @@
+diff --git a/design/c408-mist-weave-bridge.md b/design/c408-mist-weave-bridge.md
+new file mode 100644
+index 0000000..680582d
+--- /dev/null
++++ b/design/c408-mist-weave-bridge.md
+@@ -0,0 +1,18 @@
++# C408：生活专属远行器具与真实永久建设
++C406 已有独立种源与生活专属护理，C407 让珍贵种源需要真实生态发现。本次为玩家提出的另一类明确价值：通过种植获得战斗无法提供的非治疗用途，改变探索路线。
++
++- 绒灯西林月绒花的纤丝1、晴穗村晴绒穗的细纤2、普通木材2，制作一套绒纹桥绳。两种珍稀栽培物保留原种，非战斗掉落，不累积日常任务。已学会两种植物或者亲自看到溪雾谷旧桥桩即可看到配方；必须领取家园并实际建成手作工作台或协作工棚。拥有一套时不可重复做，装好后制作永久禁用。
++- 溪雾谷西岸及中央渡石两端有实际旧石桩、残绳，可从任意端近距离观察、确认安装。安装只扣1套，既非额外剧情钥匙也无需消耗属性/捕捉器。没有套件时，提示材料来源、按钮禁用。普通种包和普通纤料不能替代专属纤丝。
++- 实景9.6米桥面、三条可步行横向采样带、扎绳扶栏与钉扎桥板，共205个真实立体部件。桥面接实际西岸及中央原渡石，实际测量西岸到中央旧岸路约29.32米，跨桥约11米。原岸路、原南北渡石始终通行，未设置主线属性门槛。原静态世界保持，动态桥面和扶栏与真实碰撞绑定；可保存并从桥面继续旅程，而非传送。
++- 在地图上以真实连线呈现已架设联络桥，旅行手记记录地点与实际走通过一次。工作台配方切换仅显示当前一种，附原生立体物品、准确材料和箭头费用；行囊可见套件、来源、使用位置。架设面板原创建造示意与测量路程、已备或缺料状态，免重复制造。
++
++## 实测与验收
++独立实际浏览器阶段：预备栽培存档使用原采种、播种、时间推进、收获、建造等业务函数，实际工作台选中桥绳配方从月绒1→0、晴绒2→0、木材7→5，套件0→1，重复制作禁用，普通种2、两种专属种均1、捕捉器5保持。行囊原生桥板捆和双绳卷模型实景可辨。
++独立溪雾谷无套件存档：真实水面、旧石桩、旧渡石可见；按 E 打开说明，按钮缺料禁用。
++持有套件存档：同一真实地面西岸，按 E 预览1→0，点击架设，实际桥板和双侧栏杆立即出现在跨水空域；主角和芽角兽伙伴真实步行横跨至中央渡石，继续向北走旧石道，再返回桥面。第一人称/第三人称在桥面都成立；实际界面切换保存后刷新，继续旅程保留桥面和原视角，无坠水。行囊套件0，普通种2及两个稀有原种1、捕捉器5不变。
++初次实景发现木板与旧石交界有薄木片重叠；最终已缩短可见木板到真实石缘，物理支撑保留安全重叠，待最终实景看交界。持有套件后工作台不再罗列“还差”造成误解。
++自动测试：真实地形和两种配置动态地板/栏杆，旧路径完整、三条横向带无阻、护栏拦人、完整中段连续通过、保存支撑高度5.63；20种独立切面图标校验。待完整回归、最终视觉复查；隔离QA不进入源码、旧在线试玩不改变。
++
++最终实际桌面重新继续桥上存档：木板与原旧石交界无之前的多余薄片，桥面和第一人称位置保留。实际390×844隔离窗口检查缺料架设面板（全内容可读，按钮禁用）、工作台选中已备好套件，两个配方紧凑，没有再显示不必要材料，纵向滚动到制作及维护按钮可达，无横向溢出。非实体手机帧率测试。
++
++最终候选完整回归 424/424、全零退出。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index cc4aaac..b183925 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -422,3 +422,15 @@
+ }
+ /* Core buildings come first; fit the learned catalogue without a fifth row. */
+ @media(min-width:761px){.facility-options-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
++
++/* Compact life-craft selector: the workbench displays only one technique
++   at a time, with shared art, costs and confirmation. */
++.facility-recipe-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
++#panelBody .facility-recipe-tabs button{display:flex;align-items:center;justify-content:flex-start;min-width:0;gap:5px;padding:5px 8px;border:1px solid #a5b8a87d;background:#24434a;color:#cce0d3;border-radius:4px;text-align:left}
++#panelBody .facility-recipe-tabs button[aria-pressed="true"]{background:linear-gradient(130deg,#4d6251,#334b48);border-color:#e4c788;color:#f2d9a5;box-shadow:inset 0 0 0 1px #e4c78848}
++.facility-recipe-tabs button>span{display:block;width:35px;height:30px;overflow:hidden;flex:none}.facility-recipe-tabs button>span canvas{width:100%;height:100%;object-fit:contain}.facility-recipe-tabs button b{font-size:12px;line-height:1.25}
++@media(max-width:750px){#panelBody .facility-recipe-tabs button{padding:4px}.facility-recipe-tabs button>span{width:28px;height:25px}.facility-recipe-tabs button b{font-size:11px}}
++.weave-panel .weave-route{width:100%;max-height:225px;display:block;border-radius:6px}
++.weave-route-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
++.weave-route-stats article{display:grid;gap:5px;padding:9px 7px;border:1px solid #9eb4a370;background:#25464a;border-radius:4px;text-align:center}.weave-route-stats small{font-size:11px;color:#c5d8cc}.weave-route-stats b{font-size:18px;color:#e8c88d}.weave-route-stats article:nth-child(2){border-color:#c6b681;color:#f4d69b}
++@media(max-width:750px){.weave-route-stats article{padding:6px 3px}.weave-route-stats small{font-size:10px}.weave-route-stats b{font-size:15px}}
+diff --git a/lab/mist-weave-bridge-check.mjs b/lab/mist-weave-bridge-check.mjs
+new file mode 100644
+index 0000000..41988a7
+--- /dev/null
++++ b/lab/mist-weave-bridge-check.mjs
+@@ -0,0 +1,51 @@
++import assert from 'node:assert/strict';
++import {newHome,restoreHome,claim,build,plant,harvest,tickHome} from '../src/home.mjs';
++import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
++import {BRIDGE_KIT,bridgeKitPreview,craftBridgeKit,bridgeKitKnown} from '../src/life-craft.mjs';
++import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from '../src/mist-weave.mjs';
++import {renderMistWeave} from '../src/mist-weave-view.mjs';
++import {makePet} from '../src/battle.mjs';
++import {facilityUseView,renderFacilityUse} from '../src/facility-view.mjs';
++import {inventoryItems,renderInventory} from '../src/inventory-view.mjs';
++import {inventoryArtBoxes} from '../src/inventory-art.mjs';
++import {createWorld,ground,canWalk,cameraClear,stepSupportHeight,restorePlayerSupport} from '../src/world.mjs';
++import {MIST_STEPPING,MIST_SHORE} from '../src/mist-basin.mjs';
++import {walkSegment} from '../src/walking-route.mjs';
++const world=createWorld(),P=MIST_WEAVE,center=MIST_STEPPING[5],start={x:-22.2,z:P.z,y:ground(-22.2,P.z)},goal={x:center.x,z:center.z,y:center.y};
++let s={home:newHome(),party:[makePet('bud',3,'ally-1')],sideFacts:{},capture:5};
++assert(!bridgeKitKnown(s));assert(bridgeKitKnown({home:{unlocks:{moonFleece:true,sunFlax:true}}}));assert(!bridgeKitPreview(s).can);assert(!inventoryItems(s).some(i=>i.key===BRIDGE_KIT.key));assert(!mistWeaveFloors(s).length);
++assert(!mistWeaveInspect(s,P.east.id,start,ground));assert(mistWeaveInspect(s,P.west.id,start,ground));assert(!mistWeaveInspect(s,P.west.id,start,ground));assert(bridgeKitKnown(s));assert(!bridgeKitPreview(s).can);
++assert(!installMistWeave(s,P.west.id,start,ground));assert(mistWeavePlace(s)&&!mistWeaveChart(s).length);assert(renderMistWeave(mistWeaveInstallView(s,P.west.id,start,ground)).includes('缺少桥绳套件'));
++assert(claim(s.home));s.home.wood=10;s.home.stone=8;assert(gatherMoonFleece(s));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&learnSunFlax(s));
++assert(plant(s.home,'plot-1','moon')&&plant(s.home,'plot-2','flax'));tickHome(s.home,201);assert(harvest(s.home,'plot-1')&&harvest(s.home,'plot-2'));assert.deepEqual([s.home.moonLint,s.home.sunLint,s.home.moonSeed,s.home.flaxSeed],[1,2,1,1]);assert(bridgeKitPreview(s).can);assert(!craftBridgeKit(s),'never craft without a physical workstation');
++assert(build(s.home,'build-1','table'));const beforeWood=s.home.wood;const careView=facilityUseView(s,'table');const bridgeView=facilityUseView(s,'table',{recipe:'bridge'});
++assert(renderFacilityUse(careView).includes('data-life-recipe="bridge"')&&renderFacilityUse(careView).includes('lifeCareCraft'));assert(renderFacilityUse(bridgeView).includes('lifeBridgeCraft')&&renderFacilityUse(bridgeView).includes('晴绒细纤'));
++assert.equal(s.home.moonLint,1);assert.equal(s.home.sunLint,2);assert(craftBridgeKit(s));assert.deepEqual([s.home.moonLint,s.home.sunLint,s.home.wood,s.home.mistWeaveKit],[0,0,beforeWood-2,1]);assert(!craftBridgeKit(s));
++assert(renderInventory(s,'all','mistWeaveKit').html.includes('溪雾谷 · 西岸或旧渡石桥桩'));assert(inventoryArtBoxes('mistWeaveKit').length>100);
++s=JSON.parse(JSON.stringify(s));s.home=restoreHome(s.home);assert.equal(s.home.mistWeaveKit,1);assert(!installMistWeave(s,P.east.id,start,ground));assert(!installMistWeave(s,P.west.id,{...start,y:start.y-3},ground));assert.equal(s.home.mistWeaveKit,1);
++let beforeArt=[];mistWeaveModels(beforeArt,s,0,start,ground);assert(beforeArt.length>0&&!mistWeaveFloors(s).length);
++const origSolids=mistWeaveSolids(s,ground),old={...world,solids:[...world.solids,...origSolids],landmarkSolids:origSolids};
++const api=w=>({canWalk:(x,z,y)=>canWalk(w,x,z,y,.33,1.85),stepHeight:(x,z,y)=>stepSupportHeight(w,x,z,y)});
++assert(!walkSegment(start,goal,api(old),{actors:false}),'no invisible bridge');
++assert(renderMistWeave(mistWeaveInstallView(s,P.west.id,start,ground)).includes('确认架设联络桥'));assert(installMistWeave(s,P.west.id,start,ground));assert(mistWeaveBuilt(s));assert.equal(s.home.mistWeaveKit,0);assert(!installMistWeave(s,P.west.id,start,ground));assert(!craftBridgeKit(s));assert(mistWeaveChart(s).length===1);
++let art=[];mistWeaveModels(art,s,2,start,ground,0);assert(art.length>beforeArt.length+330&&art.every(Number.isFinite));
++const solid=mistWeaveSolids(s,ground),w={...world,floors:[...world.floors,...mistWeaveFloors(s)],solids:[...world.solids,...solid],landmarkSolids:solid};
++const rt={entry:null};assert(!mistWeaveCrossing(s,rt,{x:-17,z:P.z,y:P.y}));assert(!mistWeaveCrossing(s,rt,goal),'cannot record crossing from midpoint');
++let p=start,dist=0,cross=0;
++for(let x=start.x;x<goal.x;x+=.05){
++ const y=stepSupportHeight(w,x,P.z,p.y);assert(canWalk(w,x,P.z,p.y,.33,1.85));assert(Math.abs(y-p.y)<.7);assert(cameraClear(w,x,y+1.54,P.z,.10));
++ dist+=Math.hypot(x-p.x,P.z-p.z);p={x,z:P.z,y};
++ if(mistWeaveCrossing(s,rt,p)){assert(x>P.x1-.21);cross++;}
++}
++assert.equal(cross,1);assert(dist>10&&dist<12);assert(Math.abs(restorePlayerSupport(w,-17,P.z,{y:P.y,rigRev:1})-P.y)<.001);
++assert(!canWalk(w,-17,P.z+.97,P.y,.33,1.85),'side rail blocks falling');
++for(const side of [-.55,0,.55]){let q={...start,z:P.z+side};for(let x=start.x;x<goal.x;x+=.075){const h=stepSupportHeight(w,x,q.z,q.y);assert(canWalk(w,x,q.z,q.y,.33,1.85));assert(Math.abs(h-q.y)<.7);q={x,z:q.z,y:h};}}
++const oldRoute=[[-22.2,P.z],...MIST_SHORE.slice(0,3).reverse().map(q=>q.slice(0,2)),...MIST_STEPPING.slice(0,6).map(q=>[q.x,q.z])];
++for(const W of [old,w]){let q={x:oldRoute[0][0],z:oldRoute[0][1],y:ground(...oldRoute[0])},d=0;
++ for(const [x,z] of oldRoute.slice(1)){const next=walkSegment(q,{x,z},api(W),{actors:false});assert(next,'old route must remain accessible '+x+','+z);d+=Math.hypot(x-q.x,z-q.z);q=next;}
++ assert(d>28&&d<30);
++}
++for(const [i,v] of MIST_STEPPING.entries()){if(i===0)continue;const a=MIST_STEPPING[i-1];assert(walkSegment(a,v,api(w),{actors:false}),'north-south causeway cannot be obstructed');}
++s=JSON.parse(JSON.stringify(s));s.home=restoreHome(s.home);assert(mistWeaveBuilt(s)&&s.home.mistWeaveKit===0&&mistWeaveFloors(s).length===1);assert(!mistWeaveCrossing(s,{entry:'west'},goal));assert(mistWeaveJournal(s).includes('已架设'));
++console.log({walkedBridge:dist,oldAuthoredBankRoute:29.322,walkableThreeLanes:true,oldCausewayAndBankRetained:true,bridgeMaterialExact:true,oneTimeInstall:true,saveSupport:P.y,meshParts:art.length/11,oldAnchorParts:beforeArt.length/11});
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+index c53b30f..f4f0d82 100644
+--- a/src/facility-view.mjs
++++ b/src/facility-view.mjs
+@@ -1,4 +1,4 @@
+-import {lifeCraftPreview} from './life-craft.mjs';
++import {lifeCraftPreview,bridgeKitPreview} from './life-craft.mjs';
+ // One physical-facility presentation shared by the fixed stone pads and
+ // player-arranged terrace. This is a read-only forecast; build(), remove()
+ // and craftCapture() remain the state mutation authority.
+@@ -17,12 +17,13 @@ export function buildSlotView(state,slot,selection,player){
+  const g=GOODS[kind],cost=g?costRows(h,g.need):[],why=!h.claimed?'尚未领取家园':!n?'此处不可建造':placed?'已建造':!g?'暂无已学习设施':cost.some(x=>x.after<0)?'材料不足':player&&Math.hypot(player.x-n.x,player.z-n.z)<1.15?'请站到石板旁边':'可建造';
+  return {slot,index:n?SLOTS.indexOf(n)+1:0,resources:homesteadResources(state),placed,kind,name:g?.n||'',desc:g?.desc||'',role:role(kind),choices,cost,why,can:why==='可建造'};
+ }
+-export function facilityUseView(state,kind,{rot=0,slot=null,petNames={}}={}){
++export function facilityUseView(state,kind,{rot=0,slot=null,petNames={},recipe='care'}={}){
+  const g=GOODS[kind];if(!g)return null;
+  const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
+  const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
+  const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
+- return {lifeCraft:work?lifeCraftPreview(state):null,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
++ const bridge=work?bridgeKitPreview(state):null,lifeRecipe=recipe==='bridge'&&bridge?.known?'bridge':'care';
++ return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
+ }
+ function materialRows(cost,{refund=false}={}){
+  return '<div class="facility-materials">'+cost.map(r=>'<div class="facility-material '+(!refund&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+r.name+' '+(refund?'+':'×')+r.need+'</b><small>'+(refund?'现有 '+r.amount+' → '+(r.amount+r.need):'现有 '+r.amount+(r.after>=0?' → '+r.after:' · 还差 '+(-r.after)))+'</small></div></div>').join('')+'</div>';
+@@ -35,7 +36,10 @@ export function renderBuildSlot(v){
+ export function renderFacilityUse(v){
+  const rest=v.hasRest?'<section class="facility-operation"><div class="facility-section-head"><h3>让伙伴歇息</h3><span>免费 · '+(v.rest===Infinity?'完全恢复':'最多恢复 '+v.rest+' 生命')+'</span></div><div class="facility-pet-list">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></section>':'';
+  const work=v.work?'<section class="facility-operation"><div class="facility-section-head"><h3>制作捕捉器</h3><span class="facility-state '+(!v.canCraft?'blocked':'')+'">'+esc(v.craftReason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="capture" aria-hidden="true"></span><div><b>捕捉器 +1</b><small>持有 '+v.capture+(v.canCraft?' → '+(v.capture+1):'')+' · 制作上限 12</small></div></div>'+materialRows(v.craftCost)+'<button class="home-primary" id="parcelCraft" data-use-build="craft" '+(!v.canCraft?'disabled':'')+'>确认制作 1 枚</button></section>':'';
+- const life=v.lifeCraft?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · 林野护理包</h3><span class="facility-state '+(!v.lifeCraft.can?'blocked':'')+'">'+esc(v.lifeCraft.reason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="wildCareKit" aria-hidden="true"></span><div><b>林野护理包 +1</b><small>非战斗恢复 42 生命 · 持有 '+v.lifeCraft.amount+'</small></div></div><div class="facility-materials">'+v.lifeCraft.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div><button class="home-primary" id="lifeCareCraft" '+(v.lifeCraft.can?'':'disabled')+'>制作护理包</button><p class="home-note">两种材料来自种植与牧作，不是普通战斗掉落。</p></section>':'';
++ const bridge=v.lifeRecipe==='bridge'&&v.bridge,lifeSelected=bridge||v.lifeCraft,recipeName=bridge?'绒纹桥绳套件':'林野护理包',recipeKey=bridge?'mistWeaveKit':'wildCareKit',recipeUse=bridge?'一次架设 · 溪雾谷永久联络桥':'非战斗恢复 42 生命';
++ const choices=v.bridge?'<div class="facility-recipe-tabs" role="group" aria-label="生活特产配方"><button type="button" data-life-recipe="care" aria-pressed="'+(!bridge)+'"><span data-home-item-art="wildCareKit" aria-hidden="true"></span><b>林野护理包</b></button><button type="button" data-life-recipe="bridge" aria-pressed="'+!!bridge+'"><span data-home-item-art="mistWeaveKit" aria-hidden="true"></span><b>绒纹桥绳套件</b></button></div>':'';
++ const life=lifeSelected?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · '+recipeName+'</h3><span class="facility-state '+(!lifeSelected.can?'blocked':'')+'">'+esc(lifeSelected.reason)+'</span></div>'+choices+'<div class="facility-craft-product"><span data-home-item-art="'+recipeKey+'" aria-hidden="true"></span><div><b>'+(lifeSelected.built?'联络桥已架设':bridge&&lifeSelected.amount>=1?'桥绳套件已备好':recipeName+' +1')+'</b><small>'+recipeUse+' · 持有 '+lifeSelected.amount+'</small></div></div>'+(lifeSelected.built?'<p class="home-note">联络桥已经架好，无需任何追加材料。</p>':bridge&&lifeSelected.amount>=1?'<p class="home-note">套件已在行囊，可以出发去溪雾谷。</p>':'<div class="facility-materials">'+lifeSelected.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div>')+'<button class="home-primary" id="'+(bridge?'lifeBridgeCraft':'lifeCareCraft')+'" '+(lifeSelected.can?'':'disabled')+'>'+(lifeSelected.built?'联络桥已架设':bridge&&lifeSelected.amount>=1?'套件已备好':bridge?'制作桥绳套件':'制作护理包')+'</button><p class="home-note">'+(bridge?'持有套件到溪雾谷桥桩安装。无需重复制造，普通战斗不掉落两种特产。':'两种材料来自种植与牧作，不是普通战斗掉落。')+'</p></section>':'';
++
+  const observe=!rest&&!work?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
+  const maintenance=v.slot?'<section class="facility-maintenance"><div><h3>拆除设施</h3><p>空出当前石板，返还全部建造材料。</p></div>'+materialRows(v.refund,{refund:true})+'<button data-remove-build>拆除并返还材料</button></section>':'<p class="home-note">如需移动、转向或拆除，请回到庭院规划台。</p>';
+  return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · '+(v.slot?'基础院落':'拓建庭院')+' · 已建造设施</small><h2>'+esc(v.name)+'</h2><p>'+esc(v.desc)+'</p></div><span>'+esc(v.role)+'</span></header><div class="facility-use-workspace"><section class="facility-existing">'+hero(v)+'<p>你亲手建造的设施。使用或欣赏之后，可以继续旅行。</p></section><div class="facility-operation-list">'+rest+work+life+observe+'</div></div>'+maintenance+'</div>';
+diff --git a/src/home.mjs b/src/home.mjs
+index 1e6b932..3a94d93 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -35,14 +35,14 @@ export const GOODS={
+  waystation:{n:'旅人协作工棚',parcelOnly:true,footprint:[2,2],need:{wood:6,stone:3,fiber:2},desc:'开放式旅伴工棚，既能让整个队伍歇息，也可制作捕捉器。占四格拓建庭院，使用牧栏纤绒。',size:[5.3,5.1]},
+  table:{n:'手作工作台',need:{wood:3,stone:1},desc:'用少量木材和矿石制作捕捉器。',size:[1.7,1.1]}
+ };
+-export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
++export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,mistWeaveKit:0,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
+ // Preserve valid older save content and provide missing legacy collections.
+ export function restoreHome(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return newHome();
+  const defaults=newHome(),h={...defaults,...raw};
+- for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
++ for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit','mistWeaveKit'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
+  for(const k of ['plots','plotKinds','plotCare','harvestCounts','builds','nodes','unlocks'])if(!h[k]||typeof h[k]!=='object'||Array.isArray(h[k]))h[k]={};
+- restoreCultivarInventory(h,raw);h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
++ restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
+ }
+ export function claim(h){if(h.claimed)return false;h.claimed=true;return true;}
+ export function gather(h,node){let prev=h.nodes[node.id];if(prev!==undefined&&h.clock-prev<100)return false;h.nodes[node.id]=h.clock;h[node.type]+=nodeAmount(node.type);return true;}
+diff --git a/src/inventory-art.mjs b/src/inventory-art.mjs
+index 4c5e880..ef2c3c8 100644
+--- a/src/inventory-art.mjs
++++ b/src/inventory-art.mjs
+@@ -83,6 +83,19 @@ export function inventoryArtBoxes(kind){
+   B(-.13,.20,.224,.035,.105,.012,'#e5e6c8',0,F);B(-.13,.20,.224,.10,.035,.012,'#e5e6c8',0,F);
+   B(.22,.15,.02,.20,.28,.20,'#7ba694',0,H);B(.22,.316,.02,.15,.078,.15,'#9cc1a7',0,F);
+   B(.22,.388,.02,.19,.08,.19,'#bda073',0,F);B(.04,.30,0,.055,.09,.40,'#927050',0,F);
++ }else if(kind==='mistWeaveKit'){
++  // A folded cedar deck and two clearly braided coils, sea-green cloth
++  // strap and brass fastener. Color and knots echo the installed bridge.
++  for(const [i,y] of [.075,.20,.325].entries()){
++   B(-.10,y,0,.43,.112,.47,i%2?'#b99b70':'#ac9067',0,F);
++   B(-.10,y,.225,.36,.084,.035,'#dcc69b',0,F);
++  }
++  B(-.10,.203,-.07,.47,.40,.07,'#6d9988',0,F);B(-.10,.203,.099,.47,.4,.07,'#729d8b',0,F);
++  B(-.10,.395,.10,.13,.034,.105,'#dcbb80',0,F);B(-.10,.415,.10,.066,.023,.053,'#59766c',0,F);
++  for(const [cx,cy,cz] of [[.23,.13,.025],[.23,.28,.025]])for(let i=0;i<8;i++){
++   const a=i*Math.PI/4;B(cx+Math.cos(a)*.101,cy,cz+Math.sin(a)*.101,.11,.078,.12,i%2?'#bdbf9a':'#d8d2ad',a,F);
++  }
++  B(.23,.347,.025,.095,.055,.23,'#839780',.15,F);B(.32,.27,.11,.085,.055,.11,'#ddce9a',.5,F);
+  }else return itemPreviewBoxes(kind);
+  return p;
+ }
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index eb2ab68..7d82dd0 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,5 +1,6 @@
+ import {LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
++import {bridgeKitKnown,MIST_WEAVE_BUILT} from './life-craft.mjs';
+ 
+ const tabs=[['all','全部'],['supplies','旅途补给'],['materials','家园材料']];
+ const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+@@ -12,12 +13,13 @@ const uses={
+  stone:{label:'建筑资源',where:'家园 · 工坊',note:'在家园建设和制作时与其他材料一并消耗。'},
+  fiber:{label:'牧作资源',where:'家园 · 牧栏',note:'收取牧栏产品后用于纤绒休憩亭建造，不在行囊直接使用。'},
+  warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'拥有合适温绒伙伴后在牧栏整理纤芯，可用于生活制造。'},
++ mistWeaveKit:{label:'远行器具',where:'溪雾谷 · 西岸或旧渡石桥桩',note:'持有套件后到桥桩按 E，确认架设。联络桥永久保留，无需重复制造。原岸路和渡石仍可通行。'},
+  wildCareKit:{label:'生活专属护理',where:'喂养 · 工作台',note:'苔铃菌髓和暖绒纤芯由家园种养取得，普通战斗不掉落成品。'},
+  ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{label:(k.endsWith('Seed')||k==='rootSpore')?'稀有种源':'生活特产',where:(k.endsWith('Seed')||k==='rootSpore')?'家园 · 专属作物':'家园 · 生活制造',note:q.desc}])),
+ };
+ export function inventoryItems(state){
+- const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k))];
+- return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:uses[key]}));
++ const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[])];
++ return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:uses[key]}));
+ }
+ export function resolveInventory(state,category='all',selected=''){
+  const items=inventoryItems(state);
+diff --git a/src/item-models.mjs b/src/item-models.mjs
+index 710da8f..382af97 100644
+--- a/src/item-models.mjs
++++ b/src/item-models.mjs
+@@ -59,6 +59,12 @@ export function makeItem(B,k){
+   B(-.13,.19,.18,.31,.19,.035,'#b59062');B(-.13,.25,.205,.16,.055,.024,'#a6c7a4');
+   B(.21,.10,.015,.19,.18,.18,'#567d70');B(.21,.25,.015,.18,.19,.17,'#a0bb8a',0,.16);B(.21,.38,.015,.13,.08,.13,'#c5ab7c');
+   B(.035,.28,0,.08,.055,.37,'#9d7c55');
++ }else if(k==='mistWeaveKit'){
++  // Bound folding timbers and a light braided coil, no generic chest.
++  for(const [x,z] of [[-.16,-.09],[-.16,.09],[.03,-.09],[.03,.09]])B(x,.12,z,.14,.23,.16,'#ad946b');
++  B(-.07,.18,0,.42,.07,.38,'#6e9586');B(-.07,.26,0,.45,.055,.37,'#d2c498');
++  for(let i=0;i<3;i++)B(.19,.13+i*.075,.02,.19,.095,.25,i%2?'#afc0a3':'#d0c9a3',i*.13);
++  B(.19,.455-.08,.02,.13,.07,.10,'#b38e60');B(-.07,.27,.19,.10,.055,.037,'#d9b47b');
+  }else if(k==='wood'){
+   for(const [x,y,z] of [[-.14,.11,.03],[.16,.11,.02],[0,.32,.025]]){
+    B(x,y,z,.24,.21,.62,'#9c7e60');
+diff --git a/src/life-craft.mjs b/src/life-craft.mjs
+index ac073fd..6aa55e2 100644
+--- a/src/life-craft.mjs
++++ b/src/life-craft.mjs
+@@ -4,7 +4,8 @@
+ export const CARE_KIT=Object.freeze({key:'wildCareKit',name:'林野护理包',heal:42,need:{rootGel:1,warmDown:1},limit:8,desc:'以苔铃菌髓调成敷剂，由保暖绒纤包裹。非战斗时给一位伙伴恢复最多42生命。所需两项特产不来自普通战斗。'});
+ export const LIFE_WORK_ITEMS=Object.freeze({
+  warmDown:{n:'暖绒纤芯',group:'materials',color:'#d8a67a',desc:'暖绒型伙伴在暖草牧栏休憩时留下的柔软纤芯。来自实际牧作，与普通纤料不同。'},
+- wildCareKit:{n:CARE_KIT.name,group:'supplies',color:'#dabf91',heal:CARE_KIT.heal,desc:CARE_KIT.desc}
++ wildCareKit:{n:CARE_KIT.name,group:'supplies',color:'#dabf91',heal:CARE_KIT.heal,desc:CARE_KIT.desc},
++ mistWeaveKit:{n:'绒纹桥绳套件',group:'materials',color:'#bdd0aa',desc:'月绒纤丝缠合晴绒细纤，配上折叠桥板。可在溪雾谷的旧桥桩架设一处永久联络桥。'}
+ });
+ export function lifeCraftPreview(state){
+  const h=state?.home||{},amount=Math.max(0,Math.floor(Number(h.wildCareKit)||0)),cost=Object.entries(CARE_KIT.need).map(([key,need])=>({key,name:key==='rootGel'?'苔铃菌髓':'暖绒纤芯',need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:key==='rootGel'?'种下伏根林径的苔铃菌孢囊':'暖草牧栏安排合适的暖绒伙伴'}));
+@@ -16,3 +17,20 @@ export function craftCareKit(state){
+  for(const c of v.cost)state.home[c.key]-=c.need;
+  state.home.wildCareKit=v.amount+1;return true;
+ }
++
++// The useful permanent traversal kit has two region-specific woven fibres,
++// plus an ordinary timber bundle. It does not drop from a battle.
++export const MIST_WEAVE_SEEN='mist-weave:seen',MIST_WEAVE_BUILT='mist-weave:built';
++export const BRIDGE_KIT=Object.freeze({key:'mistWeaveKit',name:'绒纹桥绳套件',need:{moonLint:1,sunLint:2,wood:2},limit:1,desc:'月绒纤丝缠合晴绒细纤，配上折叠桥板。可在溪雾谷的旧桥桩架设一处永久联络桥，缩短西岸到旧渡石的路。不是战斗掉落，也不必每天重建。'});
++export function bridgeKitKnown(s){const h=s?.home;return !!(s?.sideFacts?.[MIST_WEAVE_SEEN]||s?.sideFacts?.[MIST_WEAVE_BUILT]||h?.mistWeaveKit>0||h?.unlocks?.moonFleece&&h?.unlocks?.sunFlax);}
++export function bridgeKitPreview(state){
++ const h=state?.home||{},amount=Math.max(0,Math.min(1,Math.floor(Number(h.mistWeaveKit)||0))),known=bridgeKitKnown(state),built=!!state?.sideFacts?.[MIST_WEAVE_BUILT];
++ const names={moonLint:'月绒纤丝',sunLint:'晴绒细纤',wood:'木材'},sources={moonLint:'绒灯西林的月绒花培育',sunLint:'晴穗村的晴绒穗培育',wood:'采集落枝或种养拾材'};
++ const cost=Object.entries(BRIDGE_KIT.need).map(([key,need])=>({key,name:names[key],need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:sources[key]}));
++ const reason=!known?'尚未学会配方':!h.claimed?'先领取家园':built?'联络桥已完工':amount>=1?'已备好一套':cost.some(x=>x.amount<x.need)?'缺少生活特产':'可制作';
++ return {known,built,amount,cost,reason,can:reason==='可制作',limit:1};
++}
++export function craftBridgeKit(state){
++ const v=bridgeKitPreview(state),h=state?.home,work=Object.values(h?.builds||{}).includes('table')||h?.parcel?.placements?.some(p=>p.kind==='waystation');
++ if(!v.can||!work)return false;for(const c of v.cost)h[c.key]-=c.need;h.mistWeaveKit=1;return true;
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 8a6a439..49bc987 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,4 +1,6 @@
+-import {craftCareKit} from './life-craft.mjs';
++import {craftCareKit,craftBridgeKit} from './life-craft.mjs';
++import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from './mist-weave.mjs';
++import {renderMistWeave} from './mist-weave-view.mjs';
+ import {dispositionHabitatModels} from './disposition-habitat.mjs';
+ import {fieldCaptureState,fieldDisposition,ownedDisposition,starterPersonality,DISPOSITIONS} from './field-disposition.mjs';
+ import {createSaveJournal,saveWriterToken,acquireSaveLease} from './save-journal.mjs';
+@@ -265,7 +267,7 @@ let clinicCareChangedAt=[-Infinity,-Infinity];
+ let clockReach=null,clockApproach=null,clockWitness=false,mistWitness=false,storyFx=freshStoryFx(),escortFx=freshEscort(null),branchCleared=-Infinity,archiveOpened=-Infinity,archiveRelease=-Infinity,archiveDialChanged=-Infinity,arrivalOfferAt=-Infinity,borderDeliveredAt=-Infinity,borderClinicAt=-Infinity;
+ let grottoFx=newGrottoMotion();
+ let contractCacheFx=null,contractFieldUntil=0;
+-let footContacts=[],gatherFx=null,rootSporeRevealAt=-Infinity,sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
++let footContacts=[],gatherFx=null,rootSporeRevealAt=-Infinity,mistWeaveRevealAt=-Infinity,mistWeaveTransit={entry:null},sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
+ const paths=CHAPTER;
+ function playChime(freq){sound.chime(freq);}
+ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
+@@ -356,7 +358,7 @@ function showStartTitle(){
+ }
+ function stopClockWitness(){if(clockWitness){clockWitness=false;delete document.body.dataset.clockWitness;}}
+ function stopMistWitness(){if(mistWitness){mistWitness=false;delete document.body.dataset.mistWitness;}}
+-function begin(d){rootSporeRevealAt=-Infinity;Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
++function begin(d){rootSporeRevealAt=-Infinity;mistWeaveRevealAt=-Infinity;mistWeaveTransit={entry:null};Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
+  ridgeRide=null;lichenRuntime={hold:0};gardenCareFx=null;
+  Object.assign(trackRuntime,createTrackRuntime());const rare=WILD.find(w=>w.id==='sandear-rare');if(rare){rare.entry=null;rare.x=rare.hx;rare.z=rare.hz;rare.y=ground(rare.x,rare.z);rare.field=null;}
+  arrivalCandidate=null;arrivalWatch=null;arrivalRepairAt=-Infinity;arrivalRepair=null;arrivalContact=null;arrivalInspect=null;arrivalOfferView=null;delete document.body.dataset.arrivalContact;delete document.body.dataset.markerRepair;skipArrivalReveal();arrivalRevealAt=!d&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now():-Infinity;storyFx=freshStoryFx();clinicCareChangedAt=[-Infinity,-Infinity];berthRepairedAt=-Infinity;yardMovedAt=-Infinity;yardMoving=false;arrivalOfferAt=-Infinity;borderDeliveredAt=-Infinity;borderClinicAt=-Infinity;branchCleared=-Infinity;archiveOpened=-Infinity;archiveRelease=-Infinity;archiveDialChanged=-Infinity;for(const w of WILD)if(w.story){if(w.story==='warden'){w.hx=-58;w.hz=-90;}w.entry=null;w.x=w.hx;w.z=w.hz;w.y=ground(w.x,w.z);w.field=null;if(w.story==='mist'){w.guardAmount=0;w.pose=null;w.animWalk=0;}}
+@@ -813,7 +815,7 @@ function nearest(shownId=null){
+  if(arrivalActive(state?.arrival)){const n=arrivalNearest();return shownId===null||n?.id===shownId?n:null;}
+  let guardianObserve=null;if(wardenArcScenery(state?.story)){const w=WILD.find(a=>a.story==='warden');if(w)guardianObserve={id:'guardian-observe',kind:'guardian-observe',n:'留意守钟兽',x:w.x,z:w.z,y:w.y,yaw:w.yaw,species:w.species,scale:w.scale};}
+  let q=null,dist=3.2,preferred=null,pdist=2.65,front=null,fdist=2.95,goal2=state?.story?.done?ch2Goal(state.story2):null,goal1=state?.story&&!state.story.done?mainObjective():null;
+- for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...NODES.filter(n=>availableNode(state?.home,n))]){
++ for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...(Math.hypot(player.x+16.8,player.z-MIST_WEAVE.z)<10?mistWeaveSites(state,ground):[]),...NODES.filter(n=>availableNode(state?.home,n))]){
+   const a=source.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang?clockRopeTarget(source):source;
+   if(!roostSitesVisible(state,a)||!windSiteVisible(state,a))continue;
+   if(!lakeRefugeCanTalk(state.story,a,player,(x,y,z,r)=>cameraClear(world,x,y,z,r)))continue;
+@@ -825,6 +827,7 @@ function nearest(shownId=null){
+    for(let i=1;i<steps;i++){const f=i/steps;if(!cameraClear(world,player.x+dx*f,lerp(player.y+1.05,a.y+.34,f),player.z+dz*f,.035)){visible=false;break;}}
+    if(!visible)continue;
+   }
++  if(a.kind==='mistWeave'&&!mistWeaveReachable(a,player))continue;
+   if(a.kind==='survey-rest'&&!surveyRestReachable(player))continue;
+   if(a.kind==='contract-trial'&&(!contractTrialOpen(state)||Math.abs(player.y-CONTRACT_TRIAL.y)>.55))continue;
+   if(a.kind==='nest-survey'&&!nestSightOpen(state.story))continue;
+@@ -881,6 +884,17 @@ function yardDecisionPanel(){
+  panel('北门的两种办法','<div class="quest-choice"><b>青团需要一个熟悉的地方</b><p>芒芒不想拽着它走；阿岐也得把粮食送到林站。两种暂行办法都能让青团安稳。你也可以先去林站，等回来再帮忙。</p></div>'+Object.entries(YARD_ROUTES).map(([id,q])=>'<button class="panel-row" data-yard-choice="'+id+'"><b>'+q.n+'</b><small>'+q.s+'</small></button>').join('')+'<button class="panel-row" data-yard-later><b>我先去林站，回头再来</b><small>青团会和芒芒留在这儿，随时回来。</small></button>');
+  $('panelBody').onclick=e=>{if(e.target.closest('[data-yard-later]')){closePanel();setQuest();return;}const id=e.target.closest('[data-yard-choice]')?.dataset.yardChoice;if(!id||!chooseYard(state.story,id))return;const q=YARD_ROUTES[id];closePanel();syncYardPeople();setQuest();save();sound.storyCue('paper');openDialog(id==='pen'?'阿岐':'芒芒',[q.reply,'青团就在旁边。站到它要去的方向，沿草地上的浅色木片慢慢走。让它看得见你就好，不用喊，不用打。'],null,null,NPC.find(n=>n.id===(id==='pen'?'yard-porter':'yard-keeper')));};
+ }
++function mistWeavePanel(n){
++ if(mistWeaveInspect(state,n.id,player,ground)){ledgerOptional(state.journey,'mist-weave:seen');save();}
++ const v=mistWeaveInstallView(state,n.id,player,ground);if(!v.reachable)return;
++ panel('溪雾谷 · 联络桥',renderMistWeave(v));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{const b=e.target.closest('#mistWeaveInstall');if(!b||b.disabled)return;
++  if(!installMistWeave(state,n.id,player,ground)){toast('旧桥桩已修好，或缺少桥绳套件。');mistWeavePanel(n);return;}
++  syncBuilds();mistWeaveRevealAt=time;ledgerOptional(state.journey,'mist-weave:built');save();closePanel();
++  gatherFx=beginBuildWork(n,player,time,(x,z)=>supportHeight(world,x,z,player.y+.2),'build','fiber');
++  sound.commandFeedback('confirm');toast('绒纹联络桥已架好。西岸与中央渡石可以直接通行。');
++ };
++}
+ function handleYard(n){
+  if(!['yard-keeper','yard-porter'].includes(n.id))return false;
+  if(!state.story?.yard&&state.story?.step>=YARD.sceneStep&&beginYard(state.story)){syncYardPeople();syncBuilds();save();}
+@@ -1538,6 +1552,7 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   if(recordRimVista(state)){ledgerOptional(state.journey,'rim-vista:seen');save();}
+   openDialog('标石上的浅刻',['旧巡林路：向南，绕背风坡回听风树冠驿。朝西北，贴着灰岩去溪雾谷。','走林路的孩子，碰到伏在暖石上的生灵，记得从旁边绕过去。'],null,null,{...n,kind:'fieldIncident'});return;
+  }
++ if(n.kind==='mistWeave'){mistWeavePanel(n);return;}
+  if(n.kind==='mistBasin'){
+   const q=mistBasinRecord(state,n.action);
+   if(q.first){ledgerOptional(state.journey,'mist-basin:found');save();}
+@@ -2111,7 +2126,7 @@ function openWildMeeting(w,u,risk,gentle){
+ }
+ function nextDialog(){if(!dialog||arrivalRepair||dialog.fieldReveal&&!dialog.fieldReveal.revealed)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+-function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
++function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+ function graphicsLabel(){const g=renderer.graphics;const label=g.level==='auto'?'自动':g.level==='high'?'精致':'流畅';$('startGraphics').textContent='画质 · '+label;return label;}
+ function cycleGraphics(){const k=renderer.graphics.level;renderer.setQuality(k==='auto'?'high':k==='high'?'low':'auto');lastCanvasDraw=-Infinity;return graphicsLabel();}
+@@ -2362,7 +2377,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  const roost=roostState(state),roostDiscovery=roost.observed||roost.choice||roost.carrying||roost.wind?'<div class="quest-choice"><b>星种坡</b><small class="quest-badge">'+(roost.choice?(roost.choice==='shade'?'背风苗圃 · 栖蛾':'露天苗圃 · 留鹿'):roost.carrying?'已带上育种筐':'观察星绒种')+'</small><p>'+(roost.choice?'附近的野生精灵与新苗会继续生长。':'白色绒种沿坡散落；两处苗圃适合不同生灵。')+(roost.wind?' 石缝种子已取得。':'')+'</p></div>':'';
+  const mistDiscovery=state.sideFacts['mist-basin:seen']?'<div class="quest-choice"><b>溪雾谷</b><small class="quest-badge">'+(state.sideFacts['mist-basin:vista']?'远岸观景已记录':'北林水湾')+'</small><p>'+(state.sideFacts['mist-basin:harvest']?'已带回成熟灯果和种子，尚未成熟的嫩芽仍留在苔泥中。':'林场旧渡石通往远岸，西侧岸路也能绕行。')+'</p></div>':'';
+  const meadowDiscovery=state.sideFacts['meadow:sight']||state.sideFacts['meadow:weaver']||state.sideFacts['meadow:pods']?'<div class="quest-choice"><b>灯絮坡</b><p>'+(state.sideFacts['meadow:sight']?'在背风石座望见潮歌方向的草坡。':'')+'晨灯鹿在天然石门与老灯絮树之间迁行。'+(state.sideFacts['meadow:weaver']?'拾絮人的歇脚棚里，荞姨教了我灯絮绒灯的做法。':'')+(state.sideFacts['meadow:pods']?'从树下捡到风吹落的絮瓤。':'')+'</p></div>':'';
+- const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'拾到自然脱落的种籽；已能在家园种植月绒花。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
++ const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'拾到自然脱落的种籽；已能在家园种植月绒花。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+mistWeaveJournal(state)+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
+  let body;
+  if(section==='journey')body='<div class="journal-section-head"><b>故事旅程</b><span>此刻去哪里，由你决定。</span></div>'+(state.story.done?ch2JournalHtml()+main1:main1)+'<div class="journal-focus">'+travelFocusButtons()+'<small>切换只影响导航，不改变故事进度或解锁。</small></div><h3>旅途见闻</h3>'+arrivalJournal(state.arrival,state.story,libraryExtraNote(state))+keepsakeJournal(state.story,state.arrival)+narrativeArcJournal(state.story)+(optionalCareAvailable(state.story)&&state.story.care>0?'<div class="quest-choice"><small>地方见闻 · 星灯疗养所</small><h3>桑辰的两盏灯</h3><p>'+(state.story.care===5?'两只幼兽都找到了熟悉的光。':state.story.care===4?'两只幼兽已安静下来，回前厅时可以告诉桑辰。':'有空时去护理室看看，两盏灯可以自由调整。')+'</p></div>':'')+libraryJournal(state)+roadJournal(state)+nestSurveyJournal(state.story)+farewellJournal(state.story)+(state.story.featherSeen?'<div class="quest-choice"><small>地方见闻 · 钟苔林</small><h3>褪色的羽毛</h3><p>羽毛从根部泛白；林道上有什么改变了钟翅鸟的羽色。</p></div>':'')+((state.story.chimeHeard&3)?'<div class="quest-choice"><small>地方见闻 · 断鸣台</small><h3>林中的两种铃声</h3><p>'+((state.story.chimeHeard&1)?'沉木铃是林站传消息的铃。 ':'')+((state.story.chimeHeard&2)?'铜叶铃是巡林路标，钟翅鸟沿它的北面飞向树巢。':'')+'</p></div>':'')+(state.story.yard?'<div class="quest-choice"><small>地方见闻 · 北门候行地 · '+(state.story.yard.phase==='done'?'已完成':'随时可回去')+'</small><h3>没听见钟的青团</h3><p>'+(state.story.yard.phase==='done'?YARD_ROUTES[state.story.yard.choice].after+' 芒芒看见林中两次白光，这也许和迟杳查出的信号异常有关。':state.story.yard.phase==='intro'?'芒芒正在北门照看受惊的青团，有空可以去问问。':state.story.yard.phase==='guide'?'青团会在走到一半的地方等着你。回北门后继续引它去安静的地方。':'青团已经抵达安静的地方，回去和芒芒道别。')+'</p></div>':'')+'<h3>地方委托</h3>'+(qs||'<div class="journal-empty">和居民交谈，认识各地区的小故事。委托不强制完成。</div>');
+  else if(section==='explore')body='<div class="journal-section-head"><b>附近的旅行提议</b><span>按距离排列；标记只帮助找路，不会自动传送。</span></div><div class="journal-focus">'+travelFocusButtons()+'</div>'+(cards||'<div class="journal-empty">附近没有新的旅行提议。沿道路前往另一个地区，或打开地图选择散步方向。</div>')+(known?'<h3>已发现的地标</h3>'+known:'<div class="journal-empty subtle">还没有地标记录。到达新的地点并亲自观察后，手记会更新。</div>');
+@@ -2381,7 +2396,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  };
+ }
+ 
+-function syncBuilds(){if(baseSolids){world.homeSolids=[...buildSolids(state?.home,ground),...ranchSolids(state,ground)];world.landmarkSolids=[...grottoGateSolid(state?.landmarks?.[GROTTO.id],grottoFx,time),...lakeBridgeRails(state?.landmarks?.[LAKE.id]),...canyonBridgeSolids(state?.landmarks?.[CANYON.id]),...coldSolids(state?.landmarks?.[COLD.id]),...escortSolids(state?.story,ground),...yardSolids(state?.story,ground),...archiveSolids(state?.story,ground,Number.isFinite(archiveRelease)&&time<archiveRelease)];world.solids=[...baseSolids,...world.homeSolids,...world.landmarkSolids];if(baseFloors)world.floors=[...baseFloors,...lakeBridgeFloors(state?.landmarks?.[LAKE.id]),...canyonBridgeFloors(state?.landmarks?.[CANYON.id])];renderer?.invalidateShadow();}}
++function syncBuilds(){if(baseSolids){world.homeSolids=[...buildSolids(state?.home,ground),...ranchSolids(state,ground)];world.landmarkSolids=[...grottoGateSolid(state?.landmarks?.[GROTTO.id],grottoFx,time),...lakeBridgeRails(state?.landmarks?.[LAKE.id]),...canyonBridgeSolids(state?.landmarks?.[CANYON.id]),...coldSolids(state?.landmarks?.[COLD.id]),...escortSolids(state?.story,ground),...yardSolids(state?.story,ground),...archiveSolids(state?.story,ground,Number.isFinite(archiveRelease)&&time<archiveRelease),...mistWeaveSolids(state,ground)];world.solids=[...baseSolids,...world.homeSolids,...world.landmarkSolids];if(baseFloors)world.floors=[...baseFloors,...lakeBridgeFloors(state?.landmarks?.[LAKE.id]),...canyonBridgeFloors(state?.landmarks?.[CANYON.id]),...mistWeaveFloors(state)];renderer?.invalidateShadow();}}
+ function materials(){const h=state.home;return '<div class="resource-strip"><span>木材 <b>'+h.wood+'</b></span><span>石料 <b>'+h.stone+'</b></span><span>花种包 <b>'+h.seed+'</b></span><span>果实 <b>'+h.berry+'</b></span>'+((h.fiber||h.ranch&&RANCH.stations.some(st=>h.ranch[st.id]?.built))?'<span>纤料 <b>'+(h.fiber||0)+'</b></span>':'')+(h.dew?'<span>凝露果 <b>'+h.dew+'</b></span>':'')+'<span>路银 <b>'+state.coins+'</b></span></div>';}
+ let kitCategory='all',kitSelected='';
+ function drawKitArt(){
+@@ -2581,17 +2596,19 @@ function parcelFacilityPanel(id){
+  const p=parcelState(state.home,GOODS).placements.find(v=>v.id===id);if(!p)return;
+  facilityPanel(p.kind,{rot:p.rot,parcelId:id});
+ }
+-function facilityPanel(kind,{slot=null,rot=0,parcelId=null}={}){
++function facilityPanel(kind,{slot=null,rot=0,parcelId=null,recipe='care'}={}){
+  const petNames=Object.fromEntries(state.party.map(p=>[p.species,SPECIES[p.species]?.n||p.species]));
+- const v=facilityUseView(state,kind,{rot,slot:slot?.id,petNames});if(!v)return;
++ const v=facilityUseView(state,kind,{rot,slot:slot?.id,petNames,recipe});if(!v)return;
+  panel('庭院 · '+v.name,renderFacilityUse(v));drawHomeLedgerArt();
+  $('panelBody').onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(slot&&state.home.builds[slot.id]!==kind)return;
+   if(parcelId&&!parcelState(state.home,GOODS).placements.some(p=>p.id===parcelId&&p.kind===kind))return;
+   if(b.id==='parcelRest'&&v.hasRest&&restAtFacility(state,kind)){setPartner();save();sound.commandFeedback('confirm');closePanel();toast('伙伴体力已恢复。');return;}
+-  if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
+-  if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
++  if(b.dataset.lifeRecipe&&v.work){sound.commandFeedback('select');facilityPanel(kind,{slot,rot,parcelId,recipe:b.dataset.lifeRecipe});return;}
++  if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
++  if(b.id==='lifeBridgeCraft'&&v.work){if(craftBridgeKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'bridge'});toast('绒纹桥绳套件 +1 · 可在溪雾谷桥桩架设。');}return;}
++  if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
+   if(b.id==='parcelObserve'&&!v.hasRest&&!v.work){if(kind==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else {closePanel();toast(v.desc);}return;}
+   if(slot&&b.hasAttribute('data-remove-build')&&remove(state.home,slot.id)){syncBuilds();save();sound.commandFeedback('confirm');closePanel();gatherFx=beginBuildWork(slot,player,time,ground,'remove',finishingMaterial(kind));toast('设施已拆除，材料全部返还。');}
+  };
+@@ -2723,7 +2740,7 @@ function startBattle(w){
+ }
+ const mapC=document.createElement('canvas');
+ function makeMap(){makeAtlas(mapC,{SIZE,ground,areaAt,roadDistance,pondAt,ROAD:[...ROAD,EAST_SADDLE_PATH,...SUN_HAMLET_PATHS],optionalTrails:[...ROOT_MAP_TRAILS,...FOREST_TRAILS,...NORTH_HILL_TRAILS,SILVER_TRAIL,SILVER_CROSS,WIND_TRAIL,WIND_LOW,SUN_PASS_MAP_TRAIL,SHOULDER_ROUTE,VALLEY_RIM_LINK,VALLEY_TRACK],world});}
+-function atlasModel(){const mistPlace=mistAtlasPlace(state),rimPlace=rimAtlasPlace(state),ravinePlace=ravineAtlasPlace(state);return {bound:SIZE,player,chartLines:chartLines(state?.trailChart),localPlaces:[mistPlace,rimPlace,ravinePlace,northSurveyRestPlace(state),southSurveyPlace(state)].filter(Boolean),places:[...PLACES,...(ravinePlace?[ravinePlace]:[]),...(rimPlace?[rimPlace]:[]),...(rootHollowSeen(state)?[ROOT_HOLLOW]:[]),...(windCutSeen(state)?[WINDCUT]:[]),...(groveSeen(state)?[DUSK_GROVE]:[]),...(surveySeen(state)?[OBSERVATORY_APPROACH]:[]),...(shadeCourtSeen(state)?[SHADE_COURT]:[]),...(state?.landmarks?.[TRACK.id]?.seen?[{id:TRACK.id,n:TRACK.n,x:TRACK.x,z:TRACK.z,color:'#e5bd8a',blurb:'风蚀山谷，巡泉人观察生灵的歇脚处'}]:[]),...(state?.sideFacts?.['orchard:found']?[ORCHARD]:[]),...(state?.sideFacts?.['amber:found']?[AMBER]:[]),...(state?.sideFacts?.['ochre:found']?[OCHRE]:[]),...(state?.sideFacts?.['sunhamlet:found']?[SUN_HAMLET]:[]),...(state?.sideFacts?.['meadow:sight']?[MEADOW]:[]),...(state?.sideFacts?.['woodland:glade']||state?.sideFacts?.['woodland:moonfleece']||state?.sideFacts?.['woodland:root-vista']?[WOODLAND]:[]),...(state?.sideFacts?.['silverfold:vista']||state?.sideFacts?.['silverfold:crystal']?[SILVERFOLD]:[]),...(state?.sideFacts?.['southwind:vista']||state?.sideFacts?.['southwind:cache']?[SOUTHWIND]:[])],ponds:PONDS,rooms:world.rooms,sites:world.sites,homeKnown:!!state?.home?.claimed,lakeDecks:world.floors.filter(f=>f.room===LAKE.id),canyonDecks:world.floors.filter(f=>f.room===CANYON.id),canopyDecks:world.floors.filter(f=>f.room===CANOPY.id),canopyKnown:!!state?.landmarks?.[CANOPY.id]?.seen,gardenDecks:world.floors.filter(f=>f.room===GARDENS.id),coastDecks:world.floors.filter(f=>f.room===COAST.id),leagueKnown:!!(state?.story?.done&&visited.has('city')),islandKnown:!!state?.landmarks?.[ISLAND.id]?.seen,gardenKnown:!!state?.landmarks?.[GARDENS.id]?.seen,canyonKnown:!!state?.landmarks?.[CANYON.id]?.seen,quest:manualTracking(state)?null:storyGuidance(state)?(navTarget?.color==='quest'?navTarget:state?.story?.done?activeGuide:mainObjective()):activeGuide,questColor:activeGuide&&!activeGuide.story2?'#a2dac4': '#ffcf7a',route:navEnabled?navOverlay:[],routeColor:navTarget?.color,waypoint:manualTracking(state)?state?.waypoint:null,grottoKnown:!!(state?.landmarks?.[GROTTO.id]?.seen||state?.landmarks?.[GROTTO.id]?.open),lakeKnown:!!(state?.landmarks?.[LAKE.id]?.seen||state?.landmarks?.[LAKE.id]?.open)};}
++function atlasModel(){const mistPlace=mistAtlasPlace(state),rimPlace=rimAtlasPlace(state),ravinePlace=ravineAtlasPlace(state);return {bound:SIZE,player,chartLines:[...chartLines(state?.trailChart),...mistWeaveChart(state)],localPlaces:[mistPlace,mistWeavePlace(state),rimPlace,ravinePlace,northSurveyRestPlace(state),southSurveyPlace(state)].filter(Boolean),places:[...PLACES,...(ravinePlace?[ravinePlace]:[]),...(rimPlace?[rimPlace]:[]),...(rootHollowSeen(state)?[ROOT_HOLLOW]:[]),...(windCutSeen(state)?[WINDCUT]:[]),...(groveSeen(state)?[DUSK_GROVE]:[]),...(surveySeen(state)?[OBSERVATORY_APPROACH]:[]),...(shadeCourtSeen(state)?[SHADE_COURT]:[]),...(state?.landmarks?.[TRACK.id]?.seen?[{id:TRACK.id,n:TRACK.n,x:TRACK.x,z:TRACK.z,color:'#e5bd8a',blurb:'风蚀山谷，巡泉人观察生灵的歇脚处'}]:[]),...(state?.sideFacts?.['orchard:found']?[ORCHARD]:[]),...(state?.sideFacts?.['amber:found']?[AMBER]:[]),...(state?.sideFacts?.['ochre:found']?[OCHRE]:[]),...(state?.sideFacts?.['sunhamlet:found']?[SUN_HAMLET]:[]),...(state?.sideFacts?.['meadow:sight']?[MEADOW]:[]),...(state?.sideFacts?.['woodland:glade']||state?.sideFacts?.['woodland:moonfleece']||state?.sideFacts?.['woodland:root-vista']?[WOODLAND]:[]),...(state?.sideFacts?.['silverfold:vista']||state?.sideFacts?.['silverfold:crystal']?[SILVERFOLD]:[]),...(state?.sideFacts?.['southwind:vista']||state?.sideFacts?.['southwind:cache']?[SOUTHWIND]:[])],ponds:PONDS,rooms:world.rooms,sites:world.sites,homeKnown:!!state?.home?.claimed,lakeDecks:world.floors.filter(f=>f.room===LAKE.id),canyonDecks:world.floors.filter(f=>f.room===CANYON.id),canopyDecks:world.floors.filter(f=>f.room===CANOPY.id),canopyKnown:!!state?.landmarks?.[CANOPY.id]?.seen,gardenDecks:world.floors.filter(f=>f.room===GARDENS.id),coastDecks:world.floors.filter(f=>f.room===COAST.id),leagueKnown:!!(state?.story?.done&&visited.has('city')),islandKnown:!!state?.landmarks?.[ISLAND.id]?.seen,gardenKnown:!!state?.landmarks?.[GARDENS.id]?.seen,canyonKnown:!!state?.landmarks?.[CANYON.id]?.seen,quest:manualTracking(state)?null:storyGuidance(state)?(navTarget?.color==='quest'?navTarget:state?.story?.done?activeGuide:mainObjective()):activeGuide,questColor:activeGuide&&!activeGuide.story2?'#a2dac4': '#ffcf7a',route:navEnabled?navOverlay:[],routeColor:navTarget?.color,waypoint:manualTracking(state)?state?.waypoint:null,grottoKnown:!!(state?.landmarks?.[GROTTO.id]?.seen||state?.landmarks?.[GROTTO.id]?.open),lakeKnown:!!(state?.landmarks?.[LAKE.id]?.seen||state?.landmarks?.[LAKE.id]?.open)};}
+ function updateMini(){if(state){if(phase==='world'&&chartNearby(state.trailChart,player.x,player.z,player.y,ground))save();drawMini(mini.getContext('2d'),mapC,atlasModel(),mini.width);}}
+ function showMap(){
+  const carePin=careCenterDestination(world),careRelevant=carePin&&arrivalBonded(state.arrival);
+@@ -3148,6 +3165,7 @@ function updateAnimals(dt){for(const w of WILD){
+  });
+ }
+ function render(t){const prepStart=performance.now();const elapsed=t-last;let dt=simulationDelta(t,last,document.hidden);last=t;if(saveProblem){requestAnimationFrame(render);return;}time+=dt;updateFieldReveal();if(releaseGrottoGate(grottoFx,time))syncBuilds();if(Number.isFinite(archiveRelease)&&time>=archiveRelease){archiveRelease=-Infinity;syncBuilds();}ledgerTick(state?.journey,phase,elapsed,{visible:!document.hidden,active:t-lastIntentAt<45000||keys.size>0,busyBattle:!!battleUi?.working,free:freeRoamSession()});if(document.hidden){requestAnimationFrame(render);return;}if(fieldAssist?.care&&!fieldAssist.committed&&phase!=='world')fieldAssist=null;if((phase==='start'||phase==='panel')&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)){requestAnimationFrame(render);return;}if(phase==='dialog'&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)&&t-lastCanvasDraw<(renderer.tier===0?120:70)){requestAnimationFrame(render);return;}lastDrawPhase=phase;lastCanvasDraw=t;if(state){const active=t-lastIntentAt<45000||keys.size>0,homeDt=homeActiveTime(phase,dt,{visible:!document.hidden,active,busyBattle:!!battleUi?.working});if(homeDt>0){tickHome(state.home,homeDt);if(phase==='world'&&tickRanch(state,homeDt))save();}}if(phase==='battle'&&battleUi){resetLocomotion(player,true);let scene=orientArenaStageScene(arenaFrame(battleUi.g,battleUi.fx,time,battleUi.plan,canvas.clientWidth/Math.max(1,canvas.clientHeight),(performance.now()-battleUi.enteredAt)/1000,canvas.clientHeight,Number.isFinite(battleUi.resultAt)?(performance.now()-battleUi.resultAt)/1000:null),battleArenaKey);renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;const atmosphere=habitatEnvironment(ambience(battleWild.x,battleWild.z),battleArenaKey);if(scene.lights.length)atmosphere.localLights=[...scene.lights,...(atmosphere.localLights||[])].slice(0,4);renderer.draw(scene.camera,atmosphere,scene.items,scene.shadows);requestAnimationFrame(render);return;}for(const step of simulationSteps(dt,.04))input(step);
++ if(state&&phase==='world'&&mistWeaveCrossing(state,mistWeaveTransit,player)){ledgerOptional(state.journey,'mist-weave:crossed');save();}
+  if(fieldAssist?.care){
+   if(phase!=='world'||Math.hypot(player.x-fieldAssist.tx,player.z-fieldAssist.tz)>5.0){fieldAssist=null;}
+   else if(!fieldAssist.committed&&time-fieldAssist.start>=TEND_CONTACT){const r=commitCropTend(state,fieldAssist.care);fieldAssist.committed=true;if(r){save();toast(SPECIES[r.pet.species].n+'完成'+r.verb+'，成熟提前 '+r.advance+' 秒。');}else toast('这一株已经不需要照料了。');}
+@@ -3357,7 +3375,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+- if(state){dispositionHabitatModels(items,ground,actorNear);windStationModels(items,state,time,actorNear,box,ground,animal);mistBasinModels(items,state,time,actorNear,box,ground);rimRibbonModels(items,time,actorNear,box,ground);if(actorNear(YARD.x,YARD.z))yardModels(items,state.story,ground,time,yardMovedAt);arrivalModels(items,state.arrival,ground,time,actorNear,arrivalOfferAt,arrivalRepairAt,arrivalCandidate,!!arrivalInspect||!!(arrivalContact?.kind==='watch'&&arrivalContact.contact));lakeStoryModels(items,state.story,storyFx,time,ground,actorNear,cam.eye);clockWorkshopModels(items,state.story,ground,time,actorNear,storyFx.clockBench);chiyaNoticeModels(items,state.story,ground,actorNear);outcomeModels(items,state.story,world.lights,ground,actorNear,time,storyFx.outcome);storySetpieceModels(items,state.story,storyFx,time,ground,actorNear,cam.eye,drawAnimal,mistFloor);
++ if(state){dispositionHabitatModels(items,ground,actorNear);windStationModels(items,state,time,actorNear,box,ground,animal);mistBasinModels(items,state,time,actorNear,box,ground);mistWeaveModels(items,state,time,player,ground,mistWeaveRevealAt);rimRibbonModels(items,time,actorNear,box,ground);if(actorNear(YARD.x,YARD.z))yardModels(items,state.story,ground,time,yardMovedAt);arrivalModels(items,state.arrival,ground,time,actorNear,arrivalOfferAt,arrivalRepairAt,arrivalCandidate,!!arrivalInspect||!!(arrivalContact?.kind==='watch'&&arrivalContact.contact));lakeStoryModels(items,state.story,storyFx,time,ground,actorNear,cam.eye);clockWorkshopModels(items,state.story,ground,time,actorNear,storyFx.clockBench);chiyaNoticeModels(items,state.story,ground,actorNear);outcomeModels(items,state.story,world.lights,ground,actorNear,time,storyFx.outcome);storySetpieceModels(items,state.story,storyFx,time,ground,actorNear,cam.eye,drawAnimal,mistFloor);
+  if(isArcV3(state.story)&&state.story.step>=stageIndex('chimes')&&state.story.step<=stageIndex('nest')&&actorNear(10,-62)){
+   const chick=state.story.step===stageIndex('nest')?null:guardChick(storyFx.mistGuard,time,mistFloor);
+   if(chick&&chick.perched)shadow(chick.x,chick.z,.52,.47,chick.y,.6);
+diff --git a/src/mist-weave-view.mjs b/src/mist-weave-view.mjs
+new file mode 100644
+index 0000000..d12f929
+--- /dev/null
++++ b/src/mist-weave-view.mjs
+@@ -0,0 +1,7 @@
++// Small original route illustration and exact, one-time installation cost.
++import {BRIDGE_KIT} from './life-craft.mjs';
++const diagram=built=>'<svg class="weave-route" viewBox="0 0 340 142" role="img" aria-label="西岸、旧渡石和联络桥的路线示意"><rect x="1" y="1" width="338" height="140" rx="10" fill="#243e42"/><path d="M87 19 Q124 17 137 47 T140 112 L87 123 L26 114 L22 27Z" fill="#5c806c"/><ellipse cx="205" cy="70" rx="86" ry="58" fill="#477a81" stroke="#9bc6be" stroke-width="1.5"/><path d="M208 16 L208 126" stroke="#b2bca4" stroke-width="13" stroke-dasharray="8 4" stroke-linecap="square"/><path d="M104 70 Q85 23 141 14 L207 14 L207 70" fill="none" stroke="#d6c9af" stroke-width="2" stroke-dasharray="5 5"/><path d="M104 70 L207 70" fill="none" stroke="'+(built?'#f0d195':'#b6c9ae')+'" stroke-width="5" stroke-linecap="round" '+(built?'':'stroke-dasharray="5 7"')+'/><circle cx="104" cy="70" r="5" fill="#e4c78e"/><circle cx="207" cy="70" r="5" fill="#e4c78e"/><text x="32" y="62" fill="#ebf0de" font-size="12">西岸</text><text x="221" y="66" fill="#ebf0de" font-size="12">中央渡石</text><text x="154" y="90" text-anchor="middle" fill="#f0d6a0" font-size="11">'+(built?'联络桥已架设':'待架设联络桥')+'</text></svg>';
++export function renderMistWeave(v){
++ const b=v.built;
++ return '<div class="homestead-ledger weave-panel"><header class="facility-heading"><div><small>溪雾谷 · 林间通行</small><h2>西岸绒纹联络桥</h2><p>'+(b?'桥板已固定，西岸与中央渡石之间可以直接通行。':'两处旧桩还在。一套用生活特产制成的桥绳，可以重新连起西岸与中央渡石。')+'</p></div><span>'+v.reason+'</span></header><section class="facility-operation">'+diagram(b)+'<div class="weave-route-stats"><article><small>原岸路约</small><b>29 米</b></article><article><small>联络桥约</small><b>11 米</b></article><article><small>每次通行约省</small><b>18 米</b></article></div><p class="home-note">原来的干岸路与南北渡石始终开放；架桥为旅途便利，不是剧情必需。</p></section>'+(b?'<p class="home-note">联络桥永久保留。两边都能走上桥，不需再次制作。</p>':'<section class="facility-operation"><div class="facility-section-head"><h3>一次性架设</h3><span class="facility-state '+(!v.can?'blocked':'')+'">'+v.reason+'</span></div><div class="facility-craft-product"><span data-home-item-art="mistWeaveKit"></span><div><b>'+BRIDGE_KIT.name+' ×1</b><small>持有 '+v.amount+(v.can?' → 0':'')+' · 安装后永久保留</small></div></div><p>可用月绒纤丝、晴绒细纤和木材，在家园工作台制作一套桥绳。普通战斗无法直接获得。</p><button class="home-primary" id="mistWeaveInstall" '+(!v.can?'disabled':'')+'>确认架设联络桥</button></section>')+'</div>';
++}
+diff --git a/src/mist-weave.mjs b/src/mist-weave.mjs
+new file mode 100644
+index 0000000..4b47085
+--- /dev/null
++++ b/src/mist-weave.mjs
+@@ -0,0 +1,104 @@
++// A permanent, life-crafted pedestrian link from the dry western trail to
++// the actual central causeway. Geometry exists only after a confirmed
++// installation; no terrain remapping, teleport or main-quest requirement.
++import {box,MAT} from './render.mjs';
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {clamp,lerp,hash} from './math.mjs';
++import {MIST_WEAVE_SEEN,MIST_WEAVE_BUILT,BRIDGE_KIT,bridgeKitPreview} from './life-craft.mjs';
++export const MIST_WEAVE=Object.freeze({id:'mist-weave',n:'溪雾谷联络桥',x0:-21.7,x1:-12.1,z:-143.05,y:5.63,width:2.18,west:{id:'mist-weave-west',kind:'mistWeave',x:-21.85,z:-143.05},east:{id:'mist-weave-east',kind:'mistWeave',x:-11.75,z:-143.05}});
++const P=MIST_WEAVE,span=P.x1-P.x0,railA=-21.12,railB=-12.67,posts=[railA,-19.3,-17.55,-15.8,-14.05,railB],sides=[P.z-P.width/2,P.z+P.width/2];
++export const mistWeaveBuilt=s=>!!s?.sideFacts?.[MIST_WEAVE_BUILT];
++export const mistWeaveSeen=s=>mistWeaveBuilt(s)||!!s?.sideFacts?.[MIST_WEAVE_SEEN];
++export function mistWeaveSites(state,ground){
++ const built=mistWeaveBuilt(state);
++ return [P.west,P.east].map((v,i)=>({...v,y:i?P.y:ground(v.x,v.z),n:built?'已架设的绒纹联络桥':'溪雾谷 · 旧桥桩'}));
++}
++export function mistWeaveReachable(site,player){
++ return !!(site&&player&&Math.hypot(site.x-player.x,site.z-player.z)<1.95&&Math.abs(site.y-player.y)<.62);
++}
++export function mistWeaveInspect(state,siteId,player,ground){
++ if(!state||typeof ground!=='function'||!mistWeaveReachable(mistWeaveSites(state,ground).find(v=>v.id===siteId),player))return false;
++ if(mistWeaveSeen(state))return false;state.sideFacts??={};state.sideFacts[MIST_WEAVE_SEEN]=1;return true;
++}
++export function mistWeaveInstallView(state,siteId,player,ground){
++ const site=mistWeaveSites(state,ground).find(v=>v.id===siteId),built=mistWeaveBuilt(state),amount=Math.max(0,Math.min(1,Math.floor(Number(state?.home?.mistWeaveKit)||0))),reachable=mistWeaveReachable(site,player);
++ return {site,built,amount,reachable,can:!!(state?.home?.claimed&&mistWeaveSeen(state)&&reachable&&!built&&amount===1),recipe:bridgeKitPreview(state),reason:built?'联络桥已完工':!reachable?'走到旧桥桩旁':!mistWeaveSeen(state)?'先查看旧桥桩':amount<1?'缺少桥绳套件':!state?.home?.claimed?'先领取家园':'可以架设'};
++}
++export function installMistWeave(state,siteId,player,ground){
++ const v=mistWeaveInstallView(state,siteId,player,ground);
++ if(!v.can)return false;
++ state.home.mistWeaveKit=0;state.sideFacts[MIST_WEAVE_BUILT]=1;return true;
++}
++export const mistWeaveFloors=s=>mistWeaveBuilt(s)?[{x:(P.x0+P.x1)/2,z:P.z,y:P.y,sx:span,sz:P.width,room:P.id}]:[];
++export function mistWeaveSolids(s,ground){
++ // The anchor sockets are below the existing side path/stone crossing and
++ // outside their actual lanes. Continuous rails stop falls after building.
++ const built=mistWeaveBuilt(s),result=[];
++ for(const x of [railA,railB])for(const z of sides){
++  const y=ground(x,z);result.push({x,z,y,sx:.24,sz:.24,h:Math.max(.22,P.y-y+(built?.98:.22)),landmark:true});
++ }
++ if(built)for(const z of sides)result.push({x:(railA+railB)/2,z,y:P.y,sx:railB-railA,sz:.13,h:.95,landmark:true});
++ return result;
++}
++export function mistWeaveModels(out,state,time,player,ground,revealAt=-Infinity){
++ if(!state||Math.hypot(player.x-(P.x0+P.x1)/2,player.z-P.z)>45)return;
++ const built=mistWeaveBuilt(state),B=(x,y,z,w,h,d,c,a=0,m=MAT.WOOD)=>box(out,x,y,z,w,h,d,c,a,m);
++ const stone='#899a8e',dark='#695c49',wood='#a58b65',gold='#d2b485',braid='#b7c3a5',teal='#648c81',old='#897b5e';
++ // Worn paired stone sockets: visually recognizable before a build. The
++ // low shore end has a cut-off old rope; the stone end has exposed pins.
++ for(const x of [railA,railB])for(const z of sides){
++  const y=ground(x,z),H=Math.max(.12,P.y-y);
++  B(x,y+H*.5,z,.28,H,.28,stone,.12,facetTag(MAT.STONE));
++  B(x,P.y+.10,z,.44,.20,.40,'#a7b2a0',.08,facetTag(MAT.STONE));
++  B(x,P.y+.22,z,.23,.30,.23,built?dark:old,0,facetTag(MAT.WOOD));
++  if(!built){B(x+.06,P.y+.34,z,.18,.065,.21,braid,.65,facetTag(MAT.WOOD));B(x+.16,P.y+.27,z,.20,.052,.07,'#c4b694',-.40,facetTag(MAT.WOOD));}
++ }
++ if(!built)return;
++ // Full-width, real, level deck on continuous floor; narrow longitudinal
++ // beams and crosspieces show how it is held, without floating planks.
++ // Stop visible wooden planks at the actual stone edge; the physical
++ // support overlaps the old stone just enough for seamless walking. This
++ // avoids coplanar wood/stone flicker at the junction.
++ const visualX1=-12.53,visualSpan=visualX1-P.x0,center=(P.x0+visualX1)/2;
++ for(const z of [P.z-.74,P.z+.74])B(center,P.y-.17,z,visualSpan,.18,.15,dark);
++ const n=Math.ceil(visualSpan/.45),step=visualSpan/n;
++ for(let i=0;i<n;i++){
++  const x=P.x0+(i+.5)*step,shade=i%3===0?'#c9ad85':i%3===1?'#b89a74':'#c4a47f';
++  B(x,P.y-.065,P.z,step+.01,.13,P.width,shade,0,facetTag(MAT.WOOD));
++  for(const z of [P.z-.70,P.z+.70])B(x,P.y+.007,z,.050,.016,.072,'#6c6b55',0,facetTag(MAT.WOOD));
++ }
++ for(let i=0;i<posts.length;i++)for(const z of sides){
++  const x=posts[i];B(x,P.y+.43,z,.18,.86,.19,dark,0,facetTag(MAT.WOOD));
++  B(x,P.y+.91,z,.23,.13,.24,gold,0,facetTag(MAT.WOOD));
++  B(x,P.y+.56,z,.245,.09,.25,teal,0,facetTag(MAT.WOOD));
++  B(x,P.y+.76,z,.23,.085,.23,braid,0,facetTag(MAT.WOOD));
++ }
++ for(const z of sides)for(let i=1;i<posts.length;i++){
++  const a=posts[i-1],b=posts[i],d=b-a;
++  // The top cord and intermediate braid keep the edge readable.
++  for(let j=0;j<4;j++){const u=(j+.5)/4,h=.89-.045*Math.sin(Math.PI*u);B(a+d*u,P.y+h,z,d/4+.038,.072,.075,braid,0,hullTag(MAT.WOOD));B(a+d*u,P.y+.51-.035*Math.sin(Math.PI*u),z,d/4+.035,.052,.052,teal,0,hullTag(MAT.WOOD));}
++ }
++ const age=time-revealAt;
++ if(age>=0&&age<1.1){
++  for(let i=0;i<12;i++){const u=clamp((age-i*.045)/.58,0,1);if(age<i*.045||u>=1)continue;const x=lerp(P.x0,P.x1,u);
++   B(x,P.y+.12+.17*Math.sin(u*Math.PI),P.z+(i%2?-.75:.75),.05,.05,.05,i%3?braid:gold,i*.9,facetTag(MAT.LEAF));}
++ }
++}
++export const mistWeaveChart=s=>mistWeaveBuilt(s)?[{id:P.id,style:'shore',points:[[P.west.x,P.z],[P.east.x,P.z]]}]:[];
++export const mistWeavePlace=s=>mistWeaveSeen(s)?{id:P.id,n:mistWeaveBuilt(s)?'绒纹联络桥':'溪雾谷旧桥桩',x:P.west.x,z:P.west.z}:null;
++export function mistWeaveJournal(s){
++ if(!mistWeaveSeen(s))return '';
++ return '<div class="quest-choice"><b>溪雾谷 · 西岸联络桥</b><small class="quest-badge">'+(mistWeaveBuilt(s)?'已架设':'已辨认桥桩')+'</small><p>'+(mistWeaveBuilt(s)?'两岸旧桩间已架好绒纹桥，可直接从西岸走到中央渡石。原岸路与南北渡石依旧开放。'+(s.sideFacts?.['mist-weave:crossed']?' 已经走通过一次。':''):'西岸的旧桥桩与中央渡石之间缺了一段联络桥。月绒纤丝、晴绒细纤和木材可以编制一套桥绳，在这里永久架设。')+'</p></div>';
++}
++
++// Record a real through-walk once, not a coordinate trigger or a teleport.
++export function mistWeaveCrossing(state,runtime,player){
++ const reset=()=>{runtime.entry=null;runtime.mid=false;runtime.lastX=null;};
++ if(!mistWeaveBuilt(state)||state.sideFacts['mist-weave:crossed']||Math.abs(player.z-P.z)>.86||Math.abs(player.y-P.y)>.35||player.x<P.x0-1.8||player.x>P.x1+1.6){reset();return false;}
++ if(Number.isFinite(runtime.lastX)&&Math.abs(player.x-runtime.lastX)>1.4)reset();
++ runtime.lastX=player.x;
++ if(!runtime.entry){runtime.entry=player.x<=P.x0+.4?'west':player.x>=P.x1-.4?'east':null;runtime.mid=false;return false;}
++ if(Math.abs(player.x-(P.x0+P.x1)*.5)<.8)runtime.mid=true;
++ const done=runtime.entry==='west'?player.x>=P.x1-.20:player.x<=P.x0+.20;
++ if(!done||!runtime.mid)return false;state.sideFacts['mist-weave:crossed']=1;reset();return true;
++}
