@@ -1,0 +1,117 @@
+diff --git a/design/c425-pack-meeting-camera.md b/design/c425-pack-meeting-camera.md
+new file mode 100644
+index 0000000..18622c4
+--- /dev/null
++++ b/design/c425-pack-meeting-camera.md
+@@ -0,0 +1,9 @@
++# C425 · 同伴真实站位与会面镜头
++C424 的身份小卡已使性格、结伴意愿、容量状态和交战详情各归其位。真实 w9 双生灵会面仍暴露一个构图问题：队友在镜头近处时，火色大体积挤占画面左下角，遮挡角色和砂背甲。
++- 取会面前真实显示的队友位置、朝向、姿态快照，仅用于短暂会面；没有真实可见伙伴时不凭空制造。队友被收服后不再存在快照。返回探索恢复正常队形移动。
++- 会面镜头选位把队友实体边界计入近景遮挡，保持主角和交互对象优先；不隐藏队友，不重置其世界坐标。另一侧不可通行时保留原合法构图。
++- 真实 8/8 砂背甲/火系队友（w9）桌面测试：C424 会面近景火色伙伴压住左下；C425 同一地点真实遭遇会面，主角和砂背甲均完整可见，火系伙伴位于后侧且仍然可见，身份面板仍呈现好胜、8/8、暂不打扰。退场点击遇到浏览器输入超时，未在 C425 浏览器上确认退场；C424 曾实测退场，C425 快照/恢复通过代码测试。
++- 专项测试：反向安全侧、受阻回退、窄屏可用构图条件、真实 w9 快照与渲染一致、克隆隔离、恢复运动、已收服队友不生成；既有野外队伍 7650 帧与会面 54 组构图通过。局部验证，不代表遍历全部世界遭遇或设备性能。
++- 不变更捕捉条件、队伍容量、战斗、世界和老试玩版。全量回归待完成后才能合入。
++
++第二次真实浏览器复验：独立满员8/8存档继续旅程，真实E进入同一w9双生灵会面，点击暂不打扰立即恢复野外HUD和8/8容量；原砂背甲和火系生灵实际仍在世界中，交互仍显示协同，生命65/65、60/60保持。全量444项回归全部通过，旧试玩未发布。
+diff --git a/lab/pack-meeting-camera-check.mjs b/lab/pack-meeting-camera-check.mjs
+new file mode 100644
+index 0000000..68f502a
+--- /dev/null
++++ b/lab/pack-meeting-camera-check.mjs
+@@ -0,0 +1,20 @@
++import assert from 'node:assert/strict';
++import {wildMeetingCamera,wildMeetingBounds} from '../src/wild-meeting.mjs';
++import {fieldRisk,fieldPackVisual,fieldPackMeetingSnapshot,fieldSecondaryRecord} from '../src/field-risk.mjs';
++import {FIELD_SPAWNS} from '../src/field-life.mjs';
++import {createWorld,ground,canWalk,pondAt} from '../src/world.mjs';
++import {roomAt} from '../src/architecture.mjs';
++const p={x:0,y:0,z:0},w={id:'w9',x:2,y:0,z:0,species:'sandback',yaw:-Math.PI/2,scale:1,phase:0};
++const lead=wildMeetingBounds(w,0),alone=wildMeetingCamera(p,w,lead,()=>true,1.45),peer={id:'peer',x:1.1,y:0,z:2.75,species:'ember',scale:1,yaw:.15},bounds={...wildMeetingBounds(peer,0),groupMate:true};
++const shot=wildMeetingCamera(p,w,lead,()=>true,1.45,[bounds]);assert(alone&&shot);
++assert(alone.eye[2]>0&&shot.eye[2]<0,'choose the physically clear side when an actual pack member is in the foreground');
++assert(wildMeetingCamera(p,w,lead,(a,b)=>a[2]>=0&&b[2]>=0,1.45,[bounds])?.eye[2]>0,'allow original view if other side blocked; no scene hiding');
++const narrow=wildMeetingCamera(p,w,lead,()=>true,390/844,[bounds]);if(narrow)assert(narrow.showPlayer);
++const world=createWorld(),[species,x,z]=FIELD_SPAWNS[9],actor={id:'w9',species,x,z,hx:x,hz:z,y:ground(x,z),scale:1.04,phase:1,yaw:.75},r=fieldRisk(actor,'desert'),height=(x,z)=>ground(x,z),safe=(x,z,k,a,r)=>Math.hypot(x-(actor.x+1),z-(actor.z+3))>r+.45&&canWalk(world,x,z,ground(x,z),r)&&!roomAt(world,x,z);
++assert(!fieldPackMeetingSnapshot(actor,r),'no invention if the actual extra was not rendered');
++const visible=fieldPackVisual(actor,r,1,safe,height);assert(visible);
++const snap=fieldPackMeetingSnapshot(actor,r);assert(snap&&snap.id===visible.id&&snap.species===visible.species);assert.deepEqual([snap.x,snap.y,snap.z,snap.yaw],[visible.x,visible.y,visible.z,visible.yaw]);
++snap.pose.roll=.9;snap.x+=2;const next=fieldPackMeetingSnapshot(actor,r);assert.equal(next.x,visible.x);assert.notEqual(next.pose.roll,.9);
++const post=fieldPackVisual(actor,r,1.04,safe,height);assert(Math.hypot(post.x-visible.x,post.z-visible.z)<.08);
++const after=fieldRisk(actor,'desert',[fieldSecondaryRecord(actor)]);assert(!fieldPackMeetingSnapshot(actor,after));assert(!fieldPackVisual(actor,after,1.08,safe,height));
++console.log({defaultSide:alone.eye[2],chosenSide:shot.eye[2],groupMateActualSnapshot:true,unchangedPosition:true,realWorldSpace:true,blockedFallback:true,resumes:true});
+diff --git a/src/field-risk.mjs b/src/field-risk.mjs
+index 88cfc2f..d6409c2 100644
+--- a/src/field-risk.mjs
++++ b/src/field-risk.mjs
+@@ -90,6 +90,15 @@ export function fieldPackPose(w,r,time,isSafe,height){return packCandidates(w,r,
+ // moves; changing lead heading alone no longer makes the other animal
+ // teleport around the leader. These transient poses are never serialized.
+ const packRuntime=new WeakMap();
++// The last actual visible companion actor, not a newly generated staging
++// prop. A brief encounter can keep its world position while the camera
++// chooses a safe shot; the normal world follow resumes on leaving.
++export function fieldPackMeetingSnapshot(w,r){
++ const p=packRuntime.get(w);
++ if(!p||r?.list.length!==2||p.species!==r.list[1].species||Math.hypot(p.leadX-w.x,p.leadZ-w.z)>.85)return null;
++ const {leadX,leadZ,time,...actor}=p;
++ return {...actor,pose:{...actor.pose},motion:.035};
++}
+ export function fieldPackVisual(w,r,time,isSafe,height){
+  if(r?.list.length!==2){packRuntime.delete(w);return null;}
+  const species=r.list[1].species,D=packSpacing(w,r),clear=packRadius(species,.85),prior=packRuntime.get(w);
+diff --git a/src/main.mjs b/src/main.mjs
+index dbbef58..cd2bf1c 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -142,7 +142,7 @@ import {waterFishVisual,shoreRipples} from './shorelife.mjs';
+ import {fieldActorRadius,FIELD_SPAWNS,ensureFieldSpawn,fieldStep,fieldVisual,fieldNote,fieldParticles} from './field-life.mjs';
+ import {FISHWAY,fishwayState,createFishwayRuntime,stepFishway,fishwayFrame,fishwayWaterModels,fishwayJournal} from './harbor-fishway.mjs';
+ import {FRIEND_GESTURES,friendshipStatus,offerFriendship,friendContactPlan,friendshipPose,friendshipParticles} from './field-friendship.mjs';
+-import {FIELD_FORMATIONS,fieldRisk,fieldRiskLine,buildFieldEnemy,fieldSecondaryRecord,fieldPackVisual,packActorClear} from './field-risk.mjs';
++import {FIELD_FORMATIONS,fieldRisk,fieldRiskLine,buildFieldEnemy,fieldSecondaryRecord,fieldPackVisual,fieldPackMeetingSnapshot,packActorClear} from './field-risk.mjs';
+ import {Renderer,box} from './render.mjs';
+ import {worldStaticLayout} from './static-chunks.mjs';
+ import {bakeLightfield} from './lightfield.mjs';
+@@ -2157,7 +2157,9 @@ function openDialog(n,lines,end,action=null,focus=null){
+ }
+ function frameWildMeeting(w,card=false){
+  dialog.wildMeeting=true;dialog.wildBounds=wildMeetingBounds(waterFishVisual(fieldVisual(w),shoreWater),time);dialog.wildId=w.id;
+- dialog.wildOthers=[...WILD.filter(a=>a.id!==w.id&&wildVisible(a)&&Math.hypot(a.x-w.x,a.z-w.z)<5.5).map(a=>wildMeetingBounds(waterFishVisual(fieldVisual(a),shoreWater),time)),
++ const risk=FIELD_FORMATIONS[w.id]&&!w.story&&!w.story2?fieldRisk(w,areaAt(w.hx,w.hz),state.caughtWorld):null;
++ dialog.wildPack=risk?fieldPackMeetingSnapshot(w,risk):null;
++ dialog.wildOthers=[...(dialog.wildPack?[{...wildMeetingBounds(waterFishVisual(dialog.wildPack,shoreWater),time),groupMate:true}]:[]),...WILD.filter(a=>a.id!==w.id&&wildVisible(a)&&Math.hypot(a.x-w.x,a.z-w.z)<5.5).map(a=>wildMeetingBounds(waterFishVisual(fieldVisual(a),shoreWater),time)),
+   ...NPC.filter(a=>!(a.id===ARRIVAL.guideId&&state?.arrival?.legacy)&&Math.min(Math.hypot(a.x-w.x,a.z-w.z),Math.hypot(a.x-player.x,a.z-player.z))<7).map(a=>meetingBystanderBounds(a,time))];
+  dialog.settle=card&&!w.story&&!w.story2&&!w.landmark&&!w.roost&&!w.entry?meetingComfortDistance(player,w,dialog.wildBounds):0;
+  if(card)$('dialog').classList.add('wild-meeting');
+@@ -3451,7 +3453,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(state&&actorNear(34,168.5)){for(let k=0;k<3;k++){const p=fishwayFrame(time,k);if(actorNear(p.x,p.z)){drawAnimal(p,time,p.motion);}}fishwayWaterModels(items,time);}
+  if(friendFx&&Number.isFinite(friendFx.release)&&time-friendFx.release>1.05)friendFx=null;
+  for(const w of WILD)if((wildVisible(w)||w.story==='warden'&&wardenArcScenery(state?.story)||phase==='dialog'&&friendFx?.id===w.id&&dialog?.focus?.id===w.id)&&actorNear(w.x,w.z)){const reaction=friendFx?.id===w.id&&(phase==='dialog'&&dialog?.focus?.id===w.id||phase==='world'&&Number.isFinite(friendFx.release))?friendFx:null;const model=friendshipPose(w,time,reaction,waterFishVisual(fieldVisual(w),shoreWater)),at=items.length;drawAnimal(model,time,model.friendWalk??(reaction?.kind==='mismatch'?.02:reaction?.kind==='bond'?.12:w.entry?w.entryMove??.6:w.field?.stride??((w.story==='warden'&&wardenArcEnabled(state?.story)||w.story==='mist'&&storyFx.mistGuard)?w.animWalk??0:.25)));if(phase==='world'&&Math.hypot(w.x-cam.eye[0],w.z-cam.eye[2])<4*(w.scale??1)&&actorBlocksLens(items,at,cam.eye))items.length=at;if(reaction&&phase==='dialog'){friendshipParticles(items,w,time,reaction,box);friendOfferVisual(items,reaction,time,player,w,box,(x,z)=>supportHeight(world,x,z,player.y+.2));}else if(w.field&&Math.hypot(w.x-player.x,w.z-player.z)<30){if(!['reedfin','heron'].includes(w.species))fieldParticles(items,w,time,box);shoreRipples(items,w,time,box,shoreWater);}
+- if((FIELD_FORMATIONS[w.id]||COAST_STORY_RULES[w.story2])&&Math.hypot(w.x-player.x,w.z-player.z)<45&&wildVisible(w)){const cr=COAST_STORY_RULES[w.story2],threat=cr?{list:[{species:w.species,level:cr.enemy[1]},{species:cr.extra[0],level:cr.extra[1]}]}:fieldRisk(w,areaAt(w.hx,w.hz),state.caughtWorld),p=fieldPackVisual(w,threat,time,(x,z,k,lead,r=.3)=>{const y=ground(x,z),p=pondAt(x,z);return Math.hypot(x-player.x,z-player.z)>Math.max(1.8,r+.45)&&(!state||!arrivalBonded(state.arrival)||packActorClear(x,z,y,r,companion))&&canWalk(world,x,z,y,r)&&!roomAt(world,x,z)&&(k!=='reedfin'||p&&y<=p.level+.01);},(x,z,k)=>{const y=ground(x,z),p=pondAt(x,z);return k==='reedfin'&&p?Math.max(y,p.level-.15):y;});if(p&&actorNear(p.x,p.z)){const at=items.length;drawAnimal(waterFishVisual(p,shoreWater),time,p.motion);if(phase==='world'&&Math.hypot(p.x-cam.eye[0],p.z-cam.eye[2])<4*(p.scale??1)&&actorBlocksLens(items,at,cam.eye))items.length=at;if(p.species==='reedfin'&&shoreWater(p.x,p.z)){shoreRipples(items,p,time,box,shoreWater);}else shadow(p.x,p.z,.72,.65,p.y,.72);}}
++ if((FIELD_FORMATIONS[w.id]||COAST_STORY_RULES[w.story2])&&Math.hypot(w.x-player.x,w.z-player.z)<45&&wildVisible(w)){const cr=COAST_STORY_RULES[w.story2],threat=cr?{list:[{species:w.species,level:cr.enemy[1]},{species:cr.extra[0],level:cr.extra[1]}]}:fieldRisk(w,areaAt(w.hx,w.hz),state.caughtWorld),p=(phase==='dialog'&&dialog?.wildId===w.id&&dialog.wildPack)||fieldPackVisual(w,threat,time,(x,z,k,lead,r=.3)=>{const y=ground(x,z),p=pondAt(x,z);return Math.hypot(x-player.x,z-player.z)>Math.max(1.8,r+.45)&&(!state||!arrivalBonded(state.arrival)||packActorClear(x,z,y,r,companion))&&canWalk(world,x,z,y,r)&&!roomAt(world,x,z)&&(k!=='reedfin'||p&&y<=p.level+.01);},(x,z,k)=>{const y=ground(x,z),p=pondAt(x,z);return k==='reedfin'&&p?Math.max(y,p.level-.15):y;});if(p&&actorNear(p.x,p.z)){const at=items.length;drawAnimal(waterFishVisual(p,shoreWater),time,p.motion);if(phase==='world'&&Math.hypot(p.x-cam.eye[0],p.z-cam.eye[2])<4*(p.scale??1)&&actorBlocksLens(items,at,cam.eye))items.length=at;if(p.species==='reedfin'&&shoreWater(p.x,p.z)){shoreRipples(items,p,time,box,shoreWater);}else shadow(p.x,p.z,.72,.65,p.y,.72);}}
+  if(w.landmark===LAKE.id)box(shadows,w.x,LAKE_LAYOUT.deck+.045,w.z,1.55,.012,1.1,'#263026',0,-2);
+  else if(w.story==='warden'&&wardenArcEnabled(state?.story)){
+   // Ground the four heavy feet. An ordinary small-body shadow made the old
+diff --git a/src/wild-meeting.mjs b/src/wild-meeting.mjs
+index 37f5c11..4770f5b 100644
+--- a/src/wild-meeting.mjs
++++ b/src/wild-meeting.mjs
+@@ -55,7 +55,17 @@ function otherPressure(cam,pair,others,aspect){
+  const pairDepth=Math.max(...protectedRects.map(p=>p.far));let cost=0;
+  for(const b of others){
+   const r=rect(cam,b,aspect);if(r.far<.1)continue;
+-  const clip=intersect(r,view),visible=area(clip)/4;if(!visible)continue;
++  const clip=intersect(r,view),visible=area(clip)/4;
++  // The other member of an actual encounter group is not disposable
++  // foreground scenery. Prefer a readable smaller side view over a huge
++  // cropped silhouette; on narrow screens the lead still takes priority.
++  if(b.groupMate){
++   const full=area(r)/4,front=clamp((pairDepth-r.near)/2.4,0,1);
++   if(!visible){if(aspect>1)cost+=.20;continue;}
++   const crop=1-clamp(visible/Math.max(.0001,full),0,1);
++   cost+=visible*3.7*front+Math.max(0,full-.23)*2.6+(aspect>1?crop*.34:0);
++  }
++  if(!visible)continue;
+   for(const p of protectedRects)if(r.near<p.near+.05)cost+=area(intersect(p,r))/Math.max(.01,area(p))*2.5;
+   if(r.near<2.2)cost+=visible*1.8;
+   // A third person framed between the pair reads as a participant even if
