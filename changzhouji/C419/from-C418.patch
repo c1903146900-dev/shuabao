@@ -1,0 +1,108 @@
+diff --git a/design/c419-cultivation-ledger.md b/design/c419-cultivation-ledger.md
+new file mode 100644
+index 0000000..fe60051
+--- /dev/null
++++ b/design/c419-cultivation-ledger.md
+@@ -0,0 +1,6 @@
++# C419 家园珍稀种植册
++在家园现有农田状态与设施之间给已发现的专属种源一个统一管理视图，不增新菜单或操作按钮。每种用真实作物模型显示种源库存、在田数量、成熟数量、专属产物拥有数量、已经亲历的种源来处以及是否可以续种或需要等到成熟返种。没有发现的种源不提前展示，也不制造探索打卡任务。额外材料、繁育、收获逻辑不变；来自培养而非普通战斗的特产更容易理解。所有数据实时从同一份家园存档、农田与作物状态读取。
++独立函数回归验证未发现不透露、确切库存、种植归零、成熟返种、收获产物、五个已学习种源和已种旧档迁移，反复查看不修改状态。没有给新玩家发稀有种源。
++桌面实际云浏览器 1363×936：测试存档由真实业务函数提前取得并种植苔铃菌、荫铃花、月绒花、晴绒穗，混合空田、成长和成熟状态。原本肖像画布被通用CSS压至高0，已重新定宽高复测四种全部实际可见，画布71×53.9。玩家从家园标牌步行到晴绒田，实际收获纤料1、晴绒穗籽1、晴绒细纤2，田块变为空田，再步行返回管家/家园界面，晴绒种源0→1、在田1→0、成熟1→0、特产0→2，整体成熟2→1、空田1→2。其余种源状态未变。实际窄屏390×844 iframe复测四条卡片单列，模型正常且数值清晰；可以正常滚到设施控制。实际字段与原生模型经过验收。未声明完整自然获取路线或硬件帧率。
++
++C419 最终 435/435 项回归状态均为0。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index 4bbe697..291b23a 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -541,3 +541,15 @@
+  .workshop-rest{grid-template-columns:1fr}.workshop-rest-vista{padding:8px;border-right:0;border-bottom:1px solid #a1b49b5e;display:grid;grid-template-columns:106px minmax(0,1fr);gap:6px}.workshop-rest-kicker{grid-column:1/-1;font-size:9px}.workshop-rest-art{height:118px;grid-row:2}
+  #panelBody .workshop-rest-art>[data-home-facility-art]{height:111px;width:100%}.workshop-rest-copy{grid-row:2;border-top:0;padding:0;gap:5px;align-content:center}.workshop-rest-copy h3{font-size:17px}.workshop-rest-copy p{font-size:10px;line-height:1.4}.workshop-rest-effect{padding:5px;gap:4px}.workshop-rest-effect b{font-size:19px}.workshop-rest-effect span{font-size:9px}.workshop-rest-action{padding:8px;gap:6px}.workshop-rest-grid{max-height:210px}.workshop-rest-grid .facility-pet{padding:5px;grid-template-columns:42px minmax(0,1fr) auto}.workshop-rest-grid .facility-pet>span{width:42px;height:37px}
+ }
++
++/* Learned specialty cultivars: no icons or hints for undiscovered plants. */
++.cultivar-ledger{margin:15px 0 18px;padding:13px;border:1px solid #9fb79d55;background:linear-gradient(145deg,#2d4b46a8,#213c43);border-radius:6px;display:grid;gap:11px}
++.cultivar-ledger-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 9px;border-bottom:1px solid #b4c4a33b}.cultivar-ledger-heading small{font-size:10px;color:#b4cdb9;letter-spacing:.07em}.cultivar-ledger-heading h3{font-size:18px;color:#f2dfad;margin:4px 0!important}.cultivar-ledger-heading p{font-size:12px;color:#c6d8c9;line-height:1.5;margin:0!important}.cultivar-ledger-heading>span{font-size:11px;color:#c4d6bb;white-space:nowrap;border:1px solid #bacba455;padding:6px 8px;border-radius:4px;background:#294344}.cultivar-ledger-heading>span b{font-size:16px;color:#f6deb0}
++.cultivar-ledger-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cultivar-record{min-width:0;display:grid;grid-template-columns:82px minmax(0,1fr);align-items:stretch;border:1px solid #a3bca15b;border-radius:5px;background:linear-gradient(130deg,#3a534a,#284247);overflow:hidden}
++.cultivar-record-art{display:grid;place-items:center;background:radial-gradient(ellipse at 48% 51%,#b7d2a33d,transparent 74%);border-right:1px solid #b4c6a52f;padding:5px}.cultivar-record-art span{width:100%;display:grid;place-items:center}.cultivar-record-art canvas{width:100%;height:auto;image-rendering:auto;filter:drop-shadow(0 5px 5px #10262b70)}
++.cultivar-record-detail{min-width:0;padding:9px;display:grid;gap:5px}.cultivar-record-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}.cultivar-record-name h4{font-size:15px;margin:0;color:#f5e1b2}.cultivar-record-name small{font-size:10px;color:#b0c7ae}.cultivar-record-stock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.cultivar-record-stock>span{display:grid;gap:1px;min-width:0;border:1px solid #a9bc9f38;border-radius:3px;background:#203b3b;padding:4px;text-align:center}.cultivar-record-stock small{font-size:9px;color:#bbcebb;white-space:normal;line-height:1.2}.cultivar-record-stock b{font-size:15px;color:#efdfb1;font-variant-numeric:tabular-nums}
++.cultivar-record-detail p{font-size:11px;color:#cce0c9;line-height:1.45;margin:0!important;overflow-wrap:anywhere}.cultivar-record-note{color:#e2d69f!important}.cultivar-origin{border-top:1px solid #adbd9e38;padding-top:4px}.cultivar-origin small{color:#a6c2af;font-size:9px;white-space:nowrap}
++@media(max-width:950px){.cultivar-ledger-grid{grid-template-columns:minmax(0,1fr)}.cultivar-record{grid-template-columns:86px minmax(0,1fr)}}
++@media(max-width:520px){.cultivar-ledger{padding:9px;gap:7px}.cultivar-ledger-heading{gap:6px}.cultivar-ledger-heading h3{font-size:16px}.cultivar-ledger-heading p{font-size:11px}.cultivar-record{grid-template-columns:70px minmax(0,1fr)}.cultivar-record-detail{padding:7px}.cultivar-record-stock>span{padding:3px 2px}.cultivar-record-stock b{font-size:13px}}
++.homestead-ledger .cultivar-record-art>span{position:relative;aspect-ratio:108/82;width:100%;height:auto;display:grid;place-items:center}
++.homestead-ledger .cultivar-record-art canvas{position:static!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:108/82;max-height:none;max-width:100%}
+diff --git a/lab/cultivation-ledger-check.mjs b/lab/cultivation-ledger-check.mjs
+new file mode 100644
+index 0000000..055616e
+--- /dev/null
++++ b/lab/cultivation-ledger-check.mjs
+@@ -0,0 +1,19 @@
++import assert from 'node:assert/strict';
++import {newHome,restoreHome,claim,plant,harvest,tickHome} from '../src/home.mjs';
++import {homeOverview,cultivationLedger,renderCultivationLedger,renderHomeOverview} from '../src/homestead-view.mjs';
++import {CULTIVARS,grantCultivarSeed} from '../src/cultivar-economy.mjs';
++import {inspectRootFungus,gatherRootSpore} from '../src/root-hollow.mjs';
++import {clearShadeDrain} from '../src/shade-hydrology.mjs';
++import {gatherShadeBloom} from '../src/shade-court.mjs';
++const s={home:newHome(),party:[],box:[],sideFacts:{},coins:7};const h=s.home;
++assert.equal(homeOverview(s).cultivation.known,0);claim(h);assert.equal(cultivationLedger(h).known,0);assert(!renderHomeOverview(homeOverview(s)).includes('苔铃菌'));
++assert(inspectRootFungus(s,'young'));assert(inspectRootFungus(s,'mature'));assert(gatherRootSpore(s));assert(clearShadeDrain(s));assert(gatherShadeBloom(s));
++let q=cultivationLedger(h);assert.equal(q.known,2);assert.equal(q.rows.find(r=>r.kind==='rootcap').seed,1);assert(!renderCultivationLedger(q).includes('月绒花'));
++assert(plant(h,'plot-1','rootcap'));assert(plant(h,'plot-2','shade'));q=cultivationLedger(h);assert.equal(q.rooted,2);assert.equal(q.rows.find(r=>r.kind==='rootcap').seed,0);assert(q.rows.find(r=>r.kind==='rootcap').note.includes('成熟后返还'));
++tickHome(h,150);q=cultivationLedger(h);assert.equal(q.ready,1);assert.equal(q.rows.find(r=>r.kind==='rootcap').ready,1);assert.equal(q.rows.find(r=>r.kind==='shade').ready,0);
++assert(harvest(h,'plot-1'));q=cultivationLedger(h);let r=q.rows.find(r=>r.kind==='rootcap');assert.equal(r.seed,1);assert.equal(r.stock,1);assert.equal(r.planted,0);
++let html=renderHomeOverview(homeOverview(s));assert(html.includes('珍稀种植册')&&html.includes('苔铃菌髓')&&html.includes('伏根林径')&&!html.includes('月绒花'));
++const before=JSON.stringify(s);for(let i=0;i<3;i++)renderHomeOverview(homeOverview(s));assert.equal(JSON.stringify(s),before);
++const legacy=restoreHome({claimed:true,unlocks:{moonFleece:true},plots:{'plot-1':3},plotKinds:{'plot-1':'moon'}});const l=cultivationLedger(legacy);assert.equal(l.known,1);assert.equal(l.rows[0].seed,0);assert.equal(l.rows[0].planted,1);
++for(const [kind,c] of Object.entries(CULTIVARS)){h.unlocks[c.unlock]=true;grantCultivarSeed(h,kind);}assert.equal(cultivationLedger(h).known,5);
++console.log({undiscoveredHidden:true,realSeedStock:true,plantedMatureHarvest:true,oldSave:true,allFive:true,readOnly:true});
+diff --git a/src/homestead-view.mjs b/src/homestead-view.mjs
+index 12ca41f..f77de43 100644
+--- a/src/homestead-view.mjs
++++ b/src/homestead-view.mjs
+@@ -14,9 +14,19 @@ export function homesteadResources(state){
+  const h=state?.home||{},keys=[['wood','木材'],['stone','石料'],['seed','花种'],['berry','灯果'],['fiber','纤料'],...(h.unlocks?.dewCrop||h.dew?[['dew','凝露果']]:[]),['coins','路银']];
+  return keys.map(([key,name])=>({key,name,amount:safeN(key==='coins'?state?.coins:h[key])}));
+ }
++// This is a read-only register of acquired seed lines, not a collection
++// checklist or a recipe unlock preview. Never reveal undiscovered varieties.
++export function cultivationLedger(h){
++ const beds=homePlotEntries(structuredClone(h||{})).map(p=>({id:p.id,info:cropInfo(h,p.id)}));
++ const rows=Object.entries(CULTIVARS).filter(([kind,c])=>knownSpecialty(h,c.seed)||beds.some(b=>b.info.stage&&b.info.kind===kind)).map(([kind,c])=>{
++  const plots=beds.filter(b=>b.info.stage&&b.info.kind===kind),seed=seedAmount(h,kind),ready=plots.filter(b=>b.info.stage===3).length;const product=c.product||'dew';
++  return {kind,n:CROPS[kind].n,role:CROPS[kind].role,source:c.source,seedName:c.seedName,seed,planted:plots.length,ready,product,productName:c.productName,stock:safeN(h?.[product]),nextYield:cropYieldText(kind),note:seed>0?'可在空田续种':plots.length?ready?'成熟后返还一份种源':'正在保留种源，成熟后返还':'当前没有可用种源，请查看行囊和农田'};
++ });
++ return {rows,known:rows.length,rooted:rows.filter(q=>q.planted>0).length,ready:rows.reduce((n,q)=>n+q.ready,0)};
++}
+ export function homeOverview(state){
+  const s=copy(state),h=s.home,claimed=!!h.claimed,resources=homesteadResources(s);
+- if(!claimed)return {claimed,resources,plots:[],farm:{total:0,empty:0,growing:0,ready:0},built:0,parcelUsed:0,parcelCount:0,garden:[],ranch:{built:0,active:0,ready:0,output:''}};
++ if(!claimed)return {claimed,resources,plots:[],farm:{total:0,empty:0,growing:0,ready:0},built:0,parcelUsed:0,parcelCount:0,garden:[],cultivation:{rows:[],known:0,rooted:0,ready:0},ranch:{built:0,active:0,ready:0,output:''}};
+  const plots=homePlotEntries(h).map((p,i)=>{
+   const q=cropInfo(h,p.id),name=p.greenhouse?p.n.replace('凝露育苗房 · ','育苗房 '):'农田 '+(i+1);
+   return {id:p.id,name,kind:q.kind,crop:q.stage?q.n:'尚未播种',stage:q.stage,remaining:Math.ceil(q.remaining),progress:q.stage?Math.min(100,Math.round(q.elapsed/q.grow*100)):0,yield:q.stage?cropYieldText(q.kind):'',greenhouse:!!p.greenhouse};
+@@ -24,7 +34,7 @@ export function homeOverview(state){
+  const farm={total:plots.length,empty:plots.filter(q=>q.stage===0).length,growing:plots.filter(q=>q.stage>0&&q.stage<3).length,ready:plots.filter(q=>q.stage===3).length};
+  const parcel=parcelState(h,GOODS),ranch=ranchState(s),ready=ranchReady(s);
+  const garden=gardenAssignments(s).filter(Boolean).map(p=>({species:p.species,name:p.n}));
+- return {claimed,resources,plots,farm,built:SLOTS.filter(q=>!!h.builds?.[q.id]).length,
++ return {claimed,resources,plots,farm,cultivation:cultivationLedger(h),built:SLOTS.filter(q=>!!h.builds?.[q.id]).length,
+   parcelUsed:parcel.placements.reduce((n,p)=>n+parcelCells(p,GOODS).length,0),parcelCount:parcel.placements.length,garden,
+   ranch:{built:RANCH.stations.filter(q=>ranch[q.id]?.built).length,active:RANCH.stations.filter(q=>ranchWorker(s,q.id)).length,ready:ready.stations.length,output:ranchYieldText(ready.got)}};
+ }
+@@ -37,11 +47,15 @@ function bed(q){
+  const label=q.stage===0?'空田':q.stage===3?'已成熟':'生长中';
+  return '<article class="home-bed" data-stage="'+q.stage+'"><div class="home-bed-art">'+(q.stage?'<span data-home-crop-art="'+q.kind+'" data-stage="'+q.stage+'" aria-hidden="true"></span>':'<span class="home-empty-soil" aria-hidden="true"></span>')+'</div><div><small>'+esc(q.name)+'</small><b>'+esc(q.crop)+'</b><span class="home-bed-state">'+label+'</span></div>'+(q.stage&&q.stage<3?'<div class="home-bed-progress" aria-label="生长进度 '+q.progress+'%"><i style="width:'+q.progress+'%"></i></div><small class="home-bed-footer">约 '+q.remaining+' 秒探索</small>':q.stage===3?'<small class="home-bed-footer ready">'+esc(q.yield)+'</small>':'<small class="home-bed-footer">到田边播种</small>')+'</article>';
+ }
++export function renderCultivationLedger(v){
++ if(!v?.known)return '';
++ return '<section class="cultivar-ledger" aria-label="珍稀种植册"><header class="cultivar-ledger-heading"><div><small>来自旅途 · 专属种源</small><h3>珍稀种植册</h3><p>这些种源不是普通花种。成熟会返还专属种源及对应特产，不必反复去采原生植物。</p></div><span>已认识 <b>'+v.known+'</b> 种</span></header><div class="cultivar-ledger-grid">'+v.rows.map(q=>'<article class="cultivar-record"><div class="cultivar-record-art"><span data-home-crop-art="'+esc(q.kind)+'" data-stage="3" aria-hidden="true"></span></div><div class="cultivar-record-detail"><div class="cultivar-record-name"><h4>'+esc(q.n)+'</h4><small>'+esc(q.role)+'</small></div><div class="cultivar-record-stock"><span><small>种源</small><b>'+q.seed+'</b></span><span><small>在田</small><b>'+q.planted+'</b></span><span><small>成熟</small><b>'+q.ready+'</b></span><span><small>'+esc(q.productName)+'</small><b>'+q.stock+'</b></span></div><p class="cultivar-record-note">'+esc(q.note)+'</p><p class="cultivar-origin"><small>种源来处</small> '+esc(q.source)+'</p></div></article>').join('')+'</div></section>';
++}
+ export function renderHomeOverview(v){
+  let html='<div class="homestead-ledger">'+renderHomeResources(v.resources);
+  if(!v.claimed)return html+'<section class="home-claim"><div class="home-claim-copy"><small>暮铃镇南侧 · 旅人的居所</small><h2>给旅途留一处归来的地方</h2><p>闲置院落开放给旅行者。种下从路上带回的花种，亲手搭建小院，也可以让休息中的伙伴在这里生活。无需付费。</p><div class="home-claim-facts"><span>四块农田</span><span>自由规划庭院</span><span>伙伴安置与牧作</span></div><button class="primary home-primary" id="claimHome">领取院落</button></div>'+ '<figure class="home-claim-figure">'+art('facility','shelter','data-hero="true"')+'<figcaption>庭院设施示意</figcaption></figure></section></div>';
+  html+='<header class="home-ledger-heading"><div><small>暮铃镇南侧 · 旅人家园</small><h2>欢迎回到你的院落</h2><p>旅途中成长，返家收获。伙伴的休憩与牧作由你安排。</p></div><span class="home-ledger-seal">居所<br><b>已领取</b></span></header>';
+- html+='<section class="home-farm"><div class="home-section-head"><div><small>种植田 · '+v.farm.total+' 块</small><h3>农田与育苗</h3></div><div class="home-farm-counters">'+tag(v.farm.ready+' 可收获',v.farm.ready?'ready':'')+tag(v.farm.growing+' 生长中')+tag(v.farm.empty+' 空田')+'</div></div><div class="home-bed-grid">'+v.plots.map(bed).join('')+'</div><p class="home-note">到田边按 E 播种或收获。作物随有效探索自然长成，不用每日浇水或原地等待。</p></section>';
++ html+='<section class="home-farm"><div class="home-section-head"><div><small>种植田 · '+v.farm.total+' 块</small><h3>农田与育苗</h3></div><div class="home-farm-counters">'+tag(v.farm.ready+' 可收获',v.farm.ready?'ready':'')+tag(v.farm.growing+' 生长中')+tag(v.farm.empty+' 空田')+'</div></div><div class="home-bed-grid">'+v.plots.map(bed).join('')+'</div><p class="home-note">到田边按 E 播种或收获。作物随有效探索自然长成，不用每日浇水或原地等待。</p></section>'+renderCultivationLedger(v.cultivation);
+  html+='<section class="home-services"><div class="home-section-head"><div><small>亲手布置 · 伙伴共居</small><h3>院落与设施</h3></div></div><div class="home-service-grid">';
+  const card=(g)=>'<article class="home-service-card">'+g.art+'<div class="home-service-copy"><small>'+g.kicker+'</small><h3>'+g.title+'</h3><b class="home-service-status">'+g.status+'</b><p>'+g.desc+'</p></div>'+(g.button?'<button id="'+g.button[0]+'" class="home-service-button">'+g.button[1]+' <span aria-hidden="true">›</span></button>':'<span class="home-service-place">到建造位按 E</span>')+'</article>';
+  html+=card({art:art('facility','shelter'),kicker:'基础院落',title:'四个建造位',status:v.built+' / 4 已建造',desc:'搭建休息椅、灯饰、小屋或手作台。'});
