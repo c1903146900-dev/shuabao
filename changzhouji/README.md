@@ -165,3 +165,6 @@ node build.mjs
 
 ### C445 独立战斗呈现时序候选（2026-12-28）
 C444-R 后依次应用 `changzhouji/C445/from-C444-R-candidate.patch.gz`（解压，`git apply --check`，`git apply`，`node build.mjs`）。压缩 SHA-256 `5d035f442ac38a22dd5d3697e79f9aabbf8884b6f0368e134e7fd88b42a3031d`，原始 SHA-256 `0b8b27618a3ce4d1f83b470ec8e4e4bde4291ead99cfa12203f68ed2a872f3a3`。独立恢复构建及专项通过；实测受限帧率下两段防御、真实外部键盘按可见提示闪避/格挡，原生世界星耳蝠战斗、AP与状态结算、撤离及刷新保存验证。完整回归正在复验，未来 PvP 需要单独同步时钟。源代码备份，不是发布，不含个人存档、QA运行时数据或托管配置。
+
+### C446 独立战斗指挥布局候选（2026-12-28）
+C445 后依次应用 `changzhouji/C446/from-C445-candidate.patch.gz`（解压，`git apply --check`，`git apply`，`node build.mjs`）。压缩 SHA-256 `e6f1145c924b16b53deb5d96292ca7173a468a491dea0361f18e7e4a45227408`，原始 SHA-256 `bced7c60e768e74c0b4e4add06563beb54f2fa4e6ae5107d8fa548e31e19aad2`。C445 完整 464 项回归通过；C446 实际 1363×936、1280×720、390×844 双宠时间轴战斗，固定目标与确认、可逆选择、独立说明滚动；实际伤害、盾、治疗、行动点均与预估核对，独立恢复与针对性回归通过，完整套件仍在运行。源代码候选备份，不部署，不覆盖 C428 稳定恢复链，不含个人存档、QA 运行时数据或托管配置。
