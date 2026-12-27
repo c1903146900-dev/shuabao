@@ -1,0 +1,321 @@
+diff --git a/design/c415-workshop-catalog.md b/design/c415-workshop-catalog.md
+new file mode 100644
+index 0000000..ea17c08
+--- /dev/null
++++ b/design/c415-workshop-catalog.md
+@@ -0,0 +1,13 @@
++# C415 · 器物手记：从种源到制造
++
++用户明确要求珍贵物资与生活限定好物，且 UI、视觉、听觉优先。此前两块纵向表格只有捕捉器和小型配方按钮，后期物资增加时难以理解具体用途、来源与拥有状态。这次统一手作工作台、旅人协作工棚的制造目录，不添加价格、虚假稀有度、时间门槛或第二种货币，也不改变既有经济与存档字段。
++
++参考已有真实研究 C388 的《原神》官方物品分类与返回保持选择、C385 的主题物件美术和明确反馈：用“制品目录 / 原生展件 / 制造预览”三列阅读顺序，暖墨青、旧铜、温白、真实物件辨识，统一行囊/契物视觉。没有复制任何游戏的 UI/图像/声音。初期只有捕捉器与护理包两种；旅途逐步知道配方后自动增长至五种；协作工棚多“伙伴休整”模式。选择只预览，始终唯一制造或休整确认；已制成耐用品的卡片可看但不可重复制作，缺少材料显示具体来源、数量和缺口，维护拆除收在独立折叠区。协作工棚默认伙伴休整，有本体原生大图、每位真实生命恢复预览，直接切换制造。原生模型高分辨率展件（236×180），直接复用已有库存 art；选中/确认沿用原游戏已有反馈音效，未添加音乐或声称听感通过。
++
++实际 1363×936 隔离测试：物资以真实四种稀有种源 business 函数、三次种植收取与暖绒牧作准备，初始测试公共材料预置。真实 E 工作台选择五种，分别制作绒帆露营包、荫铃旅灯、绒纹桥绳套件、林野护理包、捕捉器。月绒3→2→1→0、晴绒6→5→3、暖绒3→1→0、木25→23→22→20→19、石18→17、捕捉器5→6，护理包1、三耐用品各1，护理包因缺纤芯确认禁用、三耐用品已拥有禁用，行囊数值准确；刷新后原有三耐用品和数量、缺料状态仍在。选中 capture 与 camp 的最终 DOM 面板 bounds 完全一致：x126.5,y67.266,w1110,h801.469。最终桌面 UI 将大图、材料、按钮放在同一屏，不随卡片跳动；老工作台维护默认折叠。
++
++实测 390×844 浏览器 iframe：横向目录滑动，按露营包、纵向滚动看到四项材料和主按键并制造一次，确认禁用；发现制造后卡片横移复位，修复每次渲染将当前卡片保持可见。刷新实际已有营具，选择旅灯并确认，最终仍可见自己选中的旅灯与完成状态，未增加重复行动。窄屏复杂用料需要纵向滚动，没假称实体手机支持。实际工棚由朋友牧作解锁，通过真实 parcelPlace 函数构造；E 默认休整，第一次真实10→35/55、1→26/60，回工棚切换旅灯并制作，刷新后两者生命和旅灯保留。改进大图和治疗列表后的实际复测显示真实下一次35→55、26→51；不增加设置或战斗治疗。工坊视觉采用现有风格与功能维护分离。
++
++专项：workshop-catalog-check、facility-view、cultivar-economy、field-camp、travel-lamp、mist-weave-bridge 等；确保纯视图、唯一按钮、真实材料、库存上限、五配方及工棚休整状态。原旧线上体验版未修改。
++
++最终源代码 431/431 项完整回归全部零退出，旧体验版不更新。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index d829e60..4bbe697 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -449,3 +449,95 @@
+ .camp-pet [data-home-pet-art]{position:relative;isolation:isolate}
+ #panelBody .camp-preview canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;object-fit:contain!important}
+ @media(max-width:740px){#panel[data-panel-mode=camp] #panelBody{padding:12px}.camp-preview{height:144px}}
++
++/* C415 — shared catalogue for the two physical crafting facilities. The
++   product, its usefulness and its material sources are the focal point.
++   Selection never consumes; there is exactly one visible craft action. */
++#panel[data-panel-mode=workshop] .panel-card{width:min(1110px,95vw);max-width:min(1110px,95vw);max-height:93vh;background:radial-gradient(ellipse at 42% 9%,#30504c66,transparent 49%),linear-gradient(140deg,#203c42,#142f3a 81%);border:1px solid #b9ba9175;border-radius:8px;box-shadow:0 28px 86px #05151bd9;color:#eadfc5}
++#panel[data-panel-mode=workshop] .panel-top{background:linear-gradient(105deg,#2b4d49,#213c43);border-bottom:1px solid #d1bf8b56}
++#panel[data-panel-mode=workshop] #panelBody{padding:17px 19px 15px}
++.workshop-ledger{display:grid;gap:13px}
++.workshop-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:4px 2px 13px;border-bottom:1px solid #b6b79a55}
++.workshop-heading small,.workshop-catalog-head small{font-size:11px;letter-spacing:.09em;color:#becdba}
++.workshop-heading h2{font-size:25px;line-height:1.2;margin:3px 0 5px;font-weight:650;letter-spacing:.04em;color:#f0ddad}
++.workshop-heading p{font-size:12px;margin:0;color:#c6d4c7;line-height:1.6}
++.workshop-location{display:flex;gap:10px;align-items:center;padding:5px 12px 5px 6px;border:1px solid #a0b39c47;border-radius:4px;background:#29484c}
++.workshop-location>[data-home-facility-art]{width:70px;height:52px;flex:none;background:radial-gradient(ellipse,#66857455,transparent 73%)}
++.workshop-location>div{display:grid;gap:4px;white-space:nowrap}.workshop-location b{font-size:12px;color:#e4d3ad}.workshop-location small{font-size:10px;letter-spacing:.02em}
++.workshop-space{display:grid;grid-template-columns:225px minmax(0,1fr);gap:12px;min-width:0;align-items:stretch}
++.workshop-catalog{display:flex;flex-direction:column;min-width:0;padding:11px 9px 10px;background:linear-gradient(160deg,#1a363d,#182e38);border:1px solid #819f9565;border-radius:5px}
++.workshop-catalog-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;padding:1px 4px 10px;border-bottom:1px solid #91a79b42;color:#f0dbb1}
++.workshop-catalog-head small{grid-column:1/-1;font-size:10px;letter-spacing:.14em}.workshop-catalog-head b{font-size:18px}.workshop-catalog-head span{font-size:11px;color:#becbbb}
++.workshop-recipe-list{display:grid;align-content:start;gap:6px;padding-top:9px}
++#panelBody .workshop-recipe{display:grid;grid-template-columns:45px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:7px;min-width:0;min-height:65px;padding:7px;border:1px solid #859f9060;border-radius:4px;background:linear-gradient(130deg,#2a4849,#233b43);text-align:left;color:#d3dfd4;position:relative;overflow:hidden}
++#panelBody .workshop-recipe[aria-pressed=true]{border:1px solid #e2c58a;background:linear-gradient(120deg,#4b6352,#2d4a4c);box-shadow:inset 3px 0 0 #d9ba79}
++#panelBody .workshop-recipe:hover:not([aria-pressed=true]){border-color:#bec8a2;background:#3b5551}
++#panelBody .workshop-recipe:focus-visible{outline:2px solid #eecf91;outline-offset:-2px}
++.workshop-recipe>.workshop-object{grid-row:1/3;width:45px;height:46px;border:1px solid #abc39f32;border-radius:4px;background:radial-gradient(ellipse,color-mix(in srgb,var(--workshop-tint,#a8bda1) 35%,#294448),#253c42 74%)}
++.workshop-recipe-copy{display:grid;gap:2px;min-width:0;align-self:end}.workshop-recipe-copy b{font-size:13px;color:#efe0c1;line-height:1.2;overflow-wrap:anywhere}.workshop-recipe-copy small{font-size:10px;line-height:1.2;color:#b9c8b7}
++.workshop-status{grid-column:2;justify-self:start;font-size:10px;line-height:1.15;color:#b1c0b5;margin-top:3px}.workshop-status.ready{color:#d2e2a9;font-weight:600}
++.workshop-rest-symbol{grid-row:1/3;width:45px;height:46px;display:grid;place-items:center;font-size:26px;line-height:1;color:#e4cc97;border:1px solid #abc39f32;border-radius:4px;background:#294448}
++.workshop-catalog-note{margin:auto 4px 0;padding-top:12px;font-size:10px;line-height:1.5;color:#a8bdb0}
++.workshop-feature{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0;border:1px solid #a7b69b76;border-radius:5px;overflow:hidden;background:#233f46}
++.workshop-showcase{display:flex;flex-direction:column;min-width:0;padding:12px 14px 13px;background:radial-gradient(ellipse at 49% 32%,color-mix(in srgb,var(--workshop-tint) 16%,#25454a),transparent 62%),linear-gradient(153deg,#2f514e,#1c3740);border-right:1px solid #8eaa9b5c}
++.workshop-object-label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px;line-height:1.2;color:#cfdbbf;letter-spacing:.03em}
++.workshop-object-label>span:first-child{padding:4px 6px;border:1px solid #afbc9268;background:#2b4544;border-radius:3px;color:#e2d7b1}
++.workshop-art-stage{position:relative;height:225px;display:grid;place-items:center;isolation:isolate;overflow:hidden;margin:0 auto;width:100%;max-width:370px;background:radial-gradient(ellipse at 50% 53%,color-mix(in srgb,var(--workshop-tint) 22%,transparent),transparent 56%)}
++.workshop-art-stage>i{position:absolute;left:50%;top:51%;width:176px;height:176px;transform:translate(-50%,-50%) rotate(-10deg);border:1px solid #d7d6ad49;border-radius:50%;box-shadow:0 0 0 12px #d2ceb014,0 0 0 25px #b5bda00b;z-index:0;pointer-events:none}
++.workshop-art-stage>i::after,.workshop-art-stage>i::before{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;background:#c4bb91;border-radius:1px;transform:translateX(-50%) rotate(45deg);opacity:.7}
++.workshop-art-stage>i::after{top:auto;bottom:-4px}
++#panelBody .workshop-object-hero{height:205px;width:min(100%,280px);z-index:1;isolation:isolate;position:relative;overflow:hidden;filter:drop-shadow(0 8px 9px #071c2570)}
++#panelBody .workshop-object-hero canvas{image-rendering:auto}
++.workshop-item-copy{border-top:1px solid #d2c79b46;padding-top:10px;display:grid;gap:6px;min-width:0}
++.workshop-item-copy h3{font-size:25px;line-height:1.12;color:#f1dfb6;margin:0;letter-spacing:.02em}
++.workshop-item-copy>p{font-size:12px;line-height:1.55;margin:0;color:#d1ddd0}.workshop-item-copy>p.workshop-description{font-size:11px;color:#b9cfc3}
++.workshop-held{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px 8px;background:#1838409c;border:1px solid #a9b8a04d;border-radius:4px;font-size:10px;color:#c0cdb8}
++.workshop-held b{font-size:16px;color:#ead5a6;font-weight:650;margin-left:4px}
++.workshop-making{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 15px 14px;background:linear-gradient(144deg,#27454a,#203941)}
++.workshop-make-header,.workshop-cost-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
++.workshop-make-header{border-bottom:1px solid #a8b59a59;padding-bottom:10px;font-size:17px;color:#e7d4ad;font-weight:650}
++.workshop-state{font-size:11px;color:#d3d7c2;background:#3b514a;border:1px solid #92a69565;border-radius:4px;padding:5px 8px;font-weight:500;text-align:center}.workshop-state.ready{color:#dce7b9;background:#3e5b46;border-color:#b2cf956a}
++.workshop-cost-heading b{font-size:13px;color:#e4dbbe}.workshop-cost-heading span{font-size:10px;color:#aebfb1}
++.workshop-materials{display:grid;gap:6px}
++.workshop-material{display:grid;grid-template-columns:41px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px;border:1px solid #9faf9660;border-radius:4px;background:#203c43;min-width:0}
++.workshop-material.short{border-color:#b88d6c93;background:linear-gradient(130deg,#51474185,#263d42)}
++.workshop-material>.workshop-object{width:41px;height:42px;background:radial-gradient(ellipse,#647a6644,transparent 72%);border:1px solid #a4be9633;border-radius:3px}
++.workshop-material-name{display:grid;gap:3px;min-width:0}.workshop-material-name b{font-size:12px;color:#eedfbb;line-height:1.2}.workshop-material-name small{font-size:10px;color:#c0cbbc;line-height:1.35;overflow-wrap:anywhere}
++.workshop-material-stock{display:grid;justify-items:end;gap:3px;white-space:nowrap}.workshop-material-stock strong{font-size:15px;font-weight:600;color:#dbe1b4}.workshop-material-stock strong small{font-size:10px;color:#b4c5b5}.workshop-material-stock span{font-size:10px;color:#b1c5b7}.workshop-material.short .workshop-material-stock strong,.workshop-material.short .workshop-material-stock span{color:#edc29e}
++.workshop-tip{font-size:11px;line-height:1.55;padding:9px 10px;border:1px solid #94ae923b;background:#1e363d9c;border-radius:3px;color:#c5d4c2;margin:0}
++.workshop-confirm{display:grid;gap:6px;margin-top:auto;padding-top:5px}.workshop-confirm>span{font-size:10px;color:#bccabb;text-align:center}
++#panelBody .workshop-confirm .home-primary,#panelBody .workshop-rest .home-primary{width:100%;min-height:40px;padding:8px;border-radius:4px;border:1px solid #f0d69a;color:#203c3a;background:linear-gradient(110deg,#eed6a1,#c2a671);font-weight:700;text-align:center;font-size:13px;box-shadow:0 4px 12px #10272b60}
++#panelBody .workshop-confirm .home-primary:disabled,#panelBody .workshop-rest .home-primary:disabled{color:#a2b6a7;border-color:#77948766;background:#364d4c;box-shadow:none;opacity:.85}
++.workshop-done{padding:24px 12px;min-height:145px;display:grid;justify-items:center;align-content:center;gap:8px;text-align:center;background:#1b363d;border:1px solid #829b8e65;border-radius:4px}
++.workshop-done>span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid #bbd49a8c;color:#cce3b0;font-size:22px}.workshop-done h3{font-size:18px;line-height:1.3;margin:0;color:#e1d5b5}.workshop-done p{margin:0;color:#b5cabe;font-size:12px;line-height:1.4}
++.workshop-maintenance{border:1px solid #829f905c;background:#233b42;border-radius:4px;color:#c0cbba;font-size:11px}.workshop-maintenance summary{padding:9px 12px;cursor:pointer;color:#bdcbbc;font-size:12px}.workshop-maintenance[open]>div{padding:0 12px 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.workshop-maintenance p{margin:0}.workshop-maintenance button{border:1px solid #b48e7868;color:#e6c5ac;background:#53493e;border-radius:4px;padding:7px 10px;font-size:11px}
++.workshop-note{margin:0;padding:8px 11px;font-size:11px;color:#b8ccbc}
++.workshop-rest{padding:16px;display:grid;gap:12px;align-content:start;border:1px solid #92af9d66;background:linear-gradient(144deg,#30514b,#223e43);border-radius:5px;min-width:0}.workshop-rest-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #aab89e58;padding-bottom:9px}.workshop-rest-head small{font-size:10px;letter-spacing:.08em;color:#c1d3bb}.workshop-rest-head h3{margin:3px 0;font-size:22px;color:#f0dbaf}.workshop-rest-head p{margin:2px 0;font-size:12px;color:#c1d1c3}.workshop-rest-head>span{font-size:12px;color:#d6d6b2}.workshop-rest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:280px;overflow:auto}
++@media(max-width:980px){.workshop-space{grid-template-columns:190px minmax(0,1fr)}.workshop-showcase{padding:10px}.workshop-making{padding:11px}.workshop-art-stage{height:190px}.workshop-object-hero{height:175px}.workshop-art-stage>i{width:145px;height:145px}.workshop-material{grid-template-columns:32px minmax(0,1fr) auto;gap:5px}.workshop-material>.workshop-object{width:32px;height:35px}}
++@media(max-width:760px){
++ #panel[data-panel-mode=workshop] #panelBody{padding:9px 10px}.workshop-ledger{gap:8px}.workshop-heading{gap:7px;padding:0 0 8px}.workshop-heading h2{font-size:20px;letter-spacing:0}.workshop-heading p{font-size:10px;line-height:1.5}.workshop-heading small{font-size:10px}.workshop-location{padding:3px;gap:4px}.workshop-location>[data-home-facility-art]{width:42px;height:35px}.workshop-location b{font-size:10px}.workshop-location small{display:none}
++ .workshop-space{grid-template-columns:1fr;gap:7px}.workshop-catalog{padding:6px;gap:3px}.workshop-catalog-head{display:flex;justify-content:space-between;padding:0 3px 5px}.workshop-catalog-head b{font-size:13px}.workshop-catalog-head small{display:none}.workshop-catalog-note{display:none}.workshop-recipe-list{display:flex;gap:5px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin;scroll-snap-type:x proximity}
++ #panelBody .workshop-recipe{flex:0 0 102px;grid-template-columns:1fr;grid-template-rows:33px auto auto;min-height:87px;padding:5px;row-gap:3px;text-align:center;justify-items:center;scroll-snap-align:center}
++ #panelBody .workshop-recipe[aria-pressed=true]{box-shadow:inset 0 -2px 0 #d9ba79}.workshop-recipe>.workshop-object,.workshop-rest-symbol{grid-row:1;width:43px;height:33px}.workshop-recipe-copy{grid-row:2;justify-items:center;gap:2px;align-self:start}.workshop-recipe-copy b{font-size:11px;white-space:normal;line-height:1.15}.workshop-recipe-copy small{font-size:9px;line-height:1.1}.workshop-status{grid-column:1;grid-row:3;font-size:9px;justify-self:center;margin:0}
++ .workshop-feature{grid-template-columns:1fr}.workshop-showcase{display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.2fr);gap:6px;padding:8px;border-right:0;border-bottom:1px solid #a7b69b76}.workshop-object-label{grid-column:1/-1;font-size:9px}.workshop-art-stage{height:125px;grid-row:2;width:100%;margin:0}.workshop-art-stage>i{width:82px;height:82px;box-shadow:0 0 0 9px #d2ceb012}.workshop-art-stage>i:after,.workshop-art-stage>i:before{width:5px;height:5px}
++ #panelBody .workshop-object-hero{height:118px;width:100%}.workshop-item-copy{grid-row:2;border:0;padding:0;gap:5px;align-content:center}.workshop-item-copy h3{font-size:17px}.workshop-item-copy>p,.workshop-item-copy>p.workshop-description{font-size:10px;line-height:1.45}.workshop-held{padding:5px;font-size:9px;gap:4px}.workshop-held b{font-size:13px}
++ .workshop-making{padding:8px;gap:6px}.workshop-make-header{font-size:15px;padding-bottom:6px}.workshop-state{font-size:10px;padding:4px 6px}.workshop-cost-heading b{font-size:12px}.workshop-materials{gap:4px}.workshop-material{padding:5px;grid-template-columns:28px minmax(0,1fr) auto;gap:5px}.workshop-material>.workshop-object{width:28px;height:29px}.workshop-material-name b{font-size:11px}.workshop-material-name small{font-size:9px}.workshop-material-stock strong{font-size:13px}.workshop-material-stock span{font-size:9px}.workshop-tip{padding:6px;font-size:10px;line-height:1.4}.workshop-confirm{padding-top:2px;gap:3px}.workshop-confirm>span{font-size:9px}#panelBody .workshop-confirm .home-primary{min-height:36px;font-size:12px}
++ .workshop-rest{padding:10px}.workshop-rest-grid{grid-template-columns:1fr}.workshop-rest-head h3{font-size:19px}.workshop-maintenance summary{padding:6px 8px;font-size:11px}.workshop-note{font-size:10px;padding:3px}
++}
++@media(min-width:761px){.workshop-space{min-height:522px}}
++/* Rest shares the same hero + action structure as craft. */
++.workshop-rest{padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0;align-content:stretch;overflow:hidden}
++.workshop-rest-vista{display:flex;flex-direction:column;padding:14px;background:radial-gradient(ellipse at 53% 37%,#69816a55,transparent 60%),linear-gradient(143deg,#35534d,#203b41);border-right:1px solid #92af9d66;min-width:0}
++.workshop-rest-kicker{align-self:flex-start;font-size:11px;color:#e4d8b5;padding:4px 7px;background:#284747;border:1px solid #aabb9b59;border-radius:3px}
++.workshop-rest-art{height:228px;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden}
++.workshop-rest-art>i{position:absolute;inset:18% 15%;border:1px solid #c5c8a128;border-radius:50%;box-shadow:0 0 0 14px #c8c99012}
++#panelBody .workshop-rest-art>[data-home-facility-art]{position:relative;overflow:hidden;width:min(100%,300px);height:220px;z-index:1;filter:drop-shadow(0 8px 9px #071c2570)}
++.workshop-rest-copy{padding-top:10px;border-top:1px solid #b8bd9580;display:grid;gap:7px}.workshop-rest-copy h3{font-size:23px;color:#f0dcb2;margin:0}.workshop-rest-copy p{font-size:12px;line-height:1.6;margin:0;color:#c1d4c4}
++.workshop-rest-effect{display:flex;gap:8px;align-items:center;background:#1a363d;border:1px solid #a1b49b5e;padding:9px;border-radius:4px;color:#c7dcb3}.workshop-rest-effect b{font-size:25px;color:#d9dfad}.workshop-rest-effect span{font-size:11px}
++.workshop-rest-action{display:flex;flex-direction:column;min-width:0;padding:14px;gap:10px;background:linear-gradient(143deg,#2c4948,#203c42)}
++.workshop-rest-grid{grid-template-columns:1fr;max-height:300px;align-content:start}.workshop-rest-grid .facility-pet{padding:9px;grid-template-columns:56px minmax(0,1fr) auto}.workshop-rest-grid .facility-pet>span{width:56px;height:47px}
++.workshop-rest-action .workshop-confirm{margin-top:auto}
++@media(max-width:760px){
++ .workshop-rest{grid-template-columns:1fr}.workshop-rest-vista{padding:8px;border-right:0;border-bottom:1px solid #a1b49b5e;display:grid;grid-template-columns:106px minmax(0,1fr);gap:6px}.workshop-rest-kicker{grid-column:1/-1;font-size:9px}.workshop-rest-art{height:118px;grid-row:2}
++ #panelBody .workshop-rest-art>[data-home-facility-art]{height:111px;width:100%}.workshop-rest-copy{grid-row:2;border-top:0;padding:0;gap:5px;align-content:center}.workshop-rest-copy h3{font-size:17px}.workshop-rest-copy p{font-size:10px;line-height:1.4}.workshop-rest-effect{padding:5px;gap:4px}.workshop-rest-effect b{font-size:19px}.workshop-rest-effect span{font-size:9px}.workshop-rest-action{padding:8px;gap:6px}.workshop-rest-grid{max-height:210px}.workshop-rest-grid .facility-pet{padding:5px;grid-template-columns:42px minmax(0,1fr) auto}.workshop-rest-grid .facility-pet>span{width:42px;height:37px}
++}
+diff --git a/lab/facility-view-check.mjs b/lab/facility-view-check.mjs
+index 04d4ebf..7ee92aa 100644
+--- a/lab/facility-view-check.mjs
++++ b/lab/facility-view-check.mjs
+@@ -14,8 +14,8 @@ assert.equal(craftCapture(s),'ok');assert.equal(s.capture,4);assert.deepEqual([s
+ s.capture=12;f=facilityUseView(s,'table',{slot:'build-1'});assert.equal(f.canCraft,false);assert.equal(craftCapture(s),'full');assert.deepEqual([s.home.wood,s.home.stone],[5,3]);assert(remove(s.home,'build-1'));assert.deepEqual([s.home.wood,s.home.stone],[8,4]);
+ for(const [k,expected] of Object.entries({bench:16,shelter:40,wovenNest:29,canopy:22,waterJar:16,tileBench:16,waystation:29})){
+  s.party[0].hp=4;s.party[1].hp=39;
+- const before=JSON.stringify(s);f=facilityUseView(s,k,{rot:1,petNames:{otter:'水泡獭'}});assert.equal(JSON.stringify(s),before);assert.equal(f.pets[0].after,expected);assert.equal(f.pets[1].after,40);assert(f.hasInjury);let html=renderFacilityUse(f);assert(html.includes('水泡獭')&&html.includes('随行 1')&&html.includes('随行 2')&&html.includes('data-art-rot="1"'));
++ const before=JSON.stringify(s);f=facilityUseView(s,k,{rot:1,recipe:k==='waystation'?'rest':'capture',petNames:{otter:'水泡獭'}});assert.equal(JSON.stringify(s),before);assert.equal(f.pets[0].after,expected);assert.equal(f.pets[1].after,40);assert(f.hasInjury);let html=renderFacilityUse(f);assert(html.includes('水泡獭')&&html.includes('随行 1')&&html.includes('随行 2')&&html.includes('data-art-rot="1"'));
+  assert(restAtFacility(s,k));assert.equal(s.party[0].hp,expected);assert.equal(s.party[1].hp,40);
+ }
+-s.party[0].hp=40;f=facilityUseView(s,'waystation');assert(!f.hasInjury);assert(renderFacilityUse(f).includes('随行伙伴已是满血'));assert.equal(restAtFacility(s,'lantern'),false);assert(renderFacilityUse(facilityUseView(s,'shellChime')).includes('轻碰风铃'));
++s.party[0].hp=40;f=facilityUseView(s,'waystation',{recipe:'rest'});assert(!f.hasInjury);assert(renderFacilityUse(f).includes('随行伙伴已是满血'));assert.equal(restAtFacility(s,'lantern'),false);assert(renderFacilityUse(facilityUseView(s,'shellChime')).includes('轻碰风铃'));
+ console.log('Real fixed-pad rules, unlocks, exact resource preview, 1.15m safety, seven facility heal totals, no-op full life, craft cap/refund and rotated native art verified.');
+diff --git a/lab/mist-weave-bridge-check.mjs b/lab/mist-weave-bridge-check.mjs
+index f755162..0dd4572 100644
+--- a/lab/mist-weave-bridge-check.mjs
++++ b/lab/mist-weave-bridge-check.mjs
+@@ -21,7 +21,7 @@ assert(!mistWeaveInspect(s,P.east.id,start,ground));assert(mistWeaveInspect(s,P.
+ assert(!installMistWeave(s,P.west.id,start,ground));assert(mistWeavePlace(s)&&!mistWeaveChart(s).length);assert(renderMistWeave(mistWeaveInstallView(s,P.west.id,start,ground)).includes('缺少桥绳套件'));
+ assert(claim(s.home));s.home.wood=10;s.home.stone=8;assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&spreadSunScreen(s)&&learnSunFlax(s));
+ assert(plant(s.home,'plot-1','moon')&&plant(s.home,'plot-2','flax'));tickHome(s.home,201);assert(harvest(s.home,'plot-1')&&harvest(s.home,'plot-2'));assert.deepEqual([s.home.moonLint,s.home.sunLint,s.home.moonSeed,s.home.flaxSeed],[1,2,1,1]);assert(bridgeKitPreview(s).can);assert(!craftBridgeKit(s),'never craft without a physical workstation');
+-assert(build(s.home,'build-1','table'));const beforeWood=s.home.wood;const careView=facilityUseView(s,'table');const bridgeView=facilityUseView(s,'table',{recipe:'bridge'});
++assert(build(s.home,'build-1','table'));const beforeWood=s.home.wood;const careView=facilityUseView(s,'table',{recipe:'care'});const bridgeView=facilityUseView(s,'table',{recipe:'bridge'});
+ assert(renderFacilityUse(careView).includes('data-life-recipe="bridge"')&&renderFacilityUse(careView).includes('lifeCareCraft'));assert(renderFacilityUse(bridgeView).includes('lifeBridgeCraft')&&renderFacilityUse(bridgeView).includes('晴绒细纤'));
+ assert.equal(s.home.moonLint,1);assert.equal(s.home.sunLint,2);assert(craftBridgeKit(s));assert.deepEqual([s.home.moonLint,s.home.sunLint,s.home.wood,s.home.mistWeaveKit],[0,0,beforeWood-2,1]);assert(!craftBridgeKit(s));
+ assert(renderInventory(s,'all','mistWeaveKit').html.includes('溪雾谷 · 西岸或旧渡石桥桩'));assert(inventoryArtBoxes('mistWeaveKit').length>100);
+diff --git a/lab/workshop-catalog-check.mjs b/lab/workshop-catalog-check.mjs
+new file mode 100644
+index 0000000..4f8e724
+--- /dev/null
++++ b/lab/workshop-catalog-check.mjs
+@@ -0,0 +1,22 @@
++import assert from 'node:assert/strict';
++import {newHome,claim,build,craftCapture} from '../src/home.mjs';
++import {facilityUseView,renderFacilityUse} from '../src/facility-view.mjs';
++import {workshopRecipes} from '../src/workshop-view.mjs';
++import {craftCareKit,craftBridgeKit,craftTravelLamp,craftCampKit} from '../src/life-craft.mjs';
++const s={home:newHome(),party:[{species:'brook',hp:7,maxHp:54}],box:[],capture:5,sideFacts:{}};claim(s.home);const h=s.home;h.wood=12;h.stone=10;assert(build(h,'build-1','table'));
++function view(recipe='capture',kind='table'){const before=JSON.stringify(s),v=facilityUseView(s,kind,{recipe,slot:kind==='table'?'build-1':null,petNames:{brook:'水泡獭'}}),r=workshopRecipes(v),html=renderFacilityUse(v);assert.equal(JSON.stringify(s),before);return {v,r,html};}
++const actions=['parcelCraft','lifeCareCraft','lifeBridgeCraft','lifeLampCraft','lifeCampCraft','parcelRest'];
++function one(html,id){for(const a of actions)assert.equal((html.match(new RegExp('id="'+a+'"','g'))||[]).length,a===id?1:0);}
++let {v,r,html}=view();assert.deepEqual(r.map(x=>x.id),['capture','care']);assert.equal(v.lifeRecipe,'capture');assert(html.includes('持有 <b>5 → 6')&&html.includes('物资')&&html.includes('data-home-item-art="capture" data-hero="true"'));one(html,'parcelCraft');assert(!html.includes('data-life-recipe="camp"'));
++const before=JSON.stringify(s);({v,r,html}=view('camp'));assert.equal(JSON.stringify(s),before);assert.equal(v.lifeRecipe,'capture');one(html,'parcelCraft');
++({html}=view('care'));assert(html.includes('苔铃菌髓 ×1')&&html.includes('暖绒纤芯 ×1')&&html.includes('种下伏根林径')&&html.includes('还差 1'));one(html,'lifeCareCraft');assert(/id="lifeCareCraft" disabled/.test(html));
++assert.equal(craftCapture(s),'ok');({html}=view('capture'));assert(html.includes('持有 <b>6 → 7'));
++Object.assign(h.unlocks,{rootCap:true,shadeBloom:true,moonFleece:true,sunFlax:true});s.sideFacts['field-camp:seen']=true;Object.assign(h,{rootGel:1,warmDown:3,shadeNectar:1,moonLint:3,sunLint:3,wood:12,stone:8});
++({r}=view());assert.deepEqual(r.map(x=>x.id),['capture','care','bridge','lamp','camp']);assert(r.every(x=>x.can));
++const checks=[['care','lifeCareCraft',craftCareKit,'wildCareKit'],['lamp','lifeLampCraft',craftTravelLamp,'fieldLamp'],['bridge','lifeBridgeCraft',craftBridgeKit,'mistWeaveKit'],['camp','lifeCampCraft',craftCampKit,'fieldCampKit']];
++for(const [key,id,craft,item] of checks){({html}=view(key));one(html,id);assert(html.includes('data-home-item-art="'+item+'" data-hero="true"')&&html.includes('确认前不会扣除材料'));
++ assert(craft(s));({html}=view(key));one(html,id);assert(/持有 <b>1/.test(html));if(key!=='care')assert(html.includes('已拥有')&&html.includes('无需重复制作')&&new RegExp('id="'+id+'" disabled').test(html));}
++s.sideFacts['mist-weave:built']=true;({html}=view('bridge'));assert(html.includes('联络桥已架设'));one(html,'lifeBridgeCraft');
++({html}=view('rest','waystation'));one(html,'parcelRest');assert(html.includes('水泡獭')&&html.includes('7 / 54 → 32 / 54'));({html}=view('camp','waystation'));one(html,'lifeCampCraft');assert(html.includes('data-life-recipe="rest"'));
++s.capture=12;({html}=view());assert(/id="parcelCraft" data-use-build="craft" disabled/.test(html));assert(html.includes('捕捉器已达制作上限'));
++console.log({initialKnown:2,fullyKnown:5,exactOneAction:true,reversiblePreview:true,exactMaterials:true,workstationRest:true,durableNoDuplicate:true});
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+index e3b5d08..07d6384 100644
+--- a/src/facility-view.mjs
++++ b/src/facility-view.mjs
+@@ -1,3 +1,4 @@
++import {renderWorkshop} from './workshop-view.mjs';
+ import {lifeCraftPreview,bridgeKitPreview,travelLampPreview,campKitPreview} from './life-craft.mjs';
+ // One physical-facility presentation shared by the fixed stone pads and
+ // player-arranged terrace. This is a read-only forecast; build(), remove()
+@@ -17,12 +18,12 @@ export function buildSlotView(state,slot,selection,player){
+  const g=GOODS[kind],cost=g?costRows(h,g.need):[],why=!h.claimed?'尚未领取家园':!n?'此处不可建造':placed?'已建造':!g?'暂无已学习设施':cost.some(x=>x.after<0)?'材料不足':player&&Math.hypot(player.x-n.x,player.z-n.z)<1.15?'请站到石板旁边':'可建造';
+  return {slot,index:n?SLOTS.indexOf(n)+1:0,resources:homesteadResources(state),placed,kind,name:g?.n||'',desc:g?.desc||'',role:role(kind),choices,cost,why,can:why==='可建造'};
+ }
+-export function facilityUseView(state,kind,{rot=0,slot=null,petNames={},recipe='care'}={}){
++export function facilityUseView(state,kind,{rot=0,slot=null,petNames={},recipe='capture'}={}){
+  const g=GOODS[kind];if(!g)return null;
+  const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
+  const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
+  const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
+- const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,camp=work?campKitPreview(state):null,lifeRecipe=recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':recipe==='camp'&&camp?.known?'camp':'care';
++ const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,camp=work?campKitPreview(state):null,lifeRecipe=recipe==='rest'&&rest?'rest':recipe==='capture'?'capture':recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':recipe==='camp'&&camp?.known?'camp':recipe==='care'?'care':'capture';
+  return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lamp:lamp?.known?lamp:null,camp:camp?.known?camp:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
+ }
+ function materialRows(cost,{refund=false}={}){
+@@ -34,21 +35,11 @@ export function renderBuildSlot(v){
+  return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · 基础院落 · 石板 '+v.index+' / 4</small><h2>为这片院落添一处设施</h2><p>建筑会出现在眼前的实地石板上，确认之前不扣材料。</p></div><span>空置石板</span></header><div class="facility-workspace"><section class="facility-options"><h3>已学建造</h3><div class="facility-options-grid">'+cards+'</div></section><section class="facility-selected"><div class="facility-section-head"><span>'+esc(v.role)+'</span><span class="facility-state '+(!v.can?'blocked':'')+'">'+esc(v.why)+'</span></div>'+hero(v)+'<h3>'+esc(v.name)+'</h3><p>'+esc(v.desc)+'</p>'+materialRows(v.cost)+'<button class="home-primary" data-build="'+esc(v.kind)+'" '+(!v.can?'disabled':'')+'>确认建造</button></section></div><p class="home-note">只选择设施不会产生费用。拆除时返还全部原始建造材料。</p></div>';
+ }
+ export function renderFacilityUse(v){
++ if(v.work)return renderWorkshop(v);
+  const rest=v.hasRest?'<section class="facility-operation"><div class="facility-section-head"><h3>让伙伴歇息</h3><span>免费 · '+(v.rest===Infinity?'完全恢复':'最多恢复 '+v.rest+' 生命')+'</span></div><div class="facility-pet-list">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></section>':'';
+- const work=v.work?'<section class="facility-operation"><div class="facility-section-head"><h3>制作捕捉器</h3><span class="facility-state '+(!v.canCraft?'blocked':'')+'">'+esc(v.craftReason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="capture" aria-hidden="true"></span><div><b>捕捉器 +1</b><small>持有 '+v.capture+(v.canCraft?' → '+(v.capture+1):'')+' · 制作上限 12</small></div></div>'+materialRows(v.craftCost)+'<button class="home-primary" id="parcelCraft" data-use-build="craft" '+(!v.canCraft?'disabled':'')+'>确认制作 1 枚</button></section>':'';
+- const bridge=v.lifeRecipe==='bridge'&&v.bridge,lamp=v.lifeRecipe==='lamp'&&v.lamp,camp=v.lifeRecipe==='camp'&&v.camp,lifeSelected=bridge||lamp||camp||v.lifeCraft;
+- const recipeName=bridge?'绒纹桥绳套件':lamp?'荫铃旅灯':camp?'绒帆露营包':'林野护理包',recipeKey=bridge?'mistWeaveKit':lamp?'fieldLamp':camp?'fieldCampKit':'wildCareKit',recipeUse=bridge?'一次架设 · 溪雾谷永久联络桥':lamp?'耐用照明 · 夜路和洞窟':camp?'可移动耐用营具 · 随身伙伴休息':'非战斗恢复 42 生命';
+- const known=[['care','wildCareKit','林野护理包'],...(v.bridge?[['bridge','mistWeaveKit','绒纹桥绳']]:[]),...(v.lamp?[['lamp','fieldLamp','荫铃旅灯']]:[]),...(v.camp?[['camp','fieldCampKit','绒帆露营']]:[])];
+- const choices=known.length>1?'<div class="facility-recipe-tabs" role="group" aria-label="生活特产配方">'+known.map(([key,art,name])=>'<button type="button" data-life-recipe="'+key+'" aria-pressed="'+(v.lifeRecipe===key)+'"><span data-home-item-art="'+art+'" aria-hidden="true"></span><b>'+name+'</b></button>').join('')+'</div>':'';
+- const singleton=!!(bridge||lamp||camp),owned=singleton&&lifeSelected?.amount>=1,complete=!!lifeSelected?.built;
+- const resultLabel=complete?'联络桥已架设':owned?recipeName+'已备好':recipeName+' +1';
+- const buttonLabel=complete?'联络桥已架设':owned?(lamp?'已拥有旅灯':camp?'已拥有露营包':'套件已备好'):bridge?'制作桥绳套件':lamp?'制作荫铃旅灯':camp?'制作绒帆露营包':'制作护理包';
+- const hint=bridge?'持有套件到溪雾谷桥桩安装。无需重复制造，普通战斗不掉落两种特产。':lamp?'在行囊里点亮或收起旅灯。无消耗燃料，不影响战斗数值。':camp?'营具可在安全歇脚地搭起与收纳。同一时间仅能搭一处，不重复消耗资源。':'两种材料来自种植与牧作，不是普通战斗掉落。';
+- const life=lifeSelected?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · '+recipeName+'</h3><span class="facility-state '+(!lifeSelected.can?'blocked':'')+'">'+esc(lifeSelected.reason)+'</span></div>'+choices+'<div class="facility-craft-product"><span data-home-item-art="'+recipeKey+'" aria-hidden="true"></span><div><b>'+resultLabel+'</b><small>'+recipeUse+' · 持有 '+lifeSelected.amount+'</small></div></div>'+(complete?'<p class="home-note">联络桥已经架好，无需任何追加材料。</p>':owned?'<p class="home-note">'+(lamp?'旅灯已在行囊，可以随时点亮。':camp?(camp.active?'现已搭营：'+camp.active.name:'露营包已在行囊，去任何一处安全歇脚地。'):'套件已在行囊，可以出发去溪雾谷。')+'</p>':'<div class="facility-materials">'+lifeSelected.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div>')+'<button class="home-primary" id="'+(bridge?'lifeBridgeCraft':lamp?'lifeLampCraft':camp?'lifeCampCraft':'lifeCareCraft')+'" '+(lifeSelected.can?'':'disabled')+'>'+buttonLabel+'</button><p class="home-note">'+hint+'</p></section>':'';
+-
+- const observe=!rest&&!work?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
++ const observe=!rest?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
+  const maintenance=v.slot?'<section class="facility-maintenance"><div><h3>拆除设施</h3><p>空出当前石板，返还全部建造材料。</p></div>'+materialRows(v.refund,{refund:true})+'<button data-remove-build>拆除并返还材料</button></section>':'<p class="home-note">如需移动、转向或拆除，请回到庭院规划台。</p>';
+- return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · '+(v.slot?'基础院落':'拓建庭院')+' · 已建造设施</small><h2>'+esc(v.name)+'</h2><p>'+esc(v.desc)+'</p></div><span>'+esc(v.role)+'</span></header><div class="facility-use-workspace"><section class="facility-existing">'+hero(v)+'<p>你亲手建造的设施。使用或欣赏之后，可以继续旅行。</p></section><div class="facility-operation-list">'+rest+work+life+observe+'</div></div>'+maintenance+'</div>';
++ return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · '+(v.slot?'基础院落':'拓建庭院')+' · 已建造设施</small><h2>'+esc(v.name)+'</h2><p>'+esc(v.desc)+'</p></div><span>'+esc(v.role)+'</span></header><div class="facility-use-workspace"><section class="facility-existing">'+hero(v)+'<p>你亲手建造的设施。使用或欣赏之后，可以继续旅行。</p></section><div class="facility-operation-list">'+rest+observe+'</div></div>'+maintenance+'</div>';
+ }
+ export function restAtFacility(state,kind){
+  const n=recover[kind];if(!n)return false;for(const p of state.party||[])p.hp=Math.min(p.maxHp,p.hp+n);return true;
+diff --git a/src/main.mjs b/src/main.mjs
+index 5fe32de..672b9e5 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -2166,7 +2166,7 @@ function openWildMeeting(w,u,risk,gentle){
+ }
+ function nextDialog(){if(!dialog||arrivalRepair||dialog.fieldReveal&&!dialog.fieldReveal.revealed)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+-function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行 · 野外营地'?'camp':title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({camp:'旅行 · 营地与休整',settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
++function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='庭院 · 手作工作台'||title==='庭院 · 林间驿站'?'workshop':title==='旅行 · 野外营地'?'camp':title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({workshop:'家园 · 手作与收藏',camp:'旅行 · 营地与休整',settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+ function graphicsLabel(){const g=renderer.graphics;const label=g.level==='auto'?'自动':g.level==='high'?'精致':'流畅';$('startGraphics').textContent='画质 · '+label;return label;}
+ function cycleGraphics(){const k=renderer.graphics.level;renderer.setQuality(k==='auto'?'high':k==='high'?'low':'auto');lastCanvasDraw=-Infinity;return graphicsLabel();}
+@@ -2513,7 +2513,7 @@ function drawHomeLedgerArt(){
+  for(const el of $('panelBody').querySelectorAll('[data-home-item-art],[data-home-facility-art],[data-home-crop-art],[data-home-ranch-art],[data-home-pet-art]')){
+   const {homeItemArt:item,homeFacilityArt:facility,homeCropArt:crop,homeRanchArt:ranch,homePetArt:pet,stage,hero,artRot}=el.dataset;
+   const k=JSON.stringify([item,facility,crop,ranch,pet,stage,hero,artRot]);let a=homeArtCache.get(k);
+-  if(!a){const big=hero==='true',dims=item?[54,44]:big?[170,132]:[108,82];a=pet?portrait(pet,...dims):boxPortrait(item?inventoryArtBoxes(item):facility?facilityPreviewBoxes(facility,Number(artRot)||0):ranch?ranchPreviewBoxes(ranch):cropPreviewBoxes(crop,Number(stage)||3),...dims);homeArtCache.set(k,a);}
++  if(!a){const big=hero==='true',dims=item?(big?[236,180]:[54,44]):big?[170,132]:[108,82];a=pet?portrait(pet,...dims):boxPortrait(item?inventoryArtBoxes(item):facility?facilityPreviewBoxes(facility,Number(artRot)||0):ranch?ranchPreviewBoxes(ranch):cropPreviewBoxes(crop,Number(stage)||3),...dims);homeArtCache.set(k,a);}
+   const c=a.cloneNode();c.getContext('2d').drawImage(a,0,0);el.append(c);
+  }
+ }
+@@ -2637,16 +2637,16 @@ function parcelFacilityPanel(id){
+  const p=parcelState(state.home,GOODS).placements.find(v=>v.id===id);if(!p)return;
+  facilityPanel(p.kind,{rot:p.rot,parcelId:id});
+ }
+-function facilityPanel(kind,{slot=null,rot=0,parcelId=null,recipe='care'}={}){
++function facilityPanel(kind,{slot=null,rot=0,parcelId=null,recipe=kind==='waystation'?'rest':'capture'}={}){
+  const petNames=Object.fromEntries(state.party.map(p=>[p.species,SPECIES[p.species]?.n||p.species]));
+  const v=facilityUseView(state,kind,{rot,slot:slot?.id,petNames,recipe});if(!v)return;
+- panel('庭院 · '+v.name,renderFacilityUse(v));drawHomeLedgerArt();
++ panel('庭院 · '+v.name,renderFacilityUse(v));if(v.work){$('panel').dataset.panelMode='workshop';$('panelCategory').textContent='家园 · 手作与收藏';const current=$('panelBody').querySelector('.workshop-recipe[aria-pressed=true]'),list=current?.closest('.workshop-recipe-list');if(list&&list.scrollWidth>list.clientWidth){list.scrollLeft=Math.max(0,current.offsetLeft-list.offsetLeft-(list.clientWidth-current.offsetWidth)/2);}}drawHomeLedgerArt();
+  $('panelBody').onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(slot&&state.home.builds[slot.id]!==kind)return;
+   if(parcelId&&!parcelState(state.home,GOODS).placements.some(p=>p.id===parcelId&&p.kind===kind))return;
+   if(b.id==='parcelRest'&&v.hasRest&&restAtFacility(state,kind)){setPartner();save();sound.commandFeedback('confirm');closePanel();toast('伙伴体力已恢复。');return;}
+-  if(b.dataset.lifeRecipe&&v.work){sound.commandFeedback('select');facilityPanel(kind,{slot,rot,parcelId,recipe:b.dataset.lifeRecipe});return;}
++  if(b.dataset.lifeRecipe&&v.work){if(b.dataset.lifeRecipe===v.lifeRecipe)return;sound.commandFeedback('select');const next=b.dataset.lifeRecipe;facilityPanel(kind,{slot,rot,parcelId,recipe:next});const current=$('panelBody').querySelector('[data-life-recipe="'+next+'"]');if(current){current.focus({preventScroll:true});const list=current.closest('.workshop-recipe-list');if(list&&list.scrollWidth>list.clientWidth){list.scrollLeft=Math.max(0,current.offsetLeft-list.offsetLeft-(list.clientWidth-current.offsetWidth)/2);}}return;}
+   if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
+   if(b.id==='lifeBridgeCraft'&&v.work){if(craftBridgeKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'bridge'});toast('绒纹桥绳套件 +1 · 可在溪雾谷桥桩架设。');}return;}
+   if(b.id==='lifeLampCraft'&&v.work){if(craftTravelLamp(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'lamp'});toast('荫铃旅灯 +1 · 可在行囊点亮。');}return;}
+diff --git a/src/workshop-view.mjs b/src/workshop-view.mjs
+new file mode 100644
+index 0000000..286d851
+--- /dev/null
++++ b/src/workshop-view.mjs
+@@ -0,0 +1,49 @@
++// A single product catalogue shared by the physical handwork table and
++// waystation. Every selected object is rendered from our native geometry;
++// recipe status and exact costs come from existing read-only previews.
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const art=(key,large=false)=>'<span class="workshop-object'+(large?' workshop-object-hero':'')+'" data-home-item-art="'+esc(key)+'" '+(large?'data-hero="true"':'')+' aria-hidden="true"></span>';
++const kinds={
++ capture:{id:'capture',key:'capture',name:'捕捉器',role:'探索补给',color:'#a6c9bf',doId:'parcelCraft',doLabel:'制作 1 枚捕捉器',purpose:'野外结伴时使用',desc:'以普通木材和石料制成可重复补充的捕捉器。在合适的野生生灵战斗中使用；已有随行伙伴不会失去。',hint:'收服资格仍取决于野生个体的性格；随身八位伙伴已满时不会消耗捕捉器。'},
++ care:{id:'care',key:'wildCareKit',name:'林野护理包',role:'种养限定 · 补给',color:'#b9d399',doId:'lifeCareCraft',doLabel:'制作 1 份护理包',purpose:'非战斗恢复最多 42 生命',desc:'把苔铃菌髓调成温和敷剂，以暖绒纤芯包裹。可从行囊给伤势未愈的伙伴使用。',hint:'必须由培育与牧作取得两种专属材料，不是普通战斗掉落。'},
++ bridge:{id:'bridge',key:'mistWeaveKit',name:'绒纹桥绳套件',role:'种养限定 · 永久设施',color:'#bdcda4',doId:'lifeBridgeCraft',doLabel:'制作桥绳套件',purpose:'溪雾谷 · 长久联络桥',desc:'用绒丝与细纤编成结实绳索，配上折叠桥板。能够在溪雾谷两侧旧桥桩间架设永久联络桥。',hint:'实际前往桥桩安装；不必重复制造。原先的渡石和岸边道路仍能使用。'},
++ lamp:{id:'lamp',key:'fieldLamp',name:'荫铃旅灯',role:'种养限定 · 耐用工具',color:'#e8c777',doId:'lifeLampCraft',doLabel:'制作荫铃旅灯',purpose:'夜路和洞窟 · 实景照明',desc:'月绒纤丝托住经过处理的荫铃花露，一束柔和微光随旅包前行。可在行囊点亮或收起。',hint:'不消耗燃料，不影响战斗数值，更不会作为主线门槛。'},
++ camp:{id:'camp',key:'fieldCampKit',name:'绒帆露营包',role:'种养限定 · 耐用工具',color:'#9cc9c0',doId:'lifeCampCraft',doLabel:'制作绒帆露营包',purpose:'野外搭营 · 随身伙伴休整',desc:'晴绒细纤与月绒纤丝织为遮帆，暖绒纤芯作铺垫。在安全歇脚地搭起后，随身伙伴可以免费休息。',hint:'只需要一套营具。同一时间搭一处；回原地收起就可以带到另一处。'}
++};
++export const WORKSHOP_IDS=Object.freeze(Object.keys(kinds));
++const q=n=>Math.max(0,Math.floor(Number(n)||0));
++export function workshopRecipes(v){
++ if(!v?.work)return [];
++ const preview={capture:{can:v.canCraft,reason:v.craftReason,amount:q(v.capture),limit:12,cost:v.craftCost.map(c=>({...c,source:c.key==='wood'?'野外落枝、伙伴拾材或商铺':'野外矿石、伙伴拾材或商铺'}))},care:v.lifeCraft,bridge:v.bridge,lamp:v.lamp,camp:v.camp};
++ return WORKSHOP_IDS.filter(id=>preview[id]).map(id=>{
++  const p=preview[id],k=kinds[id],owned=id!=='capture'&&id!=='care'&&p.amount>=1,finished=!!p.built;
++  const needs=(p.cost||[]).map(c=>({key:c.key,name:c.name,need:q(c.need),amount:q(c.amount),after:q(c.amount)-q(c.need),source:c.source||''}));
++  const status=finished?'已架设':owned?'已拥有':p.can?'可制作':p.reason;
++  return {...k,known:true,can:!!p.can,amount:q(p.amount),limit:q(p.limit),owned,finished,needs,status,reason:p.reason,active:p.active||null,kind:id==='capture'||id==='care'?'consumable':'lasting'};
++ });
++}
++function recipeButton(r,selected){
++ const status=r.finished?'已架设':r.owned?'已拥有':r.can?'可制作':(r.amount>=r.limit?'已达上限':'缺少材料');
++ return '<button type="button" class="workshop-recipe" data-life-recipe="'+r.id+'" aria-pressed="'+(r.id===selected)+'" data-available="'+r.can+'" style="--workshop-tint:'+r.color+'">'+art(r.key)+'<span class="workshop-recipe-copy"><b>'+r.name+'</b><small>'+r.role+'</small></span><span class="workshop-status '+(r.can?'ready':'')+'">'+status+'</span></button>';
++}
++function materialRow(m){
++ const short=m.after<0;
++ return '<div class="workshop-material'+(short?' short':'')+'">'+art(m.key)+'<div class="workshop-material-name"><b>'+esc(m.name)+' ×'+m.need+'</b><small>'+esc(m.source)+'</small></div><div class="workshop-material-stock"><strong>'+m.amount+'<small> / '+m.need+'</small></strong><span>'+(short?'还差 '+(-m.after):'剩余 '+m.after)+'</span></div></div>';
++}
++function restPreview(v){
++ return '<div class="workshop-rest"><div class="workshop-rest-vista"><span class="workshop-rest-kicker">驿站 · 伙伴休整</span><div class="workshop-rest-art"><i aria-hidden="true"></i><span data-home-facility-art="'+esc(v.kind)+'" data-art-rot="'+v.rot+'" data-hero="true" aria-hidden="true"></span></div><div class="workshop-rest-copy"><h3>歇一歇，再上路</h3><p>亲手建造的协作工棚，为每位随行伙伴提供一处短暂休憩。</p><div class="workshop-rest-effect"><b>+'+v.rest+'</b><span>每位最多恢复生命 · 免费</span></div></div></div><div class="workshop-rest-action"><div class="workshop-rest-head"><div><small>休整预览</small><h3>随行伙伴</h3></div><span>'+v.pets.length+' 位</span></div><div class="workshop-rest-grid">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><p class="workshop-tip">实际恢复量不超过伙伴缺失的生命，无需消耗食物与材料。</p><div class="workshop-confirm"><span>只休整随身伙伴</span><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></div></div></div>';
++}
++function detail(r){
++ const result=r.finished?'联络桥已架设':r.owned?r.name+'已备好':r.name+' +1';
++ const after=r.can?' → '+(r.amount+1):'';
++ const note=r.finished?'联络桥已经架好，无需追加材料。':r.owned?r.id==='camp'?(r.active?'已搭营：'+r.active.name:'露营包已在行囊。可前往安全歇脚地。'):r.id==='lamp'?'旅灯已在行囊，可以随时点亮。':'套件已在行囊，可前往溪雾谷。':'';
++ const cost=r.finished||r.owned?'<div class="workshop-done"><span aria-hidden="true">✓</span><h3>'+esc(result)+'</h3><p>'+esc(note)+'</p></div>':
++ '<div class="workshop-cost-heading"><b>所需材料</b><span>'+r.needs.filter(x=>x.after>=0).length+' / '+r.needs.length+' 种已齐</span></div><div class="workshop-materials">'+r.needs.map(materialRow).join('')+'</div>';
++ return '<section class="workshop-feature" aria-label="所选制品" style="--workshop-tint:'+r.color+'"><div class="workshop-showcase"><div class="workshop-object-label"><span>'+r.role+'</span><span>手作 / '+(r.kind==='lasting'?'耐用':'补给')+'</span></div><div class="workshop-art-stage"><i aria-hidden="true"></i>'+art(r.key,true)+'</div><div class="workshop-item-copy"><h3>'+r.name+'</h3><p>'+r.purpose+'</p><div class="workshop-held"><span>持有 <b>'+r.amount+after+'</b></span><span>'+((r.kind==='lasting')?'耐用制品':'制作上限 '+r.limit)+'</span></div><p class="workshop-description">'+r.desc+'</p></div></div><div class="workshop-making"><div class="workshop-make-header"><span>制造预览</span><strong class="workshop-state '+(r.can?'ready':'')+'">'+esc(r.status)+'</strong></div>'+cost+'<p class="workshop-tip">'+esc(r.hint)+'</p><div class="workshop-confirm"><span>'+(r.can?'确认前不会扣除材料':r.owned||r.finished?'无需重复制作':esc(r.reason))+'</span><button class="home-primary" id="'+r.doId+'" '+(r.id==='capture'?'data-use-build="craft" ':'')+(r.can?'':'disabled')+'>'+(r.finished?'联络桥已架设':r.owned?(r.id==='lamp'?'已拥有旅灯':r.id==='camp'?'已拥有露营包':'套件已备好'):r.doLabel)+'</button></div></div></section>';
++}
++export function renderWorkshop(v){
++ const recipes=workshopRecipes(v),selected=v.lifeRecipe==='rest'&&v.hasRest?'rest':recipes.find(r=>r.id===v.lifeRecipe)?.id||'capture',r=recipes.find(r=>r.id===selected);
++ const nav='<nav class="workshop-catalog" aria-label="制品目录"><div class="workshop-catalog-head"><small>手记 · 已知配方</small><b>制品目录</b><span>'+recipes.length+' 种</span></div><div class="workshop-recipe-list" role="group" aria-label="选择制造配方">'+recipes.map(q=>recipeButton(q,selected)).join('')+(v.hasRest?'<button class="workshop-recipe workshop-rest-recipe" data-life-recipe="rest" aria-pressed="'+(selected==='rest')+'"><span class="workshop-rest-symbol" aria-hidden="true">⌂</span><span class="workshop-recipe-copy"><b>伙伴休息</b><small>驿站 · 免费</small></span><span class="workshop-status '+(v.hasInjury?'ready':'')+'">'+(v.hasInjury?'可休息':'已满')+'</span></button>':'')+'</div><p class="workshop-catalog-note">随旅途发现的新种源，将解锁更珍贵的生活制品。</p></nav>';
++ const repair=v.slot?'<details class="workshop-maintenance"><summary>设施维护 · 拆除</summary><div><p>拆除这张工作台并返还原建造材料。物资、伙伴不受影响。</p><div>'+v.refund.map(m=>'<span>'+esc(m.name)+' +'+m.need+'</span>').join(' · ')+'</div><button data-remove-build>拆除并返还材料</button></div></details>':'<p class="workshop-note">移动、转向或拆除驿站与设施，请回庭院规划台。</p>';
++ return '<div class="homestead-ledger workshop-ledger"><header class="workshop-heading"><div><small>家园 · 器物手记</small><h2>'+esc(v.name)+'</h2><p>采集、种植与牧作，制成旅途中真正有用的器物。</p></div><div class="workshop-location"><span data-home-facility-art="'+esc(v.kind)+'" data-art-rot="'+v.rot+'" aria-hidden="true"></span><div><b>已经建造</b><small>'+esc(v.slot?'基础院落':'拓建庭院')+'</small></div></div></header><div class="workshop-space">'+nav+(selected==='rest'?restPreview(v):detail(r))+'</div>'+repair+'</div>';
++}
