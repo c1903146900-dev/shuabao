@@ -1,0 +1,157 @@
+diff --git a/design/c424-encounter-identity.md b/design/c424-encounter-identity.md
+new file mode 100644
+index 0000000..0b7e180
+--- /dev/null
++++ b/design/c424-encounter-identity.md
+@@ -0,0 +1,7 @@
++# C424 野外相遇的性格与结伴意愿
++参考已实查的官方《Pokémon Legends: Arceus》玩法说明 https://legends.arceus.pokemon.com/en-us/gameplay/ 与 Observe 两张官方示例 https://legends.arceus.pokemon.com/assets/gameplay/gameplay_observe_1.jpg 、 https://legends.arceus.pokemon.com/assets/gameplay/gameplay_observe_2.jpg 。其重要启发是先让玩家看见生灵的行为，再选择如何接近；画面中心始终是生灵与环境、控制信息只占周围小范围。此处不复制界面、模型或素材，也不引入即时投球玩法；沿用《长昼纪》实际相遇镜头、原创青黛与铜金行旅视觉、新的五种独立原生线刻纹章。
++前一版把个体性格与收服资格混在小标题及风险折叠栏中，玩家即使看见动作也不易理解它们的区别。新版小型野外相遇卡直接区分“个体性格”与“结伴意愿”，五种性格保留专属图形和文字；留栖不可收服、先友好接近、可收服以及满员临时不能收服均有独立信息。同行个体可收服时准确追加该信息，不将守域个体误列为可招募；8/8 独立标明饲养中心。风险、推荐等级与打法仍在一处折叠详情，不再混同个体性格。同一位置显示原生场景与自然动作，未添加新按钮、新数值、新任务、额外扣费或捕捉机制。
++验收：真正状态函数全部62个既有独立生灵、五类性格、三种容量（0、1、7个空位）及成对遭遇与实际战斗敌方资格逐项一致；谨慎问候后真实状态恢复、名目安全转义，纯预览无存档变更。54个原有真实模型边界镜头用例仍通过。
++真实桌面 1363×936：守域砂背甲靠近时，画面保留玩家与砂背甲的完整原生模型，性格守域、留栖不可收服、尊重离开/发起交战明确分离。390×844 窄屏谨慎芽角兽完整可见，友好接近按钮实际打招呼从亲近0/2→1/2（灯果仍2颗），离开再接近同个体，性格仍谨慎而结伴意愿实时变为可收服、交战收服真实出现。桌面独立满员8/8存档遇到好胜砂背甲和同伴，明确显示个体可收服但须寄存、发起交战仍可使用；进入真实战斗收服按钮因8/8禁用。撤离8/8保持。不是新的捕捉、战斗数值或完整自然旅程验证。发现的协同个体在前景偶尔过大，后续镜头另行打磨。旧试玩版不变，未发布。
++
++全量验收：443 项独立回归全部通过（所有退出状态 0）。
+diff --git a/identity.css b/identity.css
+index 7437512..fc45310 100644
+--- a/identity.css
++++ b/identity.css
+@@ -1048,3 +1048,42 @@ body[data-mist-witness='true'][data-mode='world'] .touch{opacity:0;pointer-event
+ #saveProtectAction{min-height:42px;padding:9px 16px;border-radius:5px;background:linear-gradient(130deg,#e7cb93,#c4a870);color:#203735;border:1px solid #e6cb99;font-weight:700}
+ #saveProtectAction:focus-visible{outline:2px solid #fff2c6;outline-offset:3px}
+ @media(max-width:600px){#startSaveStatus{font-size:12px;padding:9px 11px;max-width:88vw}.save-protection-card{padding:18px}.save-protection-card h2{font-size:19px}.save-protection-card p{font-size:13px}}
++
++/* Field encounter identity uses the same ink, brass and engraved emblems
++   as the journey ledger. It stays low on screen so the animal, not the
++   interface, remains the main focus. */
++#dialog.wild-meeting:has(.wild-id-card) #dialogText{margin:8px 0 7px;line-height:1.45}
++#dialog.wild-meeting:has(.wild-id-card) #dialogContext{margin:6px 0}
++#dialog.wild-meeting:has(.wild-id-card) #encounterInfo{margin:4px 0 8px;padding:6px 9px;border-radius:5px}
++#dialog.wild-meeting:has(.wild-id-card) #encounterInfo summary{font-size:12px;color:#bcd5c5}
++#dialog.wild-meeting:has(.wild-id-card) #encounterInfo[data-warning=true] summary{color:#f4d49a}
++.wild-id-card{--trait-tint:#b8c9a9;display:grid;grid-template-columns:minmax(138px,.72fr) minmax(0,1.28fr);align-items:stretch;border:1px solid #a3bba657;border-radius:5px;background:linear-gradient(120deg,#2d4849,#20353d);overflow:hidden;min-width:0;color:#f2e4c8}
++.wild-id-card[data-wild-trait=friendly]{--trait-tint:#d0dba9}
++.wild-id-card[data-wild-trait=bold]{--trait-tint:#e6ce9a}
++.wild-id-card[data-wild-trait=cautious]{--trait-tint:#abcbd2}
++.wild-id-card[data-wild-trait=nesting]{--trait-tint:#c4d5b0}
++.wild-id-card[data-wild-trait=territorial]{--trait-tint:#d9c5a5}
++.wild-id-trait,.wild-id-willing{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;padding:6px 10px;min-height:46px}
++.wild-id-trait{border-right:1px solid #a5b8a34a;background:linear-gradient(105deg,color-mix(in srgb,var(--trait-tint) 10%,#36534d),transparent)}
++.wild-id-glyph,.wild-id-state-glyph{display:grid;place-items:center;width:32px;height:32px;border:1px solid #b7c29c65;border-radius:50%;color:var(--trait-tint);background:#19363d7d}
++.wild-id-state-glyph{border-radius:5px;border-color:#a5b8a34a;color:#c7dcb3;background:#27474a}
++.wild-id-card[data-wild-eligibility=stay] .wild-id-state-glyph{color:#d6c5a5}
++.wild-id-card[data-wild-eligibility=full] .wild-id-state-glyph,.wild-id-card[data-wild-eligibility=greet] .wild-id-state-glyph{color:#e7cf9b}
++.wild-id-trait>div,.wild-id-willing>div{min-width:0;display:grid;gap:2px}
++.wild-id-card small{font-size:10px;color:#acc3b7;line-height:1.15;letter-spacing:.035em}
++.wild-id-card b{font-size:15px;letter-spacing:.015em;line-height:1.2;color:var(--trait-tint);font-weight:750;overflow-wrap:anywhere}
++.wild-id-willing b{color:#d4e6bd}
++.wild-id-card[data-wild-eligibility=stay] .wild-id-willing b{color:#ead4af}
++.wild-id-card[data-wild-eligibility=full] .wild-id-willing b,.wild-id-card[data-wild-eligibility=greet] .wild-id-willing b{color:#e9d09b}
++.wild-id-willing>div span{font-size:11px;color:#ccd9cb;line-height:1.2;overflow-wrap:anywhere}
++.wild-id-note{grid-column:1/-1;padding:4px 10px;border-top:1px solid #a5b8a337;color:#d5e6bc;font-size:11px;line-height:1.3}
++.wild-id-room{color:#ecd5a8;background:#6d593433}
++@media(max-width:650px){
++ #dialog.wild-meeting:has(.wild-id-card){padding:10px 11px 12px}
++ #dialog.wild-meeting:has(.wild-id-card) #dialogText{font-size:14px;margin:6px 0}
++ .wild-id-card{grid-template-columns:minmax(96px,.72fr) minmax(0,1.28fr)}
++ .wild-id-trait,.wild-id-willing{grid-template-columns:27px minmax(0,1fr);padding:6px;gap:4px;min-height:44px}
++ .wild-id-glyph,.wild-id-state-glyph{width:26px;height:26px}
++ .wild-id-card svg{width:21px;height:21px}
++ .wild-id-card small{font-size:9px}.wild-id-card b{font-size:13px}.wild-id-willing>div span,.wild-id-note{font-size:10px}
++}
+diff --git a/lab/encounter-identity-check.mjs b/lab/encounter-identity-check.mjs
+new file mode 100644
+index 0000000..8b5003d
+--- /dev/null
++++ b/lab/encounter-identity-check.mjs
+@@ -0,0 +1,28 @@
++import assert from 'node:assert/strict';
++import {FIELD_SPAWNS} from '../src/field-life.mjs';
++import {fieldCaptureState,fieldDisposition,DISPOSITIONS} from '../src/field-disposition.mjs';
++import {fieldRisk,fieldSecondaryRecord,buildFieldEnemy} from '../src/field-risk.mjs';
++import {encounterIdentityModel,renderEncounterIdentity} from '../src/encounter-identity.mjs';
++const w=i=>({id:'w'+i,species:FIELD_SPAWNS[i][0],x:FIELD_SPAWNS[i][1],z:FIELD_SPAWNS[i][2]});
++const all=new Set();
++for(const [i] of FIELD_SPAWNS.entries()){
++ const a=w(i),s={sideFacts:{},trust:{}},d=fieldCaptureState(a,s),r=fieldRisk(a,'forest'),p=r.list[1]&&fieldCaptureState({id:fieldSecondaryRecord(a),species:r.list[1].species},s);
++ for(const room of [0,1,7]){
++  const before=JSON.stringify(s),m=encounterIdentityModel(d,p,room,'同行者'),html=renderEncounterIdentity(d,p,room,'同行者');
++  const enemy=buildFieldEnemy(a,r,s);
++  assert.equal(m.canRecruit,!!(room&&enemy[0].fieldCaptureAllowed));
++  assert.equal(m.anyCapture,!!(room&&enemy.some(e=>e.fieldCaptureAllowed)));
++  if(d.mode==='never')assert(m.title.includes('不可收服')&&!m.canRecruit);
++  if(!room){assert(m.roomLine.includes('8/8'));assert(!m.anyCapture);}
++  if(room&&d.allowed)assert(m.title==='可收服');
++  if(room&&!d.allowed&&p?.allowed)assert(m.peerLine.includes('可收服'));
++  assert(html.includes('aria-label="生灵性格与结伴状态"')&&html.includes('个体性格')&&html.includes('结伴意愿'));
++  assert(html.includes('data-wild-trait="'+d.id+'"'));
++  assert(!html.includes('<button'));assert.equal(JSON.stringify(s),before);
++ }
++ all.add(fieldDisposition(a).id);
++}
++assert.deepEqual([...all].sort(),Object.keys(DISPOSITIONS).sort());
++const cautious=w(4),s={sideFacts:{'greeting:w4':true}},d=fieldCaptureState(cautious,s);assert(encounterIdentityModel(d,null,1).canRecruit);
++assert(!renderEncounterIdentity({id:'cautious',name:'<script>alert(1)</script>',allowed:false},null,1).includes('<script>'));
++console.log({fivePersonalities:all.size,all62Individuals:true,captureStateAndActualEnemyAgree:true,capacityAndPeerIndependent:true,readOnly:true,noNewControls:true});
+diff --git a/src/encounter-identity.mjs b/src/encounter-identity.mjs
+new file mode 100644
+index 0000000..1d52212
+--- /dev/null
++++ b/src/encounter-identity.mjs
+@@ -0,0 +1,31 @@
++// A compact field encounter identity card, independent of elemental and
++// combat difficulty. Text always accompanies the engraved emblem; rarity,
++// strength, attachment and recruitment eligibility must not be conflated.
++const traits=Object.freeze({
++ friendly:{tone:'friendly',glyph:'M12 20C9 17 4 13 4 8.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 1.8C20 13 15 17 12 20Z M9 11.8h6'},
++ bold:{tone:'bold',glyph:'M12 3l2.5 5.4L20 9l-4.1 4.6 1.1 6-5-3.1-5 3.1 1.1-6L4 9l5.5-.6L12 3Z M10 12l2 2 3-3'},
++ cautious:{tone:'cautious',glyph:'M3 12c3.8-5.4 7-7 9-7s5.2 1.6 9 7c-3.8 5.4-7 7-9 7s-5.2-1.6-9-7Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'},
++ nesting:{tone:'nesting',glyph:'M3 14c2.5 4.6 5.4 7 9 7s6.5-2.4 9-7H3Z M4 14l3-3m13 3-3-3M8 14c-1.5-4 0-10 4-11 4 1 5.5 7 4 11M5 17h14'},
++ territorial:{tone:'territorial',glyph:'M12 3l8 3v6c0 4.7-3.5 7.7-8 9-4.5-1.3-8-4.3-8-9V6l8-3Z M8 13l4-5 4 5M12 8v9'}
++});
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++export function encounterIdentityModel(disposition,peer,space,peerName=''){
++ const id=traits[disposition?.id]?disposition.id:'cautious',trait=traits[id];
++ let title,detail,kind;
++ if(disposition?.mode==='never'){title='留栖 · 不可收服';detail='它选择留在自己的栖地';kind='stay';}
++ else if(!disposition?.allowed){title='先友好接近';detail='等它放下警戒，再尝试结伴';kind='greet';}
++ else if(!space){title='随身已满';detail='此个体可收服，先寄存伙伴';kind='full';}
++ else {title='可收服';detail='可尝试结伴或交战';kind='open';}
++ const peerLine=peer?.allowed&&!disposition?.allowed&&space?('同行的'+(peerName||'生灵')+'可收服'):'';
++ const roomLine=!space?'随身 8/8 · 先到饲养中心寄存':'';
++ return {id,tone:trait.tone,glyph:trait.glyph,personality:disposition?.name||'谨慎',title,detail,kind,peerLine,roomLine,space:!!space,canRecruit:!!(space&&disposition?.allowed),anyCapture:!!(space&&(disposition?.allowed||peer?.allowed))};
++}
++const icon=(d)=>'<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
++function stateGlyph(k){
++ const g={stay:'M3 10h18 M6 10V6l6-3 6 3v4M5 10v10h14V10M10 20v-5h4v5',greet:'M4 4h16v12H9l-5 4V4Z M8 9h8M8 12h5',full:'M8 7V4h8v3M5 7h14l2 13H3L5 7Z M9 12h6',open:'M8 11l4 4 8-8M20 13v7H4V4h12'};
++ return icon(g[k]||g.greet);
++}
++export function renderEncounterIdentity(disposition,peer,space,peerName=''){
++ const v=encounterIdentityModel(disposition,peer,space,peerName);
++ return '<section class="wild-id-card" data-wild-trait="'+v.id+'" data-wild-eligibility="'+v.kind+'" aria-label="生灵性格与结伴状态"><div class="wild-id-trait"><span class="wild-id-glyph">'+icon(v.glyph)+'</span><div><small>个体性格</small><b>'+esc(v.personality)+'</b></div></div><div class="wild-id-willing"><span class="wild-id-state-glyph">'+stateGlyph(v.kind)+'</span><div><small>结伴意愿</small><b>'+esc(v.title)+'</b><span>'+esc(v.detail)+'</span></div></div>'+(v.peerLine?'<div class="wild-id-note">'+esc(v.peerLine)+'</div>':'')+(v.roomLine?'<div class="wild-id-note wild-id-room">'+esc(v.roomLine)+'</div>':'')+'</section>';
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 0d5686d..dbbef58 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {renderEncounterIdentity} from './encounter-identity.mjs';
+ import {createLensRuntime,openLens,closeLens,lensCamera,lensTarget,stepLens,recordLens,lensDescription,lensJournalHtml} from './field-optic.mjs';
+ import {sunBedsObserved,sunScreenOpen,spreadSunScreen,sunScreenLabel,sunScreenReachable,sunScreenModels} from './sun-screen.mjs';
+ import {CAMP_SITES,CAMP_BY_ID,campSiteModel,campSiteLabel,campReachable,inspectCamp,campView,deployCamp,packCamp,restAtCamp,campSolids,fieldCampModels,campPreviewBoxes,campPlaces,campJournal,campLight} from './field-camp.mjs';
+@@ -2166,12 +2167,12 @@ function openWildMeeting(w,u,risk,gentle){
+  const peer=risk?.list?.[1]&&fieldCaptureState({id:fieldSecondaryRecord(w),species:risk.list[1].species},state),anyCapture=disposition.allowed||!!peer?.allowed;
+  const primaryDescription=disposition.id==='cautious'&&disposition.allowed?'它认出了你。没有像上次一样退让，只是带着一点谨慎，等你再靠近。':disposition.note||info.line;
+  openDialog(u.n,[primaryDescription],null,()=>startBattle(w),w);frameWildMeeting(w,true);
+- $('chapterLabel').textContent=info.subtitle+' · '+disposition.name;
++ $('chapterLabel').textContent=info.subtitle;
++ setDialogueContext(renderEncounterIdentity(disposition,peer,carryRoom(state),peer&&SPECIES[risk.list[1].species]?.n));
+  $('dialogAction').textContent=carryRoom(state)&&anyCapture?'交战收服':'发起交战';
+  $('dialogNext').textContent=disposition.mode==='never'?'尊重它，离开':'暂不打扰';
+- const brief=disposition.mode==='never'?'不能收服这只个体':disposition.allowed?'可收服':'需要先友好接近';
+- $('encounterInfo').hidden=false;$('encounterInfo').dataset.warning=String(info.warning||!disposition.allowed);
+- $('encounterSummary').textContent=(carryRoom(state)?brief+(peer?.allowed&&!disposition.allowed?' · 同伴可收服':''):'随身已满 8/8 · 先寄存伙伴')+' · 了解交战详情';
++ $('encounterInfo').hidden=false;$('encounterInfo').dataset.warning=String(info.warning);
++ $('encounterSummary').textContent='交战详情'+(risk?' · '+risk.label+'遭遇':'');
+  $('encounterRisk').textContent=info.detail;
+  $('encounterDescription').textContent=disposition.detail+(peer?' 同行的'+SPECIES[risk.list[1].species].n+'性格：'+peer.name+'，'+peer.status+'。':'')+' '+info.description+(carryRoom(state)?'':' '+CARRY_FULL_TEXT+' M 地图可标记中心。');
+  if(gentle&&friend.available){$('dialogAction2').hidden=false;$('dialogAction2').disabled=!carryRoom(state);$('dialogAction2').textContent=carryRoom(state)?'友好接近'+(disposition.mode==='greeting'&&!disposition.allowed?' · 先打招呼':' · '+friend.trust+'/2'):'随身已满';$('dialogAction2').onclick=()=>friendshipPanel(w);}
