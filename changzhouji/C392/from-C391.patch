@@ -1,0 +1,275 @@
+diff --git a/build.mjs b/build.mjs
+index 8fd8e2c..786b6ef 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -16,3 +16,4 @@ await copyFile('inventory-ui.css','dist/inventory-ui.css');
+ 
+ await copyFile('partner-ui.css','dist/partner-ui.css');
+ await copyFile('travel-ui.css','dist/travel-ui.css');
++await copyFile('care-ui.css','dist/care-ui.css');
+diff --git a/care-ui.css b/care-ui.css
+new file mode 100644
+index 0000000..fdabd5b
+--- /dev/null
++++ b/care-ui.css
+@@ -0,0 +1,100 @@
++/* LONGDAY · companion reception counter, a practical extension of the dossier.
++   An exact owned identity is selected before the actual transfer is confirmed. */
++#panel[data-panel-mode=care] .panel-card{width:min(1160px,96vw);max-width:min(1160px,96vw);max-height:94vh;border-radius:8px;border:1px solid #c1ac8071;color:#f2e5cc;background:radial-gradient(ellipse at 72% 12%,#2c4a4d9c,transparent 45%),linear-gradient(135deg,#19343d,#132a34 76%);box-shadow:0 24px 80px #06171ebd}
++#panel[data-panel-mode=care] .panel-top{background:linear-gradient(100deg,#26474aee,#19353ce9);border-radius:7px 7px 0 0;border-bottom:1px solid #ddc58b49}
++#panel[data-panel-mode=care] #panelBody{padding:14px 18px 17px}
++#panel[data-panel-mode=care] .care-service{padding:11px 13px;border:1px solid #a1b8a75e;background:linear-gradient(135deg,#334f4c,#203c43 77%);border-radius:5px;gap:15px;display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,1.1fr)}
++#panel[data-panel-mode=care] .care-service-info>small{letter-spacing:.13em;color:#b6cfc1;font-size:11px}
++#panel[data-panel-mode=care] .care-service-info h2{margin:2px 0 5px;font-size:21px;line-height:1.2;color:#f0e2c2}
++#panel[data-panel-mode=care] .care-service-info h2 strong{font-size:30px;color:#efcc8b}
++#panel[data-panel-mode=care] .care-service-info h2 strong span{color:#afc5b7;font-size:18px}
++#panel[data-panel-mode=care] .care-service-info p{font-size:12px!important;line-height:1.3!important;margin:4px 0 0!important;color:#d1dece!important}
++#panel[data-panel-mode=care] .care-service-info p.care-full{color:#f4c58f!important}
++#panel[data-panel-mode=care] .care-meter{margin:4px 0 5px;width:min(100%,350px);gap:4px}
++#panel[data-panel-mode=care] .care-meter span{background:#17333b;border-color:#88aa9a70;border-radius:2px}
++#panel[data-panel-mode=care] .care-meter span.filled{background:linear-gradient(90deg,#a8d0b5,#e4d4a4);border-color:#d3c28b}
++.care-healing{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;border-left:1px solid #9db6a94f;padding-left:14px}
++.care-medallion{display:grid;place-items:center;width:44px;height:44px;background:radial-gradient(ellipse at center,#53786c,#28484a);border:1px solid #b1c8aa97;border-radius:50%;color:#e0ecd2}
++.care-medallion svg{width:33px;height:33px}
++.care-healing>div{display:grid;gap:3px;min-width:0}.care-healing>div small{font-size:10px;letter-spacing:.05em;color:#c2d2c1}.care-healing>div b{font-size:14px;color:#f0e7d2;font-weight:650;line-height:1.35}
++#panel[data-panel-mode=care] #centerHeal{min-height:29px;font-size:12px;padding:4px 10px;justify-self:start;margin-top:2px}
++#panel[data-panel-mode=care] #centerLeave,#panel[data-panel-mode=care] #centerCancel,#panel[data-panel-mode=care] .care-pagination button{border-radius:4px;padding:6px 10px;background:#2d4849;color:#e9e0c6;border:1px solid #a2b4a16e;font-size:12px;min-height:34px;white-space:nowrap}
++#panel[data-panel-mode=care] .primary{background:linear-gradient(105deg,#f1d9a2,#c7af7e);border:1px solid #f1da9a;color:#273b3e;font-weight:800;border-radius:4px}
++#panel[data-panel-mode=care] .primary:disabled{background:#304a45;border-color:#77988c6b;color:#b6c8b8;opacity:.75;box-shadow:none}
++#panel[data-panel-mode=care] .care-rule{font-size:11px;line-height:1.4;margin:6px 1px 8px;color:#b9cdc1}
++.care-desk{border:1px solid #98b0a054;border-radius:5px;background:linear-gradient(135deg,#233f43,#1b353c);padding:9px 12px;margin:0 0 10px;scroll-margin-top:92px}
++.care-desk-idle{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:47px;position:relative;border-left:3px solid #94b5a5}
++.care-desk-idle>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.care-desk-idle small,.care-desk-detail>small{font-size:10px;letter-spacing:.08em;color:#a9c6b6}
++.care-desk-idle b{font-size:14px;color:#e9dbc0}.care-desk-idle span{font-size:11px;color:#b4c7bd}
++.care-desk-active{display:grid;grid-template-columns:72px minmax(130px,1.2fr) minmax(120px,.75fr) minmax(150px,1fr) auto;gap:9px;align-items:center;background:radial-gradient(ellipse at 8% 50%,#d2c18a18,transparent 40%),linear-gradient(125deg,#3a554c,#223f43);border-color:#d7bd889c;border-left:3px solid #e8c989}
++.care-desk-pet{height:66px;aspect-ratio:1.1;position:relative;background:radial-gradient(ellipse at center,#a0b7a136,#234047);border-radius:50%;border:1px solid #c4b58265}
++.care-desk-pet canvas{width:100%;height:100%;object-fit:contain;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
++.care-desk-detail{display:grid;gap:3px}.care-desk-detail>b{font-size:20px;color:#fae8c5;line-height:1.2}.care-desk-detail em{font-style:normal;color:#d4cfaf;font-size:12px}.care-desk-detail>span{font-size:11px;color:#c4d5c9;line-height:1.4}
++.care-desk-counts{display:grid;gap:5px;border-left:1px solid #b9c9a34e;padding-left:9px}
++.care-desk-counts>span{display:grid;grid-template-columns:auto 1fr;gap:5px;align-items:center;color:#bdcdbf;font-size:11px}.care-desk-counts b{color:#f4d598;font-size:14px;white-space:nowrap}
++.care-desk-effects{padding:0 6px;display:grid;gap:4px;color:#d5dfd0;font-size:12px;line-height:1.4}
++.care-desk-effects small{color:#c7b987;display:block;font-size:10px;margin-bottom:1px}.care-desk-effects strong{color:#f3cd92;font-size:11px}
++.care-desk-actions{display:grid;gap:5px}.care-desk-actions button{min-height:34px;padding:4px 9px;white-space:nowrap;font-size:12px}
++#panel[data-panel-mode=care] #centerConfirm{min-height:38px}
++#panel[data-panel-mode=care] .care-transfer-board{gap:12px;grid-template-columns:1fr 1fr}
++#panel[data-panel-mode=care] .care-transfer-board section{border:1px solid #8eac9f4d;border-radius:5px;background:linear-gradient(155deg,#28464a,#1d373e 83%);padding:9px}
++#panel[data-panel-mode=care] .care-board-head{padding:1px 1px 7px;margin-bottom:9px;border-color:#9eb5a63b}
++#panel[data-panel-mode=care] .care-board-head h3{color:#f0dfbf;font-size:18px;letter-spacing:.02em}
++#panel[data-panel-mode=care] .care-board-head small{color:#adc7b9;font-size:11px}
++#panel[data-panel-mode=care] .care-board-head strong{color:#e6cc94}
++#panel[data-panel-mode=care] .care-card-grid{gap:6px}
++#panel[data-panel-mode=care] .care-tile{background:linear-gradient(150deg,#334f4c,#263f45);border:1px solid #89a99a68;border-radius:5px;padding:6px;gap:4px}
++#panel[data-panel-mode=care] .care-tile.care-selected{border-color:#edd198;background:linear-gradient(140deg,#506453,#344e4b);box-shadow:inset 0 0 0 1px #d3b77674}
++#panel[data-panel-mode=care] .care-tile.care-fallen{border-color:#b480725e;background:linear-gradient(140deg,#5946416b,#2b3d42)}
++#panel[data-panel-mode=care] .care-tile-art{background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--pet-color) 32%,#29444a),#1d353d 80%);border:1px solid #b9c7a92f;border-radius:4px;aspect-ratio:1.4}
++#panel[data-panel-mode=care] .care-tile-art canvas{border:0;background:transparent;border-radius:0;box-shadow:none}
++#panel[data-panel-mode=care] .care-tile-name b{font-size:13px;color:#f2e5c8}#panel[data-panel-mode=care] .care-tile-name span{font-size:10px;color:#c1d0c1}
++#panel[data-panel-mode=care] .care-tile-type{border:1px solid #cdd6b86f}
++#panel[data-panel-mode=care] .care-tile-status small{font-size:10px;color:#bcd1c4}
++#panel[data-panel-mode=care] .care-tile-status em{border-radius:2px;background:#1f3c42;border:1px solid #8eaa9c53;color:#c6d8ce}
++#panel[data-panel-mode=care] .care-tile-status em.first{color:#f1d49e;background:#5c54354f;border-color:#c3aa735e}
++#panel[data-panel-mode=care] .care-tile-status em.fainted{color:#f3bcaf;background:#5a3d3e}
++#panel[data-panel-mode=care] .care-tile-status em.working{color:#d4e1b2;background:#435741}
++#panel[data-panel-mode=care] .care-tile-health{background:#142f35;border-radius:2px}#panel[data-panel-mode=care] .care-tile-health i{background:linear-gradient(90deg,#76b7a1,#c1d1a6);border-radius:2px}
++#panel[data-panel-mode=care] .care-tile button{margin-top:auto;background:#3a564e;border:1px solid #b4b9967b;border-radius:4px;color:#f0e1bd;min-height:32px;padding:4px 6px;font-size:12px;line-height:1.3}
++#panel[data-panel-mode=care] .care-tile button[aria-pressed=true]{background:#526551;border-color:#f0d391}
++#panel[data-panel-mode=care] .care-tile button:disabled{opacity:.46}
++#panel[data-panel-mode=care] .care-tile.care-vacant{background:#1e3940;border:1px dashed #83a59655;color:#a8c7b7;min-height:130px;position:relative}
++#panel[data-panel-mode=care] .care-vacant-plus{border:1px solid #86ad9b6c;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-size:21px;color:#a9c4ae}
++#panel[data-panel-mode=care] .care-vacant small{font-size:10px;color:#9eb8ac}
++#panel[data-panel-mode=care] .care-empty{padding:24px 10px;border-color:#83a59665;border-radius:4px;background:#203a41;color:#c1d6c9;line-height:1.8}
++#panel[data-panel-mode=care] .care-empty small{color:#a6c1b6}
++@media(max-width:980px){
++ #panel[data-panel-mode=care] .care-transfer-board{gap:9px}
++ .care-desk-active{grid-template-columns:56px minmax(0,1fr) minmax(100px,.75fr) auto}.care-desk-pet{height:52px}.care-desk-effects{grid-column:2/4;grid-row:2}.care-desk-actions{grid-column:4;grid-row:1/3}
++}
++@media(max-width:650px){
++ #panel[data-panel-mode=care] #panelBody{padding:9px 10px}
++ #panel[data-panel-mode=care] .care-service{grid-template-columns:1fr;padding:8px 9px;gap:8px}
++ #panel[data-panel-mode=care] .care-service-info h2{font-size:18px;margin-bottom:2px}#panel[data-panel-mode=care] .care-service-info h2 strong{font-size:23px}
++ #panel[data-panel-mode=care] .care-service-info h2 strong span{font-size:14px}
++ #panel[data-panel-mode=care] .care-service-info>small{font-size:10px}#panel[data-panel-mode=care] .care-meter{margin:3px 0}
++ .care-healing{border-left:0;border-top:1px solid #98b5a641;padding:7px 0 0;grid-template-columns:31px minmax(0,1fr) auto;gap:7px}
++ .care-medallion{width:30px;height:30px}.care-medallion svg{width:23px;height:23px}
++ .care-healing>div b{font-size:12px}.care-healing>div small{font-size:10px}
++ #panel[data-panel-mode=care] #centerHeal,#panel[data-panel-mode=care] #centerLeave{min-height:32px;font-size:11px;padding:5px 8px}
++ #panel[data-panel-mode=care] .care-rule{font-size:10px;margin:6px 2px}
++ .care-desk{padding:7px 8px;margin-bottom:7px;scroll-margin-top:73px}
++ .care-desk-idle>div{gap:3px;display:grid}.care-desk-idle b{font-size:13px}.care-desk-idle span{font-size:10px}
++ .care-desk-active{grid-template-columns:60px minmax(0,1fr);gap:6px;padding:8px}
++ .care-desk-pet{height:56px}.care-desk-detail>b{font-size:17px}
++ .care-desk-counts{grid-column:1/-1;border:0;border-top:1px solid #c2c6a446;padding:5px 0 0;grid-template-columns:1fr 1fr;gap:6px}
++ .care-desk-counts>span{display:flex;justify-content:space-between;gap:3px}.care-desk-counts b{font-size:13px}
++ .care-desk-effects{grid-column:1/-1;grid-row:auto;padding:0 1px;font-size:11px}.care-desk-effects small{display:inline-block;margin-right:4px}
++ .care-desk-actions{grid-column:1/-1;grid-row:auto;grid-template-columns:1fr 1.2fr}
++ #panel[data-panel-mode=care] .care-mobile-switch{background:#17343b;border:1px solid #90ae9f50;border-radius:4px;padding:3px;gap:4px;margin-bottom:6px}
++ #panel[data-panel-mode=care] .care-mobile-switch button{color:#b9cfc0;font-size:12px;border-radius:3px;min-height:31px;padding:5px}
++ #panel[data-panel-mode=care] .care-mobile-switch button[aria-pressed=true]{border-color:#dec38a;background:#415a51;color:#f6e5bf}
++ #panel[data-panel-mode=care] .care-transfer-board{grid-template-columns:1fr}
++ #panel[data-panel-mode=care] .care-transfer-board section{padding:7px}
++ #panel[data-panel-mode=care] .care-board-head{margin-bottom:6px;padding-bottom:5px}
++ #panel[data-panel-mode=care] .care-board-head h3{font-size:16px}
++ #panel[data-panel-mode=care] .care-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
++ #panel[data-panel-mode=care] .care-tile-art{aspect-ratio:1.8}
++ #panel[data-panel-mode=care] .care-tile.care-vacant{min-height:115px}
++}
+diff --git a/design/c392-care-center-counter.md b/design/c392-care-center-counter.md
+new file mode 100644
+index 0000000..800148c
+--- /dev/null
++++ b/design/c392-care-center-counter.md
+@@ -0,0 +1,16 @@
++# C392 · 饲养中心交接台
++
++The player explicitly wants a maximum of eight carried creatures, with others safely stored at the breeding/care center. This redesign makes the distinction visibly meaningful: eight carry places include opening and reserve pets, while the storage area is separate. The real companion models and the same ink/brass/ivory UI system as dossier, bag, battle and atlas are reused.
++
++## Reference and decision
++Official Pokémon HOME describes detailed creature records and selectable moves in compatible games: https://home.pokemon.com/en-us/features/. Its official support guide separates selecting a creature and destination from saving the arrangement: https://support.pokemon.com/hc/en-us/articles/360038131072-About-connecting-Pok%C3%A9mon-HOME-to-different-games. Learn from information visibility and transfer confirmation, not protected visuals, trading, paid storage or game-to-game rules. No new currency, grind, trade, or creature cap.
++
++## Functional polish
++- Transfer preview is derived by calling existing centerTransfer on cloned arrays. The exact owned pet ID, duplicate name suffix, HP, level, before/after carried and stored counts, actual predicted openers, and active ranch-recall warning are shown. Merely selecting a card cannot transfer, heal, change the team or update any save. Cancel is safe. Only Confirm calls the actual transition, then updates existing ranch and home state, partner HUD and save once.
++- Capacity stays eight; last carried pet cannot be stored; full carried roster blocks retrieval. Opening slots still use existing party order/healthy eligibility.
++- Free clinic shows actual injured carried count and restoration sum; no stored heal or implicit value change added. NPC's existing automatic clinic heal behavior is not changed.
++- Redesigned portrait tiles, brass-selected frame, accurate eight places, health and first/reserve/working tags, more legible narrow tabs, responsive confirmation desk. Existing original command-feedback cues only; no third-party music/audio.
++
++## Actual browser acceptance
++Desktop independent cloned QA copy of C385pity, fixture placed in the physical care center (not a claimed walked route): E at real reception station. 2/8 carried, wounded 棱晶鼹 54/61; preview deposit 2→1/8 and opener change, cancel kept data, confirm once yielded 1/8 with last pet disabled and stored 54/61. Refresh preserved stored HP and ownership, retrieval preview and confirm gave 2/8 with predicted opener order; free clinic restored actual 54→61 and disabled repeat at full health.
++390×844 separate test fixture created six additional carried and two stored pets with existing game makePet, no claim of natural captures. Actual center displayed 8/8 and disabled both retrievals; selected reserve 水泡獭, preview auto-scrolled to top, 8→7 and 2→3, unchanged actual first two before confirmation. One confirmation released slot; storage tab unlocked all three retrievals. Selected and confirmed a different 晴羽鹭, 7→8 and 3→2; remaining two retrievals disabled again. Both layouts used actual stored IDs and original round-trip rules. No source QA hooks, save fixtures, or external audio included.
+diff --git a/index.html b/index.html
+index e71e3e3..a4d9f02 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+diff --git a/lab/care-transfer-preview-check.mjs b/lab/care-transfer-preview-check.mjs
+new file mode 100644
+index 0000000..9d40658
+--- /dev/null
++++ b/lab/care-transfer-preview-check.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict';
++import {makePet} from '../src/battle.mjs';
++import {centerTransfer} from '../src/companion-storage.mjs';
++import {careTransferPreview,careHealthSummary,renderCareTransferDesk} from '../src/care-center-view.mjs';
++const lead=makePet('bud',4,'a'),wounded=makePet('brook',5,'b'),reserve=makePet('ember',5,'c'),worker=makePet('chimebird',5,'d');
++wounded.hp-=7;reserve.hp=0;
++const s={party:[lead,wounded,reserve],box:[worker]},working=new Set(['d']),before=JSON.stringify(s);
++let p=careTransferPreview(s,'a','store',working);
++assert(p.ok&&p.openingChanged&&p.carriedBefore===3&&p.carriedAfter===2&&p.storedAfter===2);
++assert.deepEqual(p.openersAfter,[wounded.n]);assert.equal(JSON.stringify(s),before);
++const h=careHealthSummary(s);assert.equal(h.injured,2);assert.equal(h.restored,7+reserve.maxHp);assert.equal(h.down,1);
++assert(renderCareTransferDesk(p).includes('确认寄存')&&renderCareTransferDesk(p).includes('首发变化'));
++p=careTransferPreview(s,'d','bring',working);assert(p.ok&&p.endsWork&&p.carriedAfter===4&&p.storedAfter===0);
++assert(renderCareTransferDesk(p).includes('结束该伙伴的家园牧作')&&renderCareTransferDesk(p).includes('确认领回'));
++assert.equal(JSON.stringify(s),before);
++assert(centerTransfer(s,'a','store',{atCenter:true}).ok);
++assert.equal(s.party.length,2);assert.equal(s.box.at(-1),lead);
++assert.equal(lead.level,4);
++assert(centerTransfer(s,'a','bring',{atCenter:true}).ok);assert.equal(s.party.at(-1),lead);
++assert(!careTransferPreview({party:[lead],box:[]},'a','store').ok);
++assert(!careTransferPreview({party:Array.from({length:8},(_,i)=>makePet('bud',4,'own-'+i)),box:[worker]},'d','bring').ok);
++assert(renderCareTransferDesk(null).includes('先查看随身空位')&&!renderCareTransferDesk(null).includes('centerConfirm'));
++console.log('Read-only preview uses real transfer validation, exact identity and opening order, health summary, working recall warning and confirm/cancel presentation passed.');
+diff --git a/src/care-center-view.mjs b/src/care-center-view.mjs
+index ff93285..bc2e79a 100644
+--- a/src/care-center-view.mjs
++++ b/src/care-center-view.mjs
+@@ -1,6 +1,6 @@
+ // The center presents real owned IDs, not encounter slots. Stored cards are
+ // ordered by latest deposit and paginated without mutating storage order.
+-import {CARRY_CAPACITY,carryRoom} from './companion-storage.mjs';
++import {CARRY_CAPACITY,carryRoom,centerTransfer} from './companion-storage.mjs';
+ import {worldRoster,rosterName,EARLY_BATTLE_CAPACITY} from './party-presentation.mjs';
+ export const STORAGE_PAGE_SIZE=8;
+ export function careCenterView(state,page=0,working=new Set()){
+@@ -13,3 +13,28 @@ export function careCenterView(state,page=0,working=new Set()){
+  };
+  return {slots:Array.from({length:CARRY_CAPACITY},(_,i)=>row(party[i],true)),stored:box.slice().reverse().slice(index*STORAGE_PAGE_SIZE,(index+1)*STORAGE_PAGE_SIZE).map(p=>row(p,false)),pages,index,total:box.length,carried:party.length,room:carryRoom(state),full};
+ }
++
++// Preview uses the actual storage transition on array copies. Owned pet
++// objects, home assignments, battle loadout and progression are untouched.
++export function careTransferPreview(state,id,direction,working=new Set()){
++ const party=state?.party||[],box=state?.box||[],all=[...party,...box],pet=all.find(p=>p.id===id);
++ if(!pet)return {ok:false,text:'找不到这位伙伴。'};
++ const draft={party:party.slice(),box:box.slice()},result=centerTransfer(draft,id,direction,{atCenter:true});
++ if(!result.ok)return result;
++ const names=ids=>ids.map(i=>rosterName(all,all.find(p=>p.id===i)));
++ const before=worldRoster(party,EARLY_BATTLE_CAPACITY).starters,after=worldRoster(draft.party,EARLY_BATTLE_CAPACITY).starters;
++ return {ok:true,id,direction,species:pet.species,element:pet.element,name:rosterName(all,pet),level:pet.level,hp:pet.hp,maxHp:pet.maxHp,
++  carriedBefore:party.length,carriedAfter:draft.party.length,storedBefore:box.length,storedAfter:draft.box.length,
++  openersBefore:names(before),openersAfter:names(after),openingChanged:before.join('|')!==after.join('|'),
++  endsWork:direction==='bring'&&working.has(id)};
++}
++export function careHealthSummary(state){
++ const party=state?.party||[],hurt=party.filter(p=>p.hp<p.maxHp);
++ return {injured:hurt.length,restored:hurt.reduce((n,p)=>n+Math.max(0,p.maxHp-p.hp),0),down:hurt.filter(p=>p.hp<=0).length};
++}
++const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++export function renderCareTransferDesk(preview){
++ if(!preview?.ok)return '<div class="care-desk care-desk-idle"><div><small>伙伴交接台</small><b>选择要寄存或领回的伙伴</b><span>先查看随身空位和首发变化，再确认交接。</span></div></div>';
++ const store=preview.direction==='store',direction=store?'寄存':'领回';
++ return '<div class="care-desk care-desk-active" id="careTransferDesk" aria-label="伙伴交接预览"><div class="care-desk-pet" data-care-art="'+esc(preview.species)+'"></div><div class="care-desk-detail"><small>伙伴交接台 · '+direction+'预览</small><b>'+esc(preview.name)+' <em>Lv.'+preview.level+'</em></b><span>'+preview.hp+'/'+preview.maxHp+' 生命 · 等级、已学技能、契物不变</span></div><div class="care-desk-counts"><span>随身 <b>'+preview.carriedBefore+' → '+preview.carriedAfter+' / 8</b></span><span>寄存 <b>'+preview.storedBefore+' → '+preview.storedAfter+'</b></span></div><div class="care-desk-effects">'+(preview.openingChanged?'<span><small>首发变化</small> '+esc(preview.openersBefore.join('、')||'无')+' → '+esc(preview.openersAfter.join('、')||'无')+'</span>':'<span>首发队伍不变</span>')+(preview.endsWork?'<strong>领回后将结束该伙伴的家园牧作。</strong>':'')+'</div><div class="care-desk-actions"><button id="centerCancel">取消</button><button class="primary" id="centerConfirm">确认'+direction+'</button></div></div>';
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index ae8bcee..d4e8a51 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -16,7 +16,7 @@ import {sandbackSlopeActor} from './sandback-ground.mjs';
+ import {crabSlopeActor} from './crab-ground.mjs';
+ import {NORTH_HILL_TRAILS} from './north-hill.mjs';
+ import {FOREST_TRAILS} from './forest-floor.mjs';
+-import {careCenterView} from './care-center-view.mjs';
++import {careCenterView,careTransferPreview,careHealthSummary,renderCareTransferDesk} from './care-center-view.mjs';
+ import {ROOT_HOLLOW,ROOT_SEED,ROOT_MAP_TRAILS,rootHollowAt,rootHollowSeen,rootSporeSeen,markRootHollow,gatherRootSpore,restoreRootSpore,rootSporeModels,rootHollowJournal} from './root-hollow.mjs';
+ import {clockWitnessCamera,WITNESS_START,clockWitnessDuration} from './clock-witness.mjs';
+ import {keepsakeInsert,keepsakeJournal} from './keepsake.mjs';
+@@ -2004,26 +2004,29 @@ function fishingPanel(){
+  }
+  page();
+ }
+-let careStoredPage=0,careMobileSection='carried';
++let careStoredPage=0,careMobileSection='carried',carePending=null;
+ function careCenterPanel(){
+  if(!state||!arrivalBonded(state.arrival))return;
+- if(phase==='world'){careStoredPage=0;careMobileSection='carried';}
+- const view=careCenterView(state,careStoredPage,ranchAssignedIds(state));careStoredPage=view.index;
+- const card=(p,i,carried)=>p?'<article class="care-tile '+(p.hp<=0?'care-fallen':'')+'" style="--pet-color:'+ELEM[p.element]+'"><div class="care-tile-art" data-care-art="'+p.species+'"><span class="care-tile-nr">'+(carried?String(i+1).padStart(2,'0'):'')+'</span><span class="care-tile-type">'+elementIcon(p.element,15)+'</span></div><div class="care-tile-name"><b>'+p.name+'</b><span>Lv.'+p.lv+'</span></div><div class="care-tile-status"><em class="'+(p.opening?'first':p.hp<=0?'fainted':p.active?'working':'')+'">'+p.state+'</em><small>'+p.hp+'/'+p.max+' 生命</small></div><div class="care-tile-health"><i style="width:'+p.health+'%"></i></div><button data-center-'+(carried?'store':'bring')+'="'+p.id+'" aria-label="'+(carried?'寄存 ':'领回 ')+p.name+'" '+(p.disabled?'disabled':'')+'>'+(carried?'寄存':'领回')+'</button></article>':'<article class="care-tile care-vacant" aria-label="随身空位 '+(i+1)+'"><span class="care-tile-nr">'+String(i+1).padStart(2,'0')+'</span><div class="care-vacant-plus" aria-hidden="true">＋</div><b>空位</b><small>收服或领回</small></article>';
++ if(phase==='world') {careStoredPage=0;careMobileSection='carried';carePending=null;}
++ const working=ranchAssignedIds(state),view=careCenterView(state,careStoredPage,working),health=careHealthSummary(state),preview=carePending?careTransferPreview(state,carePending.id,carePending.direction,working):null;careStoredPage=view.index;if(carePending&&!preview?.ok)carePending=null;
++ const card=(p,i,carried)=>p?'<article class="care-tile '+(p.hp<=0?'care-fallen':'')+(carePending?.id===p.id?' care-selected':'')+'" style="--pet-color:'+ELEM[p.element]+'"><div class="care-tile-art" data-care-art="'+p.species+'"><span class="care-tile-nr">'+(carried?String(i+1).padStart(2,'0'):'')+'</span><span class="care-tile-type">'+elementIcon(p.element,15)+'</span></div><div class="care-tile-name"><b>'+p.name+'</b><span>Lv.'+p.lv+'</span></div><div class="care-tile-status"><em class="'+(p.opening?'first':p.hp<=0?'fainted':p.active?'working':'')+'">'+p.state+'</em><small>'+p.hp+'/'+p.max+' 生命</small></div><div class="care-tile-health"><i style="width:'+p.health+'%"></i></div><button data-center-'+(carried?'store':'bring')+'="'+p.id+'" aria-label="'+(carried?'寄存 ':'领回 ')+p.name+'" aria-pressed="'+(carePending?.id===p.id)+'" '+(p.disabled?'disabled':'')+'>'+(carried?'寄存':'领回')+'</button></article>':'<article class="care-tile care-vacant" aria-label="随身空位 '+(i+1)+'"><span class="care-tile-nr">'+String(i+1).padStart(2,'0')+'</span><div class="care-vacant-plus" aria-hidden="true">＋</div><b>空位</b><small>收服或领回</small></article>';
+  const nav=view.pages>1?'<div class="care-pagination"><button data-care-page="'+(view.index-1)+'" '+(view.index===0?'disabled':'')+' aria-label="上一页寄存伙伴">‹ 上一页</button><span>'+String(view.index+1)+' / '+view.pages+'</span><button data-care-page="'+(view.index+1)+'" '+(view.index+1>=view.pages?'disabled':'')+' aria-label="下一页寄存伙伴">下一页 ›</button></div>':'';
+  const carried=view.slots.map((p,i)=>card(p,i,true)).join(''),stored=view.stored.length?view.stored.map((p,i)=>card(p,i,false)).join(''):'<div class="care-empty care-empty-wide">暂时没有寄存伙伴。<br><small>随身伙伴寄存后会保留全部成长资料。</small></div>';
+- panel('暮铃饲养中心','<header class="care-service"><div class="care-service-info"><small>白榆 · 伙伴诊疗与寄存</small><h2>随身伙伴 <strong>'+view.carried+'<span> / '+CARRY_CAPACITY+'</span></strong></h2><p class="'+(view.full?'care-full':'')+'">'+(view.full?'随身已满 · 先寄存一位，才能继续捕捉或领回。':'还有 '+view.room+' 个随身空位，可捕捉或领回伙伴。')+'</p></div><div class="care-service-buttons"><button id="centerHeal" class="primary">免费诊疗随身伙伴</button><button id="centerLeave">离开中心</button></div></header><div class="care-meter" aria-label="随身容量 '+view.carried+'/8">'+Array.from({length:CARRY_CAPACITY},(_,i)=>'<span class="'+(i<view.carried?'filled':'')+'"></span>').join('')+'</div><p class="care-rule">随身最多 8 位，常规首发 2 位。寄存保留等级、技能和生命，可安排至家园牧作；领回后结束牧作。</p><div class="care-mobile-switch" role="group" aria-label="切换饲养中心区域"><button data-care-switch="carried" aria-pressed="'+(careMobileSection==='carried')+'">随身 '+view.carried+'/8</button><button data-care-switch="stored" aria-pressed="'+(careMobileSection==='stored')+'">寄存 '+view.total+'</button></div><div class="care-transfer-board" data-care-section="'+careMobileSection+'"><section class="care-carried-section" aria-label="随身伙伴"><div class="care-board-head"><div><h3>随身队伍</h3><small>出战与候补俱在此</small></div><strong>'+view.carried+'/8</strong></div><div class="care-card-grid carried">'+carried+'</div>'+(view.carried===1?'<p class="care-last">至少保留一位随行伙伴。</p>':'')+'</section><section class="care-stored-section" aria-label="寄存伙伴"><div class="care-board-head"><div><h3>饲养寄存区</h3><small>最新寄存在前</small></div><strong>'+view.total+'</strong></div><div class="care-card-grid deposited">'+stored+'</div>'+nav+'</section></div>');
++ panel('暮铃饲养中心','<header class="care-service"><div class="care-service-info"><small>白榆 · 伙伴诊疗与寄存</small><h2>随身伙伴 <strong>'+view.carried+'<span> / '+CARRY_CAPACITY+'</span></strong></h2><div class="care-meter" aria-label="随身容量 '+view.carried+'/8">'+Array.from({length:CARRY_CAPACITY},(_,i)=>'<span class="'+(i<view.carried?'filled':'')+'"></span>').join('')+'</div><p class="'+(view.full?'care-full':'')+'">'+(view.full?'随身已满 · 寄存一位后才能继续收服。':'还有 '+view.room+' 个空位，可收服或领回伙伴。')+'</p></div><div class="care-healing"><span class="care-medallion" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3v26M3 16h26M7 7l18 18M25 7 7 25" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".36"/><path d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span><div><small>随身诊疗</small><b>'+(health.injured?health.injured+' 位待照料 · 共恢复 '+health.restored+' 生命':'所有随身伙伴健康')+'</b><button id="centerHeal" class="primary" '+(!health.injured?'disabled':'')+'>免费诊疗</button></div><button id="centerLeave">离开中心</button></div></header><p class="care-rule">首发与候补均占随身名额。寄存不损失成长，可安排家园牧作；领回则结束该伙伴的牧作。</p>'+renderCareTransferDesk(preview)+'<div class="care-mobile-switch" role="group" aria-label="切换饲养中心区域"><button data-care-switch="carried" aria-pressed="'+(careMobileSection==='carried')+'">随身 '+view.carried+'/8</button><button data-care-switch="stored" aria-pressed="'+(careMobileSection==='stored')+'">寄存 '+view.total+'</button></div><div class="care-transfer-board" data-care-section="'+careMobileSection+'"><section class="care-carried-section" aria-label="随身伙伴"><div class="care-board-head"><div><h3>随身队伍</h3><small>出战与候补俱在此</small></div><strong>'+view.carried+'/8</strong></div><div class="care-card-grid carried">'+carried+'</div>'+(view.carried===1?'<p class="care-last">至少保留一位随行伙伴。</p>':'')+'</section><section class="care-stored-section" aria-label="寄存伙伴"><div class="care-board-head"><div><h3>饲养寄存区</h3><small>最新寄存在前</small></div><strong>'+view.total+'</strong></div><div class="care-card-grid deposited">'+stored+'</div>'+nav+'</section></div>');
+  // Reuse the existing real model portraits (species-only cached image).
+  for(const e of $('panelBody').querySelectorAll('[data-care-art]')){const k=e.dataset.careArt;let art=teamArtCache.get(k);if(!art){art=portrait(k,128,94,Math.PI-.38);teamArtCache.set(k,art);}const c=art.cloneNode();c.setAttribute('aria-hidden','true');c.className='care-portrait';c.getContext('2d').drawImage(art,0,0);e.prepend(c);}
+  $('panelBody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+-  if(b.id==='centerLeave'){closePanel();return;}
+-  if(b.id==='centerHeal'){healTownClinic();careCenterPanel();return;}
+-  if(b.dataset.careSwitch){careMobileSection=b.dataset.careSwitch==='stored'?'stored':'carried';careCenterPanel();$('panel').querySelector('.panel-card').scrollTop=0;return;}
+-  if(b.dataset.carePage!==undefined){careStoredPage=Number(b.dataset.carePage);careCenterPanel();return;}
++  if(b.id==='centerLeave'){carePending=null;closePanel();return;}
++  if(b.id==='centerHeal'){carePending=null;healTownClinic();sound.commandFeedback('confirm');careCenterPanel();return;}
++  if(b.dataset.careSwitch){carePending=null;sound.commandFeedback('select');careMobileSection=b.dataset.careSwitch==='stored'?'stored':'carried';careCenterPanel();$('panel').querySelector('.panel-card').scrollTop=0;return;}
++  if(b.dataset.carePage!==undefined){carePending=null;sound.commandFeedback('select');careStoredPage=Number(b.dataset.carePage);careCenterPanel();return;}
++  if(b.id==='centerCancel'){carePending=null;sound.commandFeedback('select');careCenterPanel();return;}
++  if(b.id==='centerConfirm'&&carePending){const {id,direction}=carePending;const r=centerTransfer(state,id,direction,{atCenter:true});
++   if(!r.ok){carePending=null;toast(r.text);careCenterPanel();return;}carePending=null;if(direction==='store')careStoredPage=0;
++   if(state.home.ranch)ranchState(state);homeGardenState(state);setPartner();save();sound.commandFeedback('confirm');toast(r.pet.n+(direction==='store'?' 已寄存在饲养中心。':' 已回到随身伙伴。'));careCenterPanel();return;}
+   const direction=b.dataset.centerStore?'store':b.dataset.centerBring?'bring':null;
+-  if(!direction)return;const r=centerTransfer(state,b.dataset.centerStore||b.dataset.centerBring,direction,{atCenter:true});
+-  if(!r.ok){toast(r.text);return;}if(direction==='store')careStoredPage=0;
+-  if(state.home.ranch)ranchState(state);homeGardenState(state);setPartner();save();toast(r.pet.n+(direction==='store'?' 已寄存在饲养中心。':' 已回到随身伙伴。'));careCenterPanel();
++  if(!direction)return;const id=b.dataset.centerStore||b.dataset.centerBring,plan=careTransferPreview(state,id,direction,ranchAssignedIds(state));
++  if(!plan.ok){toast(plan.text);return;}carePending={id,direction};sound.commandFeedback('target');careCenterPanel();const desk=$('careTransferDesk');if(innerWidth<=650)desk?.scrollIntoView({block:'start',behavior:'auto'});$('centerConfirm')?.focus({preventScroll:true});
+  };
+ }
+ let teamSection='profile',teamStoredOpen=false,pendingLoadout=null;
