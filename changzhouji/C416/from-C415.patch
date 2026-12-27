@@ -1,0 +1,240 @@
+diff --git a/design/c416-life-inventory.md b/design/c416-life-inventory.md
+new file mode 100644
+index 0000000..3d744fb
+--- /dev/null
++++ b/design/c416-life-inventory.md
+@@ -0,0 +1,11 @@
++# C416 · 旅行行囊：物资来源、用途与生活器具
++
++沿用 C388 对优秀游戏物资分类、选择只查看与返回保存选择的参考；新问题是生活物资产生后 19 种全挤进「家园材料」，选到下方物资会把详情带出视口，护理按钮也会因来源信息变长而被裁掉。此版本在相同视觉语言下，改为全部、旅途补给、种源、家园材料、远行器具五个清楚分组；稀有种源、种植特产、牧作特产、生活制品、耐用器具按真正出处标记，不造假星级、不动经济 group，不隐藏零库存，种源获取和繁育、特产采收、工具制造和重复使用都有实际出处与使用地点。只选物品不会使用。固定尺寸桌面界面独立滚动物品格和长详情，选中对象保持位置，唯一真正使用按钮固定于详情底部，防止被文字遮掉。窄屏五个短入口、两行物品格内滚，详情在下，行动条独立。
++
++隔离实际游戏 1363×936：通过真实四种种源与家园种养/制造函数预置 19 种已知、17 持有的测试档，五分组全部 19、补给3、种源5、材料8、器具3。鼠标实际向下滚列表 0→529，详情固定 y301.25、面板滚动0；选底部真实营具保持 scroll529、详情 y301.25、面板0。种源只见5个并明确晴绒穗籽取得需观察苗床、帮白蔻展开遮阳帘，修正原获取描述重复。材料栏真实月绒纤丝0仍可查采收与三种制造用途；器具栏有真实旅灯、营具、桥绳。点亮真实旅灯、回行囊保持分类和选项、仍持有1、状态变已点亮。最终重修固定详情 action 条后，护理包按钮完全显示、确认前真实预览10→52、1→0；确认后芽角兽52/55、水泡獭1/60 unchanged，返回已选护理包0且按钮禁用。刷新后 52/55、护理包0、旅灯仍1+已点亮。其他游戏状态保留。
++
++390×844 浏览器 iframe（非实体手机）：19种全部在固定内部滚动格，五分类同一行可用。远行器具三项同时可见，选择旅灯、点亮（无需滚动找确认）、再进包保留远行器具和旅灯已点亮，仍1。切种源、点选晴绒穗籽，大图、完整出处、留种提示、播种位置均同一屏可读。无新增资源和掉落或保存格式，未宣称真实手机性能。原在线体验版未修改。
++
++专项自动化：life-inventory-check、inventory-view-check、travel-lamp-check、field-camp-check、mist-weave-bridge-check。实际数值行为不变，修正来源文本和可访问性。
++
++最终 C416 源代码全量 432/432 项回归状态均为 0，旧试试玩不变。
+diff --git a/inventory-ui.css b/inventory-ui.css
+index e9e8ac5..60bc51e 100644
+--- a/inventory-ui.css
++++ b/inventory-ui.css
+@@ -186,3 +186,68 @@
+     the short two-material sale list should not send the tabs jumping. */
+  .market-kit .kit-layout{min-height:430px}
+ }
++
++/* C416 — durable toolkit and rare-resource provenance. Real categories
++   distinguish seed stock, use-up supplies, building materials and tools.
++   A bounded collection scroll keeps the selected specimen visible. */
++#panel[data-panel-mode=bag]:has(.kit-inventory) .panel-card{max-height:93vh}
++.kit-inventory .kit-layout{min-height:530px;align-items:start;gap:13px}
++.kit-inventory .kit-grid{align-content:start;max-height:min(482px,calc(93vh - 300px));min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#a2af91 #203b43;padding:2px 5px 2px 1px;overscroll-behavior:contain;scroll-padding:4px}
++.kit-inventory .kit-grid .kit-tile{min-height:126px}
++.kit-inventory .kit-grid:focus-within{scrollbar-color:#d9ba79 #203b43}
++.kit-inventory .kit-tile[data-kit-kind=rare-seed] .kit-mark{color:#e4ca9d;font-weight:700}
++.kit-inventory .kit-tile[data-kit-kind=rare-seed]{border-color:#c2aa7089;background:radial-gradient(ellipse at center,#c7ab6d18,transparent 63%),linear-gradient(145deg,#38514e,#263e45)}
++.kit-inventory .kit-tile[data-kit-kind=life] .kit-mark{color:#c2d8a4;font-weight:700}
++.kit-inventory .kit-tile[data-kit-kind=life]{border-color:#90b185a4;background:radial-gradient(ellipse at center,#acc89318,transparent 63%),linear-gradient(145deg,#38564f,#263f43)}
++.kit-inventory .kit-tile[data-kit-kind=tool] .kit-mark{color:#abd7d2;font-weight:700}
++.kit-inventory .kit-tile[data-kit-kind=tool]{border-color:#82bfc2ae;background:radial-gradient(ellipse at center,#95c9c51a,transparent 66%),linear-gradient(145deg,#33585a,#254048)}
++.kit-inventory .kit-tile[aria-pressed=true]{border:1px solid #f1d49a;box-shadow:inset 0 0 0 1px #d9be846e;background:radial-gradient(ellipse at center,#d8cb8d27,transparent 72%),linear-gradient(125deg,#4b6354,#315254)}
++.kit-inventory .kit-detail{max-height:min(540px,calc(93vh - 245px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a2af91 #203b43}
++.kit-inventory .kit-detail-heading{position:sticky;top:0;z-index:3;background:#243e45f5;backdrop-filter:blur(4px)}
++.kit-provenance{padding:8px 10px;margin:5px 0 6px;border:1px solid #a3b49a5f;border-radius:4px;background:#244347;display:grid;gap:3px}
++.kit-provenance small{font-size:10px;letter-spacing:.025em;color:#bdcdbb}
++.kit-provenance b{font-size:12px;font-weight:600;color:#e0e1c9;line-height:1.4;overflow-wrap:anywhere}
++.kit-provenance span{font-size:10px;color:#c1d2bc;line-height:1.4}
++.kit-provenance[data-kit-origin=rare-seed]{background:linear-gradient(135deg,#55513d6f,#254347);border-color:#ceb98772}
++.kit-provenance[data-kit-origin=rare-seed] small{color:#ebcf9c}
++.kit-provenance[data-kit-origin=life]{background:linear-gradient(135deg,#3e594b,#214249);border-color:#9cbf8e70}
++.kit-provenance[data-kit-origin=life] small{color:#cfe0b2}
++.kit-provenance[data-kit-origin=tool]{background:linear-gradient(135deg,#36565a,#254248);border-color:#94c3be72}
++.kit-provenance[data-kit-origin=tool] small{color:#c3e4d9}
++.kit-empty-list{grid-column:1/-1;min-height:160px;padding:12px;display:grid;justify-items:center;align-content:center;gap:5px;text-align:center;border:1px dashed #a9be9b56;border-radius:5px;background:#203d46b0;color:#d0ddc8}
++.kit-empty-list>span{font-size:25px;color:#c5ba8a;line-height:1}.kit-empty-list b{font-size:15px;color:#e4d4ae}.kit-empty-list p{font-size:11px;line-height:1.6;color:#c0cdc3;margin:0}
++@media(max-width:650px){
++ .kit-inventory .kit-layout{min-height:0;gap:7px}
++ .kit-inventory .kit-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
++ .travel-kit.kit-inventory .kit-tabs button{min-width:0;justify-content:center;gap:3px;padding:4px 2px;font-size:10px;white-space:nowrap}
++ .kit-inventory .kit-tabs svg{display:none}
++ .kit-inventory .kit-tabs button small{font-size:9px}
++ .kit-inventory .kit-grid{max-height:188px;padding:2px 4px 2px 1px;gap:4px}
++ .kit-inventory .kit-grid .kit-tile{min-height:84px}
++ .kit-inventory .kit-detail{max-height:none;overflow:hidden}
++ .kit-inventory .kit-detail-heading{position:relative}
++ .kit-inventory .kit-showcase{min-height:114px}
++ .kit-provenance{margin:3px 0;padding:5px 6px;gap:2px}
++ .kit-provenance small{font-size:9px}.kit-provenance b{font-size:10px;line-height:1.35}.kit-provenance span{font-size:9px;line-height:1.3}
++ .kit-empty-list{min-height:100px;padding:8px;gap:4px}.kit-empty-list>span{font-size:18px}.kit-empty-list b{font-size:12px}.kit-empty-list p{font-size:10px}
++}
++/* Long descriptions scroll above a stable, visible action; the selected
++   item can never need a second page just to expose the actual use button. */
++@media(min-width:651px){
++ .kit-inventory .kit-layout{height:min(540px,calc(93vh - 240px));min-height:0;align-items:start}
++ .kit-inventory .kit-detail{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(540px,calc(93vh - 240px));max-height:none;overflow:hidden}
++ .kit-inventory .kit-detail-scroll{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#a2af91 #203b43}
++ .kit-inventory .kit-detail-heading{position:relative;top:auto}
++ .kit-inventory .kit-detail .kit-showcase{height:157px}.kit-inventory .kit-hero{height:145px}.kit-inventory .kit-hero canvas{height:139px}
++}
++.kit-detail-actions{padding:6px 12px 10px;border-top:1px solid #9fb2a163;background:linear-gradient(135deg,#2c4a4a,#213b43);min-width:0;z-index:1}
++.kit-detail-actions .kit-effect{border-top:0;padding:1px 0 6px}
++.kit-detail-actions .kit-effect strong{font-size:18px}
++@media(max-width:650px){
++ .kit-inventory .kit-detail{display:grid;grid-template-columns:1fr}
++ .kit-inventory .kit-detail-heading{grid-column:auto}
++ .kit-inventory .kit-detail-scroll{display:grid;grid-template-columns:95px minmax(0,1fr);min-width:0}
++ .kit-inventory .kit-detail-scroll .kit-showcase{padding-top:27px}
++ .kit-detail-actions{padding:5px 7px 7px}
++ .kit-detail-actions .kit-effect strong{font-size:15px}
++}
+diff --git a/lab/inventory-view-check.mjs b/lab/inventory-view-check.mjs
+index bfee900..2150dc8 100644
+--- a/lab/inventory-view-check.mjs
++++ b/lab/inventory-view-check.mjs
+@@ -5,7 +5,7 @@ import {feedOwned,itemAmount,ITEMS} from '../src/item-models.mjs';
+ const state={capture:6,coins:17,home:{berry:3,dew:0,seed:1,wood:4,stone:0,fiber:0,unlocks:{}},contracts:{wishes:24},party:[{id:'water',species:'brook',n:'水泡獭',hp:33,maxHp:45,level:3},{id:'grass',species:'bud',n:'芽角兽',hp:52,maxHp:52,level:3}],box:[{id:'fox',species:'mistcub',n:'暮雾狐',hp:15,maxHp:50,level:4}]};
+ const before=JSON.stringify(state),a=renderInventory(state,'all','berry');assert.equal(a.selected,'berry');assert.equal(a.visible.length,6);assert.equal(a.owned,4);assert(a.html.includes('持有 3'));assert(a.html.includes('契愿 24'));assert(a.html.includes('每份最多恢复'));assert(a.html.includes('选择伙伴使用 灯果'));
+ assert.equal(JSON.stringify(state),before,'preview is read-only');
+-const materials=renderInventory(state,'materials','berry');assert.equal(materials.selected,'seed');assert(materials.visible.every(r=>r.group==='materials'));assert(!materials.html.includes('data-bag-feed'));assert(materials.html.includes('data-kit-item="fiber"'));assert(materials.html.includes('data-empty="true"'));
++const materials=renderInventory(state,'materials','berry');assert.equal(materials.selected,'wood');assert(materials.visible.every(r=>r.category==='materials'));assert(!materials.visible.some(r=>r.key==='seed'));const seeds=renderInventory(state,'seeds','berry');assert.equal(seeds.selected,'seed');assert(seeds.html.includes('常见种源'));const tools=renderInventory(state,'tools','');assert.equal(tools.visible.length,0);assert(tools.html.includes('尚无已知物品'));assert(!materials.html.includes('data-bag-feed'));assert(materials.html.includes('data-kit-item="fiber"'));assert(materials.html.includes('data-empty="true"'));
+ assert.equal(resolveInventory(state,'junk','capture').category,'all');
+ assert.equal(resolveInventory(state,'supplies','seed').selected,'capture');
+ const r=renderFeedSelection(state,'berry');assert(!r.enabled);assert(r.html.includes('id="kitConfirmFeed" class="primary kit-primary" disabled'));assert(r.html.includes('生命已满'));assert(r.html.includes('饲养中心'));
+diff --git a/lab/life-inventory-check.mjs b/lab/life-inventory-check.mjs
+new file mode 100644
+index 0000000..753daec
+--- /dev/null
++++ b/lab/life-inventory-check.mjs
+@@ -0,0 +1,30 @@
++import assert from 'node:assert/strict';
++import {renderInventory,inventoryItems,resolveInventory} from '../src/inventory-view.mjs';
++import {newHome,claim} from '../src/home.mjs';
++import {ITEMS} from '../src/item-models.mjs';
++const s={home:newHome(),capture:5,coins:12,sideFacts:{},party:[],box:[],contracts:{wishes:0}};
++claim(s.home);const h=s.home;
++let a=inventoryItems(s);assert(a.some(i=>i.key==='seed'&&i.category==='seeds'));assert(!a.some(i=>i.category==='tools'));
++assert(!a.some(i=>i.provenance.type==='rare-seed'));
++const before=JSON.stringify(s);assert(renderInventory(s,'tools','').html.includes('尚无已知物品'));assert.equal(JSON.stringify(s),before);
++Object.assign(h.unlocks,{rootCap:true,shadeBloom:true,moonFleece:true,sunFlax:true,dewCrop:true});
++Object.assign(h,{rootSpore:1,rootGel:2,shadeSeed:1,shadeNectar:1,moonSeed:1,moonLint:0,flaxSeed:1,sunLint:2,dewSeed:1,dew:1,warmDown:1,wildCareKit:1,fieldLamp:1,fieldCampKit:1,mistWeaveKit:1});
++s.sideFacts['field-camp:seen']=true;h.fieldLampLit=true;
++a=inventoryItems(s);assert.equal(new Set(a.map(i=>i.key)).size,a.length);
++assert(a.every(i=>ITEMS[i.key].group===i.group)); // economy grouping untouched
++assert.equal(a.filter(i=>i.category==='tools').length,3);
++assert.equal(a.filter(i=>i.category==='seeds').length,6);
++assert(a.filter(i=>i.category==='materials').every(i=>['usual','life'].includes(i.provenance.type)));
++assert(a.filter(i=>i.category==='seeds'&&i.key!=='seed').every(i=>i.provenance.type==='rare-seed'&&i.provenance.renew.includes('专属种源')));
++assert(a.find(i=>i.key==='moonLint').amount===0&&a.find(i=>i.key==='moonLint').provenance.type==='life');
++const saved=JSON.stringify(s);
++for(const [cat,key] of [['tools','fieldLamp'],['materials','warmDown'],['seeds','moonSeed'],['supplies','wildCareKit']]){
++ const v=renderInventory(s,cat,key);assert.equal(v.selected,key);assert(v.visible.every(i=>i.category===cat));assert(v.html.includes('获取途径'));assert(v.html.includes('data-kit-scroll'));assert.equal(JSON.stringify(s),saved);
++}
++assert(renderInventory(s,'tools','fieldLamp').html.includes('收起旅灯'));
++assert(renderInventory(s,'seeds','flaxSeed').html.includes('展开遮阳帘'));
++assert(renderInventory(s,'materials','moonLint').html.includes('普通战斗不会掉落'));
++assert(renderInventory(s,'tools','fieldCampKit').html.includes('只需制作一次'));
++assert.equal(resolveInventory(s,'materials','fieldLamp').selected,'wood');
++assert.equal(resolveInventory(s,'tools','moonSeed').selected,'mistWeaveKit');
++console.log({groups:5,seedLines:6,durableTools:3,sourceLabels:true,unchangedEconomicGroups:true,selectionReadOnly:true,exactZeroQty:true});
+diff --git a/src/cultivar-economy.mjs b/src/cultivar-economy.mjs
+index 0fd1aec..db0bc48 100644
+--- a/src/cultivar-economy.mjs
++++ b/src/cultivar-economy.mjs
+@@ -10,7 +10,7 @@ export const CULTIVARS=Object.freeze({
+ });
+ export const cultivarEntries=Object.entries(CULTIVARS);
+ export const LIFE_MATERIALS=Object.freeze(Object.fromEntries(cultivarEntries.flatMap(([kind,q])=>[
+- [q.seed,{kind,name:q.seedName,group:'materials',color:q.color,desc:'从'+q.source+'获得的专属种源。普通花种不能替代，成熟后保留一份种源。'}],
++ [q.seed,{kind,name:q.seedName,group:'materials',color:q.color,desc:'可繁育的专属种源，普通花种不能替代。成熟时保留一份种源。'}],
+  ...(q.product?[[q.product,{kind,name:q.productName,group:'materials',color:q.color,desc:'培育'+q.seedName.replace(/籽$|孢囊$/,'')+'后的生活特产，普通战斗不会掉落。'}]]:[])
+ ])));
+ const quantity=n=>Math.max(0,Math.floor(Number(n)||0));
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index c6ca0e2..fb13df2 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,8 +1,18 @@
+-import {LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
++import {CULTIVARS,LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
+ import {bridgeKitKnown,MIST_WEAVE_BUILT,travelLampKnown,travelLampPreview,campKitKnown,campKitPreview} from './life-craft.mjs';
+ 
+-const tabs=[['all','全部'],['supplies','旅途补给'],['materials','家园材料']];
++const tabs=[['all','全部'],['supplies','旅途补给'],['seeds','种源'],['materials','家园材料'],['tools','远行器具']];
++const tabName=Object.fromEntries(tabs);
++const craftTools=new Set(['mistWeaveKit','fieldLamp','fieldCampKit']);
++const rareSeed=k=>!!LIFE_MATERIALS[k]&&(k.endsWith('Seed')||k==='rootSpore');
++const itemCategory=(key,item)=>key==='seed'||rareSeed(key)?'seeds':craftTools.has(key)?'tools':item.group==='supplies'?'supplies':'materials';
++const sourceInfo=k=>{
++ if(rareSeed(k)){const c=CULTIVARS[LIFE_MATERIALS[k].kind];return {type:'rare-seed',label:'稀有种源',source:c.source,renew:'成熟后保留一份专属种源，可在自家农田持续繁育。'};}
++ if(LIFE_MATERIALS[k]){const c=CULTIVARS[LIFE_MATERIALS[k].kind];return {type:'life',label:'种植特产',source:'培育'+c.seedName.replace(/籽$|孢囊$/,'')+'，成熟后在家园采收。',renew:'普通战斗不会掉落，留种后可继续种植。'};}
++ const special={warmDown:{type:'life',label:'牧作特产',source:'安排合适的暖绒伙伴进入暖草牧栏，自然收集纤芯。',renew:'普通战斗不会掉落。'},wildCareKit:{type:'life',label:'生活制品',source:'手作工作台 · 苔铃菌髓与暖绒纤芯。',renew:'由种植与牧作制造，非战斗掉落。'},mistWeaveKit:{type:'tool',label:'耐用器具',source:'手作工作台 · 月绒纤丝、晴绒细纤与木材。',renew:'仅需架设一次，无须重复制造。'},fieldLamp:{type:'tool',label:'耐用器具',source:'手作工作台 · 荫铃花露、月绒纤丝与木材。',renew:'可反复点亮与收起，不消耗燃料。'},fieldCampKit:{type:'tool',label:'耐用器具',source:'手作工作台 · 月绒纤丝、晴绒细纤、暖绒纤芯与木材。',renew:'只需制作一次，可收起后换到其他安全歇脚地。'},dew:{type:'life',label:'种植补给',source:'凝露果植株培育、成熟采收，种源来自明昼城凉井水庭。',renew:'留种后可继续种植。'},fiber:{type:'usual',label:'常用材料',source:'暖草牧栏与合适伙伴的日常牧作。'},wood:{type:'usual',label:'常用材料',source:'野外落枝、拾材台或商铺。'},stone:{type:'usual',label:'常用材料',source:'野外碎岩、拾材台或商铺。'},seed:{type:'usual',label:'常见种源',source:'探索、育苗与交易。不能代替某个特定稀有种籽。'},berry:{type:'usual',label:'旅途补给',source:'探索采集、家园培育与商铺。'},capture:{type:'usual',label:'旅途补给',source:'手作工作台使用木材和石料制作，或在商铺补给。'}};
++ return special[k]||{type:'usual',label:'物资',source:''};
++};
+ const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const lifeUse={rootGel:'在手作台与暖绒纤芯制成林野护理包。',shadeNectar:'在手作台与月绒纤丝制成荫铃旅灯。',moonLint:'可用于绒纹桥绳、荫铃旅灯或露营包。',sunLint:'与月绒纤丝等特产制成绒纹桥绳或露营包。'};
+ const uses={
+@@ -22,12 +32,12 @@ const uses={
+ };
+ export function inventoryItems(state){
+  const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[]),...(travelLampKnown(state)?['fieldLamp']:[]),...(campKitKnown(state)?['fieldCampKit']:[])];
+- return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:key==='fieldCampKit'&&campKitPreview(state).active?{...uses[key],note:'营具当前搭在'+campKitPreview(state).active.name+'。需要回去收起后再换地方。'}:uses[key]}));
++ return keys.map(key=>({key,...ITEMS[key],category:itemCategory(key,ITEMS[key]),provenance:sourceInfo(key),amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:key==='fieldCampKit'&&campKitPreview(state).active?{...uses[key],note:'营具当前搭在'+campKitPreview(state).active.name+'。需要回去收起后再换地方。'}:uses[key]}));
+ }
+ export function resolveInventory(state,category='all',selected=''){
+  const items=inventoryItems(state);
+  if(!tabs.some(x=>x[0]===category))category='all';
+- const visible=items.filter(i=>category==='all'||i.group===category);
++ const visible=items.filter(i=>category==='all'||i.category===category);
+  if(!visible.some(i=>i.key===selected))selected=visible.find(i=>i.amount>0)?.key||visible[0]?.key||'';
+  return {items,visible,category,selected,detail:visible.find(i=>i.key===selected)||null,owned:items.filter(i=>i.amount>0).length};
+ }
+@@ -37,22 +47,25 @@ export function feedTargetPreview(state,kind,id){
+  const delta=Math.max(0,Math.min(item.heal,p.maxHp-p.hp)),enabled=quantity>0&&delta>0;
+  return {pet:p,quantity,delta,enabled,reason:!quantity?'empty':!delta?'full':'',after:p.hp+delta,quantityAfter:enabled?quantity-1:quantity,carried:(state.party||[]).includes(p)};
+ }
+-const groupLabel=k=>k==='supplies'?'旅途补给':'家园材料';
++const groupLabel=k=>tabName[k]||'物资';
+ const glyphs={
+  all:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+  supplies:'<path d="M8 6V3h8v3M5 6h14l2 15H3zM8 10h8M12 8v8"/>',
+  materials:'<path d="M3 18 12 3l9 15zM6 12h12M9 18l3-6 3 6M12 3v9"/>',
++ seeds:'<path d="M12 21V7M12 15C5 15 3 9 4 5c5 0 8 5 8 10ZM12 11c0-5 4-8 8-8 0 5-3 8-8 8Z"/>',
++ tools:'<path d="M7 7V4h10v3M5 8h14l2 13H3zM7 12h10M10 12v5h4v-5"/>',
+ };
+ const ico=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[k]+'</svg>';
+ const art=(key,cls='',size='tile')=>'<span class="kit-art '+cls+'" data-kit-art="'+e(key)+'" data-kit-size="'+size+'" aria-hidden="true"></span>';
+ function itemTile(i,selected){
+- return '<button type="button" class="kit-tile" data-kit-item="'+i.key+'" aria-pressed="'+(i.key===selected)+'" aria-label="'+e(i.n+'，持有 '+i.amount)+'" style="--kit-item:'+i.color+'" data-empty="'+(i.amount===0)+'"><span class="kit-mark">'+(i.group==='supplies'?'补给':'材料')+'</span>'+art(i.key)+'<span class="kit-qty">×'+i.amount+'</span><b>'+e(i.n)+'</b></button>';
++ return '<button type="button" class="kit-tile" data-kit-item="'+i.key+'" data-kit-kind="'+i.provenance.type+'" aria-pressed="'+(i.key===selected)+'" aria-label="'+e(i.n+'，持有 '+i.amount)+'" style="--kit-item:'+i.color+'" data-empty="'+(i.amount===0)+'"><span class="kit-mark">'+e(i.provenance.label)+'</span>'+art(i.key)+'<span class="kit-qty">×'+i.amount+'</span><b>'+e(i.n)+'</b></button>';
+ }
+ export function renderInventory(state,category,selected){
+  const v=resolveInventory(state,category,selected),d=v.detail,lamp=travelLampPreview(state),coins=itemAmount(state,'coins'),wishes=Math.max(0,Math.floor(Number(state?.contracts?.wishes)||0));
+- const nav=tabs.map(([k,n])=>'<button type="button" data-kit-tab="'+k+'" aria-pressed="'+(v.category===k)+'">'+ico(k)+'<span>'+n+'</span><small>'+(k==='all'?v.items.length:v.items.filter(i=>i.group===k).length)+'</small></button>').join('');
+- const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+groupLabel(d.group)+' · '+d.usage.label+'</span><b>持有 '+d.amount+'</b></div><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p><div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':d.key==='fieldLamp'?'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>':'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>')+'</div></section>':'<div class="kit-detail">此分类暂无物品。</div>';
+- const html='<div class="travel-kit"><header class="kit-top"><div><span class="kit-kicker">旅途备给 · 物资册</span><p>持有 '+v.owned+' 种物资 <small>· 共 '+v.items.length+' 种已知</small></p></div><div class="kit-wallet">'+art('coins','kit-coin','coin')+'<div><small>路银</small><b>'+coins+'</b></div></div><button type="button" id="bagContract" class="kit-link">契物 <span>契愿 '+wishes+' ›</span></button><button type="button" id="bagResearch" class="kit-link">伙伴档案 <span>›</span></button></header><div class="kit-tabs" aria-label="物资分类">'+nav+'</div><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>物资</span><small>选择只查看，不会使用</small></div><div class="kit-grid" aria-label="物品">'+v.visible.map(i=>itemTile(i,v.selected)).join('')+'</div><div class="kit-footnote">采集、购买与家园产出共用同一份行囊。</div></div>'+detail+'</div></div>';
++ const nav=tabs.map(([k,n])=>'<button type="button" data-kit-tab="'+k+'" aria-pressed="'+(v.category===k)+'">'+ico(k)+'<span>'+n+'</span><small>'+(k==='all'?v.items.length:v.items.filter(i=>i.category===k).length)+'</small></button>').join('');
++ const actionable=d&&(d.heal||d.key==='fieldLamp');
++ const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+e(groupLabel(d.category)===d.provenance.label?d.provenance.label:groupLabel(d.category)+' · '+d.provenance.label)+'</span><b>持有 '+d.amount+'</b></div><div class="kit-detail-scroll"><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p>'+(d.provenance.source?'<div class="kit-provenance" data-kit-origin="'+e(d.provenance.type)+'"><small>获取途径 · '+e(d.provenance.label)+'</small><b>'+e(d.provenance.source)+'</b>'+(d.provenance.renew?'<span>'+e(d.provenance.renew)+'</span>':'')+'</div>':'')+'<div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(!actionable?'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>':'')+'</div></div>'+(actionable?'<div class="kit-detail-actions">'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>')+'</div>':'')+'</section>':'<div class="kit-detail">此分类暂无物品。</div>';
++ const html='<div class="travel-kit kit-inventory"><header class="kit-top"><div><span class="kit-kicker">旅途备给 · 物资册</span><p>持有 '+v.owned+' 种物资 <small>· 共 '+v.items.length+' 种已知</small></p></div><div class="kit-wallet">'+art('coins','kit-coin','coin')+'<div><small>路银</small><b>'+coins+'</b></div></div><button type="button" id="bagContract" class="kit-link">契物 <span>契愿 '+wishes+' ›</span></button><button type="button" id="bagResearch" class="kit-link">伙伴档案 <span>›</span></button></header><div class="kit-tabs" aria-label="物资分类">'+nav+'</div><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>'+groupLabel(v.category)+' · '+v.visible.length+' 种</span><small>选中查看 · 滚动查看更多</small></div><div class="kit-grid" data-kit-scroll aria-label="物品">'+(v.visible.length?v.visible.map(i=>itemTile(i,v.selected)).join(''):'<div class="kit-empty-list"><span aria-hidden="true">◇</span><b>尚无已知物品</b><p>在旅途中发现种源，或到家园学习制作配方。</p></div>')+'</div><div class="kit-footnote">采集、购买与家园产出共用同一份行囊。</div></div>'+detail+'</div></div>';
+  return {...v,html};
+ }
+ export function renderFeedSelection(state,kind,selected='',origin='bag'){
+diff --git a/src/main.mjs b/src/main.mjs
+index 672b9e5..313db94 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -2452,8 +2452,11 @@ function focusKit(selector){
+ }
+ function bagPanel(category=kitCategory,selected=kitSelected,focus=''){
+  if(!state||!arrivalBonded(state.arrival)){toast('先与第一位伙伴建立联系。');return;}
++ const prev=$('panelBody').querySelector('[data-kit-scroll]'),oldCategory=kitCategory,previousScroll=prev?.scrollTop||0;
+  const v=renderInventory(state,category,selected);kitCategory=v.category;kitSelected=v.selected;
+- panel('旅行行囊',v.html);drawKitArt();if(focus)focusKit(focus);
++ panel('旅行行囊',v.html);drawKitArt();const grid=$('panelBody').querySelector('[data-kit-scroll]'),tile=grid?.querySelector('[data-kit-item][aria-pressed=true]');
++ if(grid){if(prev&&oldCategory===v.category)grid.scrollTop=previousScroll;if(tile){const a=grid.getBoundingClientRect(),b=tile.getBoundingClientRect();if(b.top<a.top)grid.scrollTop+=b.top-a.top;else if(b.bottom>a.bottom)grid.scrollTop+=b.bottom-a.bottom;}}
++ if(focus)focusKit(focus);
+  $('panelBody').onclick=e=>{
+   const tab=e.target.closest('[data-kit-tab]'),tile=e.target.closest('[data-kit-item]'),feed=e.target.closest('[data-bag-feed]');
+   if(tab){let k=tab.dataset.kitTab;if(k!==kitCategory)sound.commandFeedback('select');bagPanel(k,kitSelected,'[data-kit-tab="'+k+'"]');return;}
