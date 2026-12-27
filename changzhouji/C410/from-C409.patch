@@ -1,0 +1,203 @@
+diff --git a/design/c410-personality-motion.md b/design/c410-personality-motion.md
+new file mode 100644
+index 0000000..cff65aa
+--- /dev/null
++++ b/design/c410-personality-motion.md
+@@ -0,0 +1,10 @@
++# C410 独立候选：在野外动作中读出性格
++C405 已明确同一物种不同性格、包括永久不可捕捉个体。本次不是增添按钮或数值差，而把性格体现在玩家尚未打开交谈面板时的动作。
++- 常规谨慎野生个体在已有实际地形、碰撞及家域约束下小步让出舒适距离。不会逃到交互范围外，也不强制追逐；只调整未受信任个体，已有问候或旧信任可生效。特殊剧情、其他既有物种专属活动不更改。
++- 芽角兽以实际颈部、耳朵、枝芽关节收拢并减少摆动；不倾斜腿或整个躯干造成滑动。有效问候在原相处动画中逐渐放松，继续对话时仍保留放松的姿态，离开或刷新后保存信任；同一物种的普通亲近个体没有这层动作。
++- 守域暮雾狐在接近时逐渐压低实际头颈、耳朵调整、尾巴收紧，不强制攻击、不追出家域、不改变交战或不可捕捉数值。根据实际位于长夜驿站背阴墙根，修正其观察描述，避免文字与场景矛盾。
++- 真实地形靶向测试：谨慎芽角兽最终1.830m间隔，普通亲近芽角兽1.160m；每次移动步长小于0.09m，无传送。头部和树枝不同，低足部数据完全相同；守域狐与普通狐有不同实际模型姿态。问候后放松，收服资格状态不变，守域永久不可收服。五个相关既有靶向实验和性格回归均通过。
++- 实际桌面测试：新存档在钟苔森林近距离1m，主角不动，谨慎个体主动退到UI显示2m；第一人称可见枝芽收拢，仍可E交流。未经问候仅发起交战、灯果禁用；实际选择放低手掌、安静等候，人物蹲身，伙伴抬起枝芽，亲近1/2、果实2未扣。离开再接近描述为认出你、可收服。最终独立新档复测对话中放松姿态持续，刷新后继续旅程，实际E再确认亲近1/2和可收服。另一个独立守域暮雾狐实景，真正压低头、近距离拦守，不触发战斗；接近界面明确不能收服。此次未再次测试战斗内禁用，C405已有真实战斗、混合队伍验证。最终墙根描述未另做截图验证。
++- QA脚本只在隔离dist使用，最终已清理重新生产构建。此为待完整回归的独立候选，未合入主源、未更新线上试玩。
++
++最终完整回归 426/426，全部零退出。
+diff --git a/lab/field-personality-motion-check.mjs b/lab/field-personality-motion-check.mjs
+new file mode 100644
+index 0000000..d5a94f2
+--- /dev/null
++++ b/lab/field-personality-motion-check.mjs
+@@ -0,0 +1,25 @@
++import assert from 'node:assert/strict';
++import {FIELD_SPAWNS,fieldActorRadius,fieldStep,fieldVisual,fieldNote} from '../src/field-life.mjs';
++import {fieldCaptureState} from '../src/field-disposition.mjs';
++import {animal} from '../src/creatures.mjs';
++import {friendshipPose} from '../src/field-friendship.mjs';
++import {createWorld,ground,canWalk} from '../src/world.mjs';
++import {roomAt} from '../src/architecture.mjs';
++const world=createWorld(),actor=id=>{const [species,x,z]=FIELD_SPAWNS[id];return {id:'w'+id,species,x,hx:x,z,hz:z,y:ground(x,z),yaw:0,phase:id*1.7,scale:1,kind:'wild'};};
++const w=actor(4),reference=actor(2),guard=actor(13),ordinary=actor(16);
++const opts=(a,trusted=false)=>({valid:(x,z)=>Math.hypot(x-a.hx,z-a.hz)<3&&canWalk(world,x,z,ground(x,z),fieldActorRadius(a))&&!roomAt(world,x,z),height:ground,water:()=>null,trusted});
++const playerNear=a=>[1,0,-1].flatMap(X=>[1,0,-1].map(Z=>({x:a.hx+.82*X,z:a.hz+.82*Z}))).filter(p=>Math.hypot(p.x-a.x,p.z-a.z)>.65&&canWalk(world,p.x,p.z,ground(p.x,p.z),.35)&&opts(a).valid(a.x+(a.x-p.x)*1.1,a.z+(a.z-p.z)*1.1))[0];
++function checkStep(a,p,trusted=false){let max=0;for(let t=0;t<4;t+=.04){const X=a.x,Z=a.z;fieldStep(a,t,.04,p,opts(a,trusted));max=Math.max(max,Math.hypot(a.x-X,a.z-Z));}assert(max<.09,'no teleport');return Math.hypot(a.x-p.x,a.z-p.z);}
++const p=playerNear(w);assert(p,'chosen player and retreat leg must be physically walkable');
++const gap=checkStep(w,p);assert(gap>1.73&&gap<2.11,'cautious individual holds a deliberate but interactable gap: '+gap);assert(w.field.budShy>.75);assert.match(fieldNote(w),/枝芽/);
++const rp=playerNear(reference);assert(rp);const g2=checkStep(reference,rp);assert(g2<1.35);assert(!fieldVisual(reference).budShy);
++const gp=playerNear(guard);assert(gp);checkStep(guard,gp);assert(guard.field.guardAmount>.65);assert.match(fieldNote(guard),/警觉/);
++const op=playerNear(ordinary);assert(op);checkStep(ordinary,op);assert(!fieldVisual(ordinary).guardAmount);
++const model=(a,changes)=>{const out=[];animal(out,{...fieldVisual(a),...changes},3,0);return out;};
++const shy=model(w,{}),calm=model(w,{budShy:0}),low=(a)=>a.filter((_,i)=>i%11===1&&a[i]<w.y+.55);
++assert(shy.length===calm.length&&shy.some((v,i)=>Math.abs(v-calm[i])>.04));assert.deepEqual(low(shy),low(calm),'head fold must not move the low foot contacts');
++const defensive=model(guard,{}),relaxed=model(guard,{guardAmount:0});assert(defensive.some((v,i)=>Math.abs(v-relaxed[i])>.06));
++const fx={id:w.id,start:0,kind:'trust',action:'still'},after=friendshipPose(w,1.1,fx,fieldVisual(w));assert(after.budShy<.001);
++const oldId=w.id;checkStep(w,p,true);assert(w.field.budShy<.005);assert.match(fieldNote(w),/认出了/);
++assert.equal(fieldCaptureState(w,{sideFacts:{}}).allowed,false);assert.equal(fieldCaptureState(w,{sideFacts:{['greeting:'+oldId]:true}}).allowed,true);assert.equal(fieldCaptureState(guard,{}).allowed,false);
++console.log({p,rp,gp,op});console.log('Actual authored terrain: wary fawn gap',gap.toFixed(3),'m, friendly',g2.toFixed(3),'m; articulated head/branch fold and territorial fox guard; stable low foot support, actual trust relaxation and unchanged capture rules.');
+diff --git a/src/field-disposition.mjs b/src/field-disposition.mjs
+index 93d7645..6c0a325 100644
+--- a/src/field-disposition.mjs
++++ b/src/field-disposition.mjs
+@@ -15,7 +15,7 @@ export const authoredDispositions=Object.freeze({
+  w1:['chimebird','nesting','它的翅尖一直朝向林边落枝围成的小巢，离开又会返回。它在等待同伴。'],
+  w4:['bud','cautious','它把枝芽向后缩了缩，先停在草丛边确认你的动作。'],
+  w7:['sandback','territorial','它伏在石隙入口，厚甲对着外面，反复护住自己熟悉的藏身处。'],
+- w13:['mistcub','territorial','它沿灌木边缘嗅过地面，又返回自己的小径，对路过的生灵保持警觉。'],
++ w13:['mistcub','territorial','它沿驿站背阴的墙根嗅闻，又低下头守住熟悉的檐下，对路过的生灵保持警觉。'],
+  w14:['gloam','cautious','它收拢灯翅，把通往夜花的那条飞路留在身后。'],
+  w15:['brook','cautious','它把泡囊藏到背后，先等你停下，不肯突然靠近。'],
+  w17:['pulse','territorial','它挡在草窝前，绒毛微微竖起。旁边的另一只生灵未必有相同的性格。'],
+diff --git a/src/field-friendship.mjs b/src/field-friendship.mjs
+index c45fa92..bc7d30d 100644
+--- a/src/field-friendship.mjs
++++ b/src/field-friendship.mjs
+@@ -102,7 +102,8 @@ export function friendshipPose(w,time,fx,base){
+  const lift=fx.kind==='mismatch'?0:(flying?.32:.11)*Math.max(0,Math.sin(t*2*Math.PI))*bell;
+  const sway=fx.kind!=='mismatch'&&flying&&fx.action==='space'?.22*Math.sin(t*2*Math.PI)*bell:0;
+  const contact=friendContactFrame(fx,time);
+- return {...base,x:contact?.x??base.x+Math.cos(w.yaw)*sway,z:contact?.z??base.z+Math.sin(w.yaw)*sway,y:contact?contact.y:base.y+lift,friendWalk:contact?.walk,pose:{...base.pose,pitch,roll,squash:1-.08*bell,pivot:0,family,lift:base.pose?.lift??0}};
++ const budShy=Number.isFinite(base.budShy)?base.budShy*(fx.kind==='mismatch'?1:1-smooth(clamp((time-fx.start)/.82,0,1))):undefined;
++ return {...base,...(budShy===undefined?{}:{budShy}),x:contact?.x??base.x+Math.cos(w.yaw)*sway,z:contact?.z??base.z+Math.sin(w.yaw)*sway,y:contact?contact.y:base.y+lift,friendWalk:contact?.walk,pose:{...base.pose,pitch,roll,squash:1-.08*bell,pivot:0,family,lift:base.pose?.lift??0}};
+ }
+ export function friendshipParticles(out,w,time,fx,box){
+  if(!fx||fx.id!==w.id||fx.kind==='mismatch')return;
+diff --git a/src/field-life.mjs b/src/field-life.mjs
+index 612a793..7ed0dd7 100644
+--- a/src/field-life.mjs
++++ b/src/field-life.mjs
+@@ -216,7 +216,7 @@ export function orchardBeeStep(w,time,dt,player,{valid,height}){
+  f.note=f.key==='nectar'?'它低低悬停在暖色花心，触角轻轻颤动。':'它在几簇向阳花之间穿行。';f.lastObserved=f.note;
+  return f;
+ }
+-export function fieldStep(w,time,dt,player,{valid,height,water}){
++export function fieldStep(w,time,dt,player,{valid,height,water,trusted=false}){
+  const shore=heronShoreStep(w,time,dt,player,{valid,height,water});if(shore)return shore;
+  const bee=orchardBeeStep(w,time,dt,player,{valid,height});if(bee)return bee;
+  const glider=fanGlideStep(w,time,dt,player,{valid,height});if(glider)return glider;
+@@ -261,14 +261,21 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+  }
+  let yaw=w.yaw||0,move=0,air=0,pitch=0,roll=0,squash=1;
+  const flight=a.family==='fly',swim=a.family==='swim';
+- if(a.key==='notice'){
++ const disposition=fieldDisposition(w),personal=!w.story&&!w.story2&&!w.story2Friend&&disposition.authored;
++ const shy=personal&&disposition.id==='cautious'&&!trusted,territorial=personal&&disposition.id==='territorial';
++ const noticeDistance=Math.hypot(w.x-player.x,w.z-player.z),notice=a.key==='notice';
++ if(notice){
+   yaw+=angle(yaw,a.face)*Math.min(1,dt*4.6);
+   if(!swim){
+    // Respect personal space even for ordinary wildlife. Visitors may pass
+    // without being blocked by a passive creature or forced into an encounter.
+    const dx=w.x-player.x,dz=w.z-player.z,d=Math.hypot(dx,dz),gap=flight?1.4*(w.scale??1):w.story==='warden'?1.55:w.story||w.story2?1.18:w.species==='sandear'?1.24:w.species==='kilncrab'?1.88*(w.scale??1):1.08*(w.scale??1);
+-   if(d<gap){
+-    let nx=d>.02?dx/d:-Math.sin(yaw),nz=d>.02?dz/d:Math.cos(yaw),step=Math.min(gap-d,dt*(flight?1.55:.95));
++   // Wary residents make a single comfortable gap rather than endlessly
++   // fleeing. The normal E range is 3.2 m. Terrain/collision and the 3 m
++   // native home constraint still decide each tiny step.
++   const preferredGap=shy?Math.min(2.20,Math.max(gap,1.83*(w.scale??1))):gap;
++   if(d<preferredGap){
++    let nx=d>.02?dx/d:-Math.sin(yaw),nz=d>.02?dz/d:Math.cos(yaw),step=Math.min(preferredGap-d,dt*(flight?1.55:shy?.72:.95));
+     for(const a of [0,.72,-.72,1.33,-1.33]){
+      const X=w.x+(nx*Math.cos(a)-nz*Math.sin(a))*step,Z=w.z+(nx*Math.sin(a)+nz*Math.cos(a))*step;
+      if(Math.hypot(X-player.x,Z-player.z)>d+.0001&&valid(X,Z,w)){w.x=X;w.z=Z;move=.42;break;}
+@@ -305,6 +312,12 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+  if(flight&&a.key==='notice')air=.67+.37*clamp(1-Math.hypot(player.x-w.x,player.z-w.z)/1.4,0,1);
+  if(a.key==='drift')roll=.03*Math.sin(time*2.0+(w.phase||0));
+  const k=Math.min(1,dt*5.2),pose=f.pose;
++ // Breathing-room response changes at the joints, never through foot
++ // collision and never as an attack. Territorial foxes lower their head;
++ // the wary fawn folds branches and ears. Other species retain their own
++ // body plan, with the extra gap applying to ordinary cautious residents.
++ f.budShy=lerp(f.budShy??0,shy&&notice&&w.species==='bud'?clamp((4.7-noticeDistance)/2.7,.18,1):0,Math.min(1,dt*2.9));
++ f.guardAmount=lerp(f.guardAmount??0,territorial&&notice&&w.species==='mistcub'?clamp((4.7-noticeDistance)/2.60,.18,1):0,Math.min(1,dt*3.4));
+  if(surveyFox){
+   // Local neck and ear movements leave all four foot contacts unaffected.
+   const sniff=a.key==='lantern-sniff',listen=a.key==='survey-listen',rest=a.key==='survey-rest',age=f.surveyRoute.age;
+@@ -378,11 +391,11 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+   const q=sandbackSlopeActor({...w,pose:f.pose,field:f},time,f.stride,height,w.y);
+   f.pose=q.pose;f.drawY=q.y;f.legSupport=q.field.legSupport;f.sandbackTerrain=true;f.terrainYaw=q.field.terrainYaw;f.terrainX=q.field.terrainX;f.terrainZ=q.field.terrainZ;f.terrainMotion=q.field.terrainMotion;
+  }
+- if(a.key!=='notice')f.lastObserved=a.note;f.key=a.key;f.note=a.key==='notice'&&f.lastObserved?f.lastObserved+' 发现你靠近，它停下来望向你。':a.note;f.family=a.family;
++ if(a.key!=='notice')f.lastObserved=a.note;f.key=a.key;f.note=a.key==='notice'&&personal&&trusted&&disposition.id==='cautious'?'它认出了旅人，不再急着让出距离，却仍仔细观察周围。':a.key==='notice'&&personal?a.note:a.key==='notice'&&f.lastObserved?f.lastObserved+' 发现你靠近，它停下来望向你。':a.note;f.family=a.family;
+  return f;
+ }
+ export function fieldVisual(w){
+- if(!w.field)return w;return {...w,y:w.field.drawY,pose:w.field.pose,...(Number.isFinite(w.field.foxSniff)?{foxSniff:w.field.foxSniff,foxListen:w.field.foxListen,foxRest:w.field.foxRest,foxHeadTurn:w.field.foxHeadTurn,foxFootSupport:w.field.foxFootSupport}:{}),...(w.field.shore?{shore:w.field.shore}:{}),...(Number.isFinite(w.field.digAction)?{digAction:w.field.digAction}:{}),...(Number.isFinite(w.field.glide)?{glide:w.field.glide}:{}),...(Number.isFinite(w.field.wingFold)?{wingFold:w.field.wingFold,wingMove:w.field.wingMove}:{})};
++ if(!w.field)return w;return {...w,y:w.field.drawY,pose:w.field.pose,...(w.field.budShy>0.0001?{budShy:w.field.budShy}:{}),...(w.field.guardAmount>0.0001?{guardAmount:w.field.guardAmount}:{}),...(Number.isFinite(w.field.foxSniff)?{foxSniff:w.field.foxSniff,foxListen:w.field.foxListen,foxRest:w.field.foxRest,foxHeadTurn:w.field.foxHeadTurn,foxFootSupport:w.field.foxFootSupport}:{}),...(w.field.shore?{shore:w.field.shore}:{}),...(Number.isFinite(w.field.digAction)?{digAction:w.field.digAction}:{}),...(Number.isFinite(w.field.glide)?{glide:w.field.glide}:{}),...(Number.isFinite(w.field.wingFold)?{wingFold:w.field.wingFold,wingMove:w.field.wingMove}:{})};
+ }
+ export function fieldNote(w){return w.field?.note||null;}
+ 
+diff --git a/src/first-fauna-art.mjs b/src/first-fauna-art.mjs
+index 77073a6..393b5b3 100644
+--- a/src/first-fauna-art.mjs
++++ b/src/first-fauna-art.mjs
+@@ -169,7 +169,7 @@ function otter(f,J,t,seed,movement,bob,blink,e){
+  J(soft,0,.43+b,.69,0,-.070,.77,.34,.145,.27,'#a3d4ce',tailRoll,0,wag);
+ }
+ function fawn(f,J,t,seed,movement,bob,blink,e){
+- const b=bob,unfurl=e.pose?.budUnfurl??0,twig=sin(t*3.1+seed)*.115,wag=sin(t*4+seed)*.16;
++ const b=bob,unfurl=e.pose?.budUnfurl??0,shy=clamp(e.budShy||0,0,1),twig=sin(t*3.1+seed)*.115*(1-.65*shy),wag=sin(t*4+seed)*.16*(1-.70*shy);
+  const bark='#826b50',green='#789b65',moss='#94b977',sage='#aac47d',cream='#e6e2b1';
+  const H=(x,y,z,w,h,d,c,turn=0,tag=hullTag(0),pitch=0,roll=0)=>f(x,y,z,w,h,d,c,turn,tag,pitch,roll),
+   soft=(x,y,z,w,h,d,c,turn=0,tag=0,pitch=0,roll=0)=>H(x,y,z,w,h,d,c,turn,tag===0?hullTag(0):tag,pitch,roll);
+@@ -180,7 +180,7 @@ function fawn(f,J,t,seed,movement,bob,blink,e){
+  H(0,.805+b,.43,.71,.54,.46,green);
+  H(0,.88+b,-.34,.80,.65,.61,'#a3be79');
+  H(0,.70+b,-.13,.64,.33,.80,cream);
+- const headF=dipHead(f,.88+b,-.38,e.pose?.arrivalSip,-1.20,.035),{H:D,soft:headSoft}=headLayer(headF);
++ const drinking=dipHead(f,.88+b,-.38,e.pose?.arrivalSip,-1.20,.035),headF=dipHead(drinking,.88+b,-.38,shy,.23,.055),{H:D,soft:headSoft}=headLayer(headF);
+  D(0,1.00+b,-.48,.58,.64,.49,sage,0,hullTag(0),-.12);
+  D(0,.98+b,-.68,.49,.47,.30,'#d6dda1',0,hullTag(0),-.14);
+  const Y=1.09+b,Z=-.71;
+@@ -193,7 +193,7 @@ function fawn(f,J,t,seed,movement,bob,blink,e){
+  // Leaf antlers are real woody joints with a few broad growing tips;
+  // branches sweep out on a hinge during a grass cast, not just shine.
+  for(const s of [-1,1]){
+-  const A=s*.30,R=s*(.27+twig+.28*unfurl),hinge=s*(twig+.22*unfurl);
++  const A=s*.30,R=s*(.27+twig+.28*unfurl+.36*shy),hinge=s*(twig+.22*unfurl+.32*shy);
+   J(headSoft,A,Y+.137,Z+.06,s*.147,.035,.026,.39,.205,.28,green,0,R);
+   J(headSoft,A,Y+.137,Z+.06,s*.192,.065,-.101,.245,.110,.063,'#dfcea5',0,R);
+   const extra=s===1?.09:0;
+diff --git a/src/main.mjs b/src/main.mjs
+index 45fd4c6..91ba0f5 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -2110,7 +2110,7 @@ function frameWildMeeting(w,card=false){
+ function openWildMeeting(w,u,risk,gentle){
+  const info=wildMeetingInfo(w,u,risk,state.party,fieldNote(w)),disposition=fieldCaptureState(w,state),friend=friendshipStatus(state,w);
+  const peer=risk?.list?.[1]&&fieldCaptureState({id:fieldSecondaryRecord(w),species:risk.list[1].species},state),anyCapture=disposition.allowed||!!peer?.allowed;
+- const primaryDescription=disposition.note||info.line;
++ const primaryDescription=disposition.id==='cautious'&&disposition.allowed?'它认出了你。没有像上次一样退让，只是带着一点谨慎，等你再靠近。':disposition.note||info.line;
+  openDialog(u.n,[primaryDescription],null,()=>startBattle(w),w);frameWildMeeting(w,true);
+  $('chapterLabel').textContent=info.subtitle+' · '+disposition.name;
+  $('dialogAction').textContent=carryRoom(state)&&anyCapture?'交战收服':'发起交战';
+@@ -3056,6 +3056,9 @@ function updateAnimals(dt){for(const w of WILD){
+   continue;
+  }
+  if(phase==='dialog'&&dialog?.wildId===w.id){
++  // Greeting already earned real trust: let the visible wary fawn relax
++  // during the response itself, not only when the player leaves dialogue.
++  if(w.field?.budShy>0&&(state?.sideFacts?.['greeting:'+w.id]||Number(state?.trust?.[w.id])>=1))w.field.budShy=lerp(w.field.budShy,0,Math.min(1,dt*2.9));
+   if(w.species==='heron'&&w.field?.shore){fieldStep(w,time,dt,player,{valid:(x,z)=>Math.hypot(x-w.hx,z-w.hz)<3&&canWalk(world,x,z,w.y,fieldActorRadius(w))&&!roomAt(world,x,z),height:ground,water:shoreWater});dialog.baseFocus=dialog.focus=dialogFocus(w);dialog.wildBounds=wildMeetingBounds(fieldVisual(w),time);continue;}
+   // An ordinary animal may take a short, real step back rather than push
+   // its head through the traveler when interaction begins at zero space.
+@@ -3074,7 +3077,8 @@ function updateAnimals(dt){for(const w of WILD){
+  fieldStep(w,time,dt,player,{
+   valid:(x,z)=>(w.id===WINDCUT_WILD.id?windCutAt(x,z):w.id===GROVE_BAT.id?groveAt(x,z)&&Math.hypot(x-w.hx,z-w.hz)<3.0:w.id===SHADE_WILD[0].id?shadeCourtAt(x,z):Math.hypot(x-w.hx,z-w.hz)<3.0)&&canWalk(world,x,z,oldY,fieldActorRadius(w))&&!roomAt(world,x,z)&&
+     (w.species!=='reedfin'||!homePond||pondAt(x,z)?.id===homePond.id&&ground(x,z)<=homePond.level+.02),
+-  height:(x,z)=>{const g=ground(x,z),pond=pondAt(x,z);return w.species==='reedfin'&&pond?Math.max(g,pond.level-.15):g;},water:shoreWater
++  height:(x,z)=>{const g=ground(x,z),pond=pondAt(x,z);return w.species==='reedfin'&&pond?Math.max(g,pond.level-.15):g;},water:shoreWater,
++  trusted:!!state?.sideFacts?.['greeting:'+w.id]||Number(state?.trust?.[w.id])>=1
+  });
+  if(w.id===ROOT_PARASOL_ID&&state&&phase==='world'&&!arrivalActive(state.arrival)&&witnessRootSpore(state,w,player,{ground,clear:(x,y,z,r)=>cameraClear(world,x,y,z,r)})){
+   rootSporeRevealAt=time;ledgerOptional(state.journey,'root-hollow:witness');save();sound.cue('learn');toast('菌伞灵抖动菌帽，湿根旁落下一枚金色孢囊。');
