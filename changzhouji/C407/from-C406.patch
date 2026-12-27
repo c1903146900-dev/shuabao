@@ -1,0 +1,311 @@
+diff --git a/design/c407-root-ecology.md b/design/c407-root-ecology.md
+new file mode 100644
+index 0000000..684429a
+--- /dev/null
++++ b/design/c407-root-ecology.md
+@@ -0,0 +1,25 @@
++# C407 计划：不是捡拾提示，而是生态发现
++
++以 C406 确认真正稀缺的种源为基础；不扩大新的大系统。先做伏根林径的小生态谜题，再迁移到另外几种植物的独立条件。不得影响首章任一初始属性通关。
++
++## 苔铃菌的自然落孢
++现有 w23 菌伞灵已有四处真实停歇点（休息、嗅闻、采集、休息）；现有孢囊地点与第三处停歇相邻。这不是再加一个地图公式，而是让玩家看懂原有生态。
++- 玩家从正常道路或西侧林径进入，潮湿的树皮和成熟金边菌帽为可见线索。源地起初只可观察成熟状态，而非显示明晃晃的“拾取种籽”。
++- 在菌伞灵靠近湿根采集的真实动作中，孢囊从菌盖抖落（原有粒子系统、新的比普通拾取更自然的小演出），地面留下可识别孢囊。观察机会只需在原生态路线附近等待一个短周期，已看到证据可永久记录。
++- 若已捕获此个体、选择远离生灵或没有合适属性，不会永久锁死：查看邻近两个真实菌帽/湿根并辨认成熟菌缘，由成熟菌群的自然脱落获得同一份种源；不奖励第二份。不新增背包随机材料门槛。主动观察不消耗捕捉器、不要求交战。
++- 既有已收集事实不得被撤回；刷新不能重获，先获得哪条线索均可完成；看错线索只给自然提示，不销毁种源。生态玩法可跳过，主路仍连通。
++- 真实互动的可达距离、地面/遮挡与状态同时验证；产物数量上限、领取记录与已有 C406 存档一致。真机浏览器两条获取方式、重载、同一玩家探索第三方野宠后返回。
++
++## 生产品质与长线价值
++下一件优先做不同于恢复血条的成果。例如月绒纤丝 + 晴绒细纤制织物，在已建家园设施中可布置温室遮光帘/休憩铺，物理模型和用途真实对应：凝露果或星穗花的育苗能更早完成，但不要让全体资源无限翻倍。更好的候选是远行用绳梯/桥索：用于一处否则需要走真实长绕路的可选探索支路，不能锁主线、不覆盖野生生灵属性探索；物品只从生活生产获得，普通战斗替代路线不存在但徒步仍可达。
++先选择一个真的有实际使用价值的结果，用现有地图和产出验证，不堆五件同功效物品。关注物品自有造型、实际建造动作和环境声；稀缺来自发现与选择，而非低概率反复刷。
++
++## C407 实际实现与独立实测
++- C406 原始静态世界数组与地形保持完全一致。嫩菌作为真实世界生态动态模型，非碰撞门槛；成熟菌已有静态模型，接近可辨认未成熟浅菌帽与成熟金菌缘。两处都实际可走到、可见、可观察。一次性落孢由实际观察证据驱动，非地图固定高亮捡取。
++- 菌伞灵真实路线上满足「在采集停歇点，动作至少0.75秒，视距4.45至8.8米，面对并无遮挡」才记录观察，视线受真实世界碰撞判断；当前引擎模拟正常行进到第9.4秒触发。短暂落孢粒子从成熟菌盖向自然地面落下，地面独立一枚孢囊。玩家近距离可拾取，非强制属性。
++- 如菌伞灵已不在场，观察嫩菌和成熟菌两处，顺序不限，不消耗物资，不发额外奖励；发现后状态连同孢囊持久化，领取后不重复出现。已经获得的旧存档不回退。
++- 隔离实际浏览器路线A：从既有真实地面观察位置进入，画面菌伞灵活动，切到第一人称时实际显示「菌伞灵抖动菌帽，湿根旁落下一枚金色孢囊」。玩家 W 行进，侧移D/后退S以避开狐狸并聚焦实际拾取，E领到孢囊1，行囊常见种包2、捕捉器5、菌髓0。没有为触发设置观察状态或阶段时间。
++- 路线B：独立已收服 w23 的预备存档，实际 E 观察嫩菌，仅给线索；实际按D/W前往成熟菌，E 对比后出现拾取提示和落孢反馈；未领取时刷新继续，仍显示可拾取；E 收取，行囊孢囊1、普通种包2、捕捉器5。领取后再刷新，原地互动消失。实际保持原主线目标。
++- 以上为两条实际地面完整的局部生态路线；不是连续新档两小时试玩，不更换旧在线试玩。测试隔离存档及QA入口未写入源码。完整回归待运行。
++
++最终 423 项完整回归全部通过，实际区域几何历史校验仍通过。
+diff --git a/lab/cultivar-economy-check.mjs b/lab/cultivar-economy-check.mjs
+index 452e782..b1bb7c2 100644
+--- a/lab/cultivar-economy-check.mjs
++++ b/lab/cultivar-economy-check.mjs
+@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
+ import {newHome,restoreHome,claim,plant,harvest,tickHome,build,gather} from '../src/home.mjs';
+ import {CULTIVARS,cultivarEntries,seedAmount,grantCultivarSeed,knownSpecialty} from '../src/cultivar-economy.mjs';
+ import {CROPS,cropInfo,cropDuration} from '../src/crops.mjs';
+-import {gatherRootSpore,restoreRootSpore} from '../src/root-hollow.mjs';
++import {gatherRootSpore,restoreRootSpore,inspectRootFungus} from '../src/root-hollow.mjs';
+ import {gatherShadeBloom} from '../src/shade-court.mjs';
+ import {gatherMoonFleece} from '../src/moonfleece.mjs';
+ import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
+@@ -15,7 +15,7 @@ import {renderCropPicker,cropPlantPreview} from '../src/homestead-view.mjs';
+ import {renderFacilityUse,facilityUseView} from '../src/facility-view.mjs';
+ const state={home:newHome(),party:[makePet('brook',5,'main')],box:[makePet('ember',2,'warm')],capture:5,sideFacts:{}};
+ const h=state.home;assert(claim(h));h.seed=12;h.wood=12;h.stone=9;
+-assert(gatherRootSpore(state));assert(!gatherRootSpore(state));assert.equal(h.seed,12);assert.equal(h.rootSpore,1);assert(h.unlocks.rootCap);
++assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'young'));assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'mature').revealed);assert(gatherRootSpore(state));assert(!gatherRootSpore(state));assert.equal(h.seed,12);assert.equal(h.rootSpore,1);assert(h.unlocks.rootCap);
+ assert(gatherShadeBloom(state));assert(gatherMoonFleece(state));assert(inspectSunBed(state,'dry'));assert(inspectSunBed(state,'shade'));assert(learnSunFlax(state));assert.equal(h.seed,12);assert.equal(h.shadeSeed,1);assert.equal(h.moonSeed,1);assert.equal(h.flaxSeed,1);
+ assert(!plant(h,'plot-1','dew'));h.unlocks.dewCrop=true;assert(!plant(h,'plot-1','dew'));grantCultivarSeed(h,'dew');assert.equal(h.dewSeed,1);
+ let v=cropPlantPreview(h,'plot-1','rootcap');assert.equal(v.seedLabel,'苔铃孢囊');assert(v.allowed&&v.seed===1&&v.after===0);assert(renderCropPicker(h,'plot-1','rootcap').includes('苔铃孢囊'));
+diff --git a/lab/root-hollow-check.mjs b/lab/root-hollow-check.mjs
+index 10f4671..027626d 100644
+--- a/lab/root-hollow-check.mjs
++++ b/lab/root-hollow-check.mjs
+@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
+ import {createHash} from 'node:crypto';
+ import {ground,createWorld,canWalk,cameraClear,stepSupportHeight} from '../src/world.mjs';
+ import {worldSlopeAt,worldSlopeVertex} from '../src/world-slope.mjs';
+-import {ROOT_HOLLOW,ROOT_MAP_TRAILS,ROOT_SEED,ROOT_PARASOL_ID,ROOT_PARASOL_STOPS,rootHollowHeight,rootHollowVertex,rootSporeSeen,markRootHollow,gatherRootSpore,restoreRootSpore,rootSporeModels,rootHollowJournal} from '../src/root-hollow.mjs';
++import {ROOT_HOLLOW,ROOT_MAP_TRAILS,ROOT_SEED,ROOT_PARASOL_ID,ROOT_PARASOL_STOPS,rootHollowHeight,rootHollowVertex,rootSporeSeen,markRootHollow,gatherRootSpore,inspectRootFungus,restoreRootSpore,rootSporeModels,rootHollowJournal} from '../src/root-hollow.mjs';
+ import {windCutVertex} from '../src/wind-cut.mjs';
+ import {fieldStep,fieldActorRadius,FIELD_SPAWNS} from '../src/field-life.mjs';
+ import {newHome,claim,plant,harvest,tickHome,restoreHome} from '../src/home.mjs';
+@@ -46,7 +46,7 @@ for(let i=0;i<1200;i++){
+ }
+ assert.equal(stops.size,4);assert(notes.has('gather')&&notes.has('rest')&&notes.has('patrol')&&notes.has('sniff'));assert.equal(fieldStep(actor,61,.05,{x:actor.x,z:actor.z},{valid:()=>true,height:ground}).key,'notice');
+ let state={sideFacts:{},home:newHome()};assert(!availableCrop(state.home,'rootcap'));assert(markRootHollow(state));assert(!markRootHollow(state));assert.match(rootHollowJournal(state),/伏根林径/);
+-let seed=[];rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert(seed.length>0);assert(gatherRootSpore(state));assert(rootSporeSeen(state));assert.equal(state.home.seed,2);assert.equal(state.home.rootSpore,1);assert(!gatherRootSpore(state));assert(availableCrop(state.home,'rootcap'));
++let seed=[];rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert.equal(seed.length,0);assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'mature'));assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'young').revealed);rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert(seed.length>0);assert(gatherRootSpore(state));assert(rootSporeSeen(state));assert.equal(state.home.seed,2);assert.equal(state.home.rootSpore,1);assert(!gatherRootSpore(state));assert(availableCrop(state.home,'rootcap'));
+ seed=[];rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert.equal(seed.length,0);
+ state=JSON.parse(JSON.stringify(state));state.home=restoreHome(state.home);delete state.home.unlocks.rootCap;assert(restoreRootSpore(state));assert(availableCrop(state.home,'rootcap'));
+ assert(claim(state.home));assert(plant(state.home,'plot-2','rootcap'));assert.equal(state.home.seed,2);assert.equal(state.home.rootSpore,0);tickHome(state.home,149.99);assert(!harvest(state.home,'plot-2'));tickHome(state.home,.02);assert.equal(cropInfo(state.home,'plot-2').stage,3);assert(harvest(state.home,'plot-2'));assert(!harvest(state.home,'plot-2'));assert.deepEqual([state.home.seed,state.home.berry,state.home.harvestCounts.rootcap,state.home.rootSpore,state.home.rootGel],[2,1,1,1,1]);
+diff --git a/lab/root-spore-ecology-check.mjs b/lab/root-spore-ecology-check.mjs
+new file mode 100644
+index 0000000..db2606d
+--- /dev/null
++++ b/lab/root-spore-ecology-check.mjs
+@@ -0,0 +1,45 @@
++import assert from 'node:assert/strict';
++import {createWorld,ground,canWalk,cameraClear} from '../src/world.mjs';
++import {ROOT_SEED,ROOT_YOUNG,ROOT_PARASOL_ID,ROOT_PARASOL_STOPS,rootSporeReady,rootSporeSiteLabel,rootYoungSite,rootYoungModels,inspectRootFungus,witnessRootSpore,gatherRootSpore,restoreRootSpore,rootSporeModels,rootHollowJournal} from '../src/root-hollow.mjs';
++import {newHome,restoreHome} from '../src/home.mjs';
++import {fieldStep,fieldActorRadius} from '../src/field-life.mjs';
++import {box} from '../src/render.mjs';
++const W=createWorld(),clear=(...q)=>cameraClear(W,...q),fresh=()=>({home:newHome(),sideFacts:{}}),pos=(x,z,yaw=0)=>({x,z,y:ground(x,z),yaw});
++const g=ROOT_PARASOL_STOPS[2],actor=()=>({id:ROOT_PARASOL_ID,species:'parasol',hx:-18,hz:-48,x:-18,z:-48,y:ground(-18,-48),scale:1,phase:3.7,yaw:0});
++assert(rootYoungSite(ground).id===ROOT_YOUNG.id);let young=[];rootYoungModels(young,ROOT_YOUNG,ground,box);assert(young.length>=44&&young.every(Number.isFinite));
++assert(W.sites.some(q=>q.id===ROOT_SEED.id&&q.kind==='rootSeed'));
++const approach=(q,p)=>{const d=Math.hypot(q.x-p.x,q.z-p.z),Y=ground(q.x,q.z)+.055;return d<1.95&&canWalk(W,p.x,p.z,p.y,.42,1.85)&&Array.from({length:Math.ceil(d/.15)-1},(_,i)=>(i+1)/Math.ceil(d/.15)).every(f=>clear(p.x+(q.x-p.x)*f,p.y+1.05+(Y+.34-p.y-1.05)*f,p.z+(q.z-p.z)*f,.035));};
++assert(approach(ROOT_YOUNG,pos(-19.4,-46.40)));
++assert(approach(ROOT_SEED,pos(-14.5,-48.7)));
++for(const order of [['young','mature'],['mature','young']]){
++ let s=fresh();assert.match(rootSporeSiteLabel(s,ROOT_SEED.id),/观察/);
++ assert(!gatherRootSpore(s));assert(!inspectRootFungus(s,'wrong'));
++ const first=inspectRootFungus(s,order[0]);assert(first?.first&&!first.ready&&!first.revealed);assert(!gatherRootSpore(s));assert.equal(s.home.rootSpore,0);
++ const again=inspectRootFungus(s,order[0]);assert(!again.first&&!again.ready);
++ s=JSON.parse(JSON.stringify(s));s.home=restoreHome(s.home);
++ const second=inspectRootFungus(s,order[1]);assert(second?.first&&second.revealed&&second.ready);assert.match(rootSporeSiteLabel(s,ROOT_SEED.id),/拾取/);
++ assert(!inspectRootFungus(s,order[0]).revealed);
++ let before=[],after=[],fx=[];rootSporeModels(before,fresh(),0,ROOT_SEED,ground,box);assert.equal(before.length,0);
++ rootSporeModels(after,s,2,ROOT_SEED,ground,box,0);rootSporeModels(fx,s,.64,ROOT_SEED,ground,box,0);assert(after.length>=44&&fx.length>after.length&&fx.every(Number.isFinite));
++ s=JSON.parse(JSON.stringify(s));s.home=restoreHome(s.home);assert(rootSporeReady(s));assert(gatherRootSpore(s));assert.equal(s.home.rootSpore,1);assert.equal(s.home.seed,2);assert(!gatherRootSpore(s));assert(!inspectRootFungus(s,order[0]));assert.match(rootHollowJournal(s),/拾到落孢囊/);
++}
++const p=pos(-16.6,-42,Math.atan2(g.x+16.6,-(g.z+42))),s=fresh(),a=actor();
++assert(canWalk(W,p.x,p.z,p.y,.42,1.85));
++let witnessTime=-1,keys=new Set();
++for(let i=0;i<1500;i++){
++ const t=i*.04;
++ const f=fieldStep(a,t,.04,p,{valid:(x,z)=>Math.hypot(x-a.hx,z-a.hz)<3&&canWalk(W,x,z,a.y,fieldActorRadius(a)),height:ground});
++ keys.add(f.key);
++ if(f.key==='gather'&&f.rootRoute?.age>=.75){
++  assert(!witnessRootSpore(fresh(),{...a,id:'another-parasol'},p,{ground,clear}));
++  assert(!witnessRootSpore(fresh(),a,{...p,yaw:p.yaw+Math.PI},{ground,clear}));
++  assert(!witnessRootSpore(fresh(),a,pos(a.x,a.z),{ground,clear}));
++  assert(!witnessRootSpore(fresh(),a,p,{ground,clear:()=>false}));
++  assert(!witnessRootSpore(fresh(),a,p,{ground,clear,active:false}));
++  assert(!witnessRootSpore(fresh(),a,p,{ground,clear,visible:false}));
++ }
++ if(witnessRootSpore(s,a,p,{ground,clear})){witnessTime=t;assert.equal(f.key,'gather');break;}
++}
++assert(witnessTime>0&&witnessTime<60,JSON.stringify({witnessTime,keys:[...keys]}));assert(rootSporeReady(s));assert.equal(s.home.rootSpore,0);assert(!witnessRootSpore(s,a,p,{ground,clear}));assert(gatherRootSpore(s));assert.equal(s.home.rootSpore,1);
++const legacy={home:restoreHome({unlocks:{rootCap:true},seed:2}),sideFacts:{'root-hollow:spore':1}};assert(restoreRootSpore(legacy));assert(!gatherRootSpore(legacy));assert.equal(legacy.home.rootSpore,1);
++console.log({naturalWitnessSeconds:witnessTime,distinctPhysicalInspections:2,foeUnavailableFallback:true,originalSeedMaintained:true,oneGrant:true,actualTerrainApproach:true,occlusionAndFacing:true});
+diff --git a/src/main.mjs b/src/main.mjs
+index 927eb1e..8a6a439 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -30,7 +30,7 @@ import {crabSlopeActor} from './crab-ground.mjs';
+ import {NORTH_HILL_TRAILS} from './north-hill.mjs';
+ import {FOREST_TRAILS} from './forest-floor.mjs';
+ import {careCenterView,careTransferPreview,careHealthSummary,renderCareTransferDesk} from './care-center-view.mjs';
+-import {ROOT_HOLLOW,ROOT_SEED,ROOT_MAP_TRAILS,rootHollowAt,rootHollowSeen,rootSporeSeen,markRootHollow,gatherRootSpore,restoreRootSpore,rootSporeModels,rootHollowJournal} from './root-hollow.mjs';
++import {ROOT_HOLLOW,ROOT_SEED,ROOT_YOUNG,ROOT_PARASOL_ID,ROOT_MAP_TRAILS,rootHollowAt,rootHollowSeen,rootSporeSeen,rootSporeReady,rootSporeSiteLabel,rootYoungSite,rootYoungModels,inspectRootFungus,witnessRootSpore,markRootHollow,gatherRootSpore,restoreRootSpore,rootSporeModels,rootHollowJournal} from './root-hollow.mjs';
+ import {clockWitnessCamera,WITNESS_START,clockWitnessDuration} from './clock-witness.mjs';
+ import {keepsakeInsert,keepsakeJournal} from './keepsake.mjs';
+ import {cropTendOptions,beginCropTend,commitCropTend,cropTendRoute,farmPlotClear,TEND_CONTACT} from './crop-tending.mjs';
+@@ -265,7 +265,7 @@ let clinicCareChangedAt=[-Infinity,-Infinity];
+ let clockReach=null,clockApproach=null,clockWitness=false,mistWitness=false,storyFx=freshStoryFx(),escortFx=freshEscort(null),branchCleared=-Infinity,archiveOpened=-Infinity,archiveRelease=-Infinity,archiveDialChanged=-Infinity,arrivalOfferAt=-Infinity,borderDeliveredAt=-Infinity,borderClinicAt=-Infinity;
+ let grottoFx=newGrottoMotion();
+ let contractCacheFx=null,contractFieldUntil=0;
+-let footContacts=[],gatherFx=null,sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
++let footContacts=[],gatherFx=null,rootSporeRevealAt=-Infinity,sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
+ const paths=CHAPTER;
+ function playChime(freq){sound.chime(freq);}
+ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
+@@ -356,7 +356,7 @@ function showStartTitle(){
+ }
+ function stopClockWitness(){if(clockWitness){clockWitness=false;delete document.body.dataset.clockWitness;}}
+ function stopMistWitness(){if(mistWitness){mistWitness=false;delete document.body.dataset.mistWitness;}}
+-function begin(d){Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
++function begin(d){rootSporeRevealAt=-Infinity;Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
+  ridgeRide=null;lichenRuntime={hold:0};gardenCareFx=null;
+  Object.assign(trackRuntime,createTrackRuntime());const rare=WILD.find(w=>w.id==='sandear-rare');if(rare){rare.entry=null;rare.x=rare.hx;rare.z=rare.hz;rare.y=ground(rare.x,rare.z);rare.field=null;}
+  arrivalCandidate=null;arrivalWatch=null;arrivalRepairAt=-Infinity;arrivalRepair=null;arrivalContact=null;arrivalInspect=null;arrivalOfferView=null;delete document.body.dataset.arrivalContact;delete document.body.dataset.markerRepair;skipArrivalReveal();arrivalRevealAt=!d&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now():-Infinity;storyFx=freshStoryFx();clinicCareChangedAt=[-Infinity,-Infinity];berthRepairedAt=-Infinity;yardMovedAt=-Infinity;yardMoving=false;arrivalOfferAt=-Infinity;borderDeliveredAt=-Infinity;borderClinicAt=-Infinity;branchCleared=-Infinity;archiveOpened=-Infinity;archiveRelease=-Infinity;archiveDialChanged=-Infinity;for(const w of WILD)if(w.story){if(w.story==='warden'){w.hx=-58;w.hz=-90;}w.entry=null;w.x=w.hx;w.z=w.hz;w.y=ground(w.x,w.z);w.field=null;if(w.story==='mist'){w.guardAmount=0;w.pose=null;w.animWalk=0;}}
+@@ -813,12 +813,12 @@ function nearest(shownId=null){
+  if(arrivalActive(state?.arrival)){const n=arrivalNearest();return shownId===null||n?.id===shownId?n:null;}
+  let guardianObserve=null;if(wardenArcScenery(state?.story)){const w=WILD.find(a=>a.story==='warden');if(w)guardianObserve={id:'guardian-observe',kind:'guardian-observe',n:'留意守钟兽',x:w.x,z:w.z,y:w.y,yaw:w.yaw,species:w.species,scale:w.scale};}
+  let q=null,dist=3.2,preferred=null,pdist=2.65,front=null,fdist=2.95,goal2=state?.story?.done?ch2Goal(state.story2):null,goal1=state?.story&&!state.story.done?mainObjective():null;
+- for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...NODES.filter(n=>availableNode(state?.home,n))]){
++ for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...NODES.filter(n=>availableNode(state?.home,n))]){
+   const a=source.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang?clockRopeTarget(source):source;
+   if(!roostSitesVisible(state,a)||!windSiteVisible(state,a))continue;
+   if(!lakeRefugeCanTalk(state.story,a,player,(x,y,z,r)=>cameraClear(world,x,y,z,r)))continue;
+-  if(a.id===ROOT_SEED.id&&rootSporeSeen(state)||a.id===SHADE_SEED.id&&shadeCourtSeen(state)||a.id===TREE_PODS.id&&state.sideFacts?.['meadow:pods']||a.id===WEST_GLADE.id&&state.sideFacts?.['woodland:glade']||a.id===MOON_FLEECE_SEED.id&&state.sideFacts?.['woodland:moonfleece']||a.id===SILVER_CACHE.id&&state.sideFacts?.['silverfold:crystal'])continue;
+-  if(a.kind==='shadeSeed'||a.kind==='rootSeed'){
++  if((a.id===ROOT_SEED.id||a.id===ROOT_YOUNG.id)&&rootSporeSeen(state)||a.id===SHADE_SEED.id&&shadeCourtSeen(state)||a.id===TREE_PODS.id&&state.sideFacts?.['meadow:pods']||a.id===WEST_GLADE.id&&state.sideFacts?.['woodland:glade']||a.id===MOON_FLEECE_SEED.id&&state.sideFacts?.['woodland:moonfleece']||a.id===SILVER_CACHE.id&&state.sideFacts?.['silverfold:crystal'])continue;
++  if(a.kind==='shadeSeed'||a.kind==='rootSeed'||a.kind==='rootYoung'){
+    const dx=a.x-player.x,dz=a.z-player.z,d=Math.hypot(dx,dz);
+    if(d>1.95||Math.abs(player.y-ground(player.x,player.z))>.65)continue;
+    let visible=true;const steps=Math.max(2,Math.ceil(d/.15));
+@@ -858,6 +858,7 @@ function nearest(shownId=null){
+  return interactionPresentation(n);
+ }
+ function interactionPresentation(n){
++ if(n?.id===ROOT_SEED.id||n?.id===ROOT_YOUNG.id)return {...n,n:rootSporeSiteLabel(state,n.id)};
+  if(n?.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang)return {...n,n:clockRopeReach(player,ground,(x,y,z,r)=>cameraClear(world,x,y,z,r))?'拉响晨钟':clockApproachCandidate(player,ground)?'靠近并拉响晨钟':'钟绳 · 铜纹脚踏板'};
+  if(n?.id===NORTH_RIDGE_SITES.roost.id&&state.sideFacts['north-ridge:harvest'])return {...n,n:'背风的草窝'};
+  if(n?.id===MIST_SITES.harvest.id&&state.sideFacts['mist-basin:harvest'])return {...n,n:'灯果新苗'};
+@@ -1511,8 +1512,13 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   if(highVistaRecord(state)){ledgerOptional(state.journey,'woodland:root-vista');save();}
+   toast('枝穹门 · 旧枝望台。树冠把寒风留在上方，坡下是亮着花灯的林洼。');return;
+  }
+- if(n.kind==='rootSeed'){
+-  if(gatherRootSpore(state)){gatherFx=beginGather({...n,type:'seed'},player,time,ground);ledgerOptional(state.journey,'root-hollow:spore');save();sound.cue('learn');toast('拾起苔铃孢囊 ×1 · 可在家园培育');}
++ if(n.kind==='rootSeed'||n.kind==='rootYoung'){
++  if(n.kind==='rootSeed'&&rootSporeReady(state)){
++   if(gatherRootSpore(state)){gatherFx=beginGather({...n,type:'seed'},player,time,ground);ledgerOptional(state.journey,'root-hollow:spore');save();sound.cue('learn');toast('拾起苔铃孢囊 ×1 · 可在家园培育');}return;
++  }
++  const q=inspectRootFungus(state,n.kind==='rootYoung'?'young':'mature');
++  if(q){if(q.revealed){rootSporeRevealAt=time;ledgerOptional(state.journey,'root-hollow:read-fungi');sound.cue('learn');}if(q.first)save();
++   toast(q.text);}
+   return;
+  }
+  if(n.kind==='shadeSeed'){
+@@ -3049,7 +3055,10 @@ function updateAnimals(dt){for(const w of WILD){
+   valid:(x,z)=>(w.id===WINDCUT_WILD.id?windCutAt(x,z):w.id===GROVE_BAT.id?groveAt(x,z)&&Math.hypot(x-w.hx,z-w.hz)<3.0:w.id===SHADE_WILD[0].id?shadeCourtAt(x,z):Math.hypot(x-w.hx,z-w.hz)<3.0)&&canWalk(world,x,z,oldY,fieldActorRadius(w))&&!roomAt(world,x,z)&&
+     (w.species!=='reedfin'||!homePond||pondAt(x,z)?.id===homePond.id&&ground(x,z)<=homePond.level+.02),
+   height:(x,z)=>{const g=ground(x,z),pond=pondAt(x,z);return w.species==='reedfin'&&pond?Math.max(g,pond.level-.15):g;},water:shoreWater
+- });}
++ });
++ if(w.id===ROOT_PARASOL_ID&&state&&phase==='world'&&!arrivalActive(state.arrival)&&witnessRootSpore(state,w,player,{ground,clear:(x,y,z,r)=>cameraClear(world,x,y,z,r)})){
++  rootSporeRevealAt=time;ledgerOptional(state.journey,'root-hollow:witness');save();sound.cue('learn');toast('菌伞灵抖动菌帽，湿根旁落下一枚金色孢囊。');
++ }}
+ 
+  if(!state||!arrivalBonded(state.arrival)){Object.assign(travelWing,{visible:false,needsPlacement:true,waiting:false,waitDoor:null});return;}const leader=lead(),second=travelWingPet(state.party,leader);
+  const travelIdentity=syncTravelIdentity(travelWing,companion,leader,second);if(travelIdentity.changed)resetCuriosity(companionCuriosity);
+@@ -3344,7 +3353,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  if(state&&time-evolutionBurst>=0&&time-evolutionBurst<2.4){const u=time-evolutionBurst;for(let i=0;i<14;i++){const a=i*Math.PI/7+u*3.7,r=.35+u*.65;box(items,companion.x+Math.cos(a)*r,companion.y+.7+u*.7+Math.sin(i)*.5,companion.z+Math.sin(a)*r,.13,.16,.13,ELEM[lead()?.element]||'#ffe3a1',a,.9);}}
+  if(fieldAssist){const fx=fieldAssistFrame(fieldAssist,time,fieldAssist.deck?(x,z)=>supportHeight(world,x,z,CANOPY.deck+.12):ground,fieldAssistReplacesFollower(fieldAssist,lead(),time)&&Math.hypot(companion.x-fieldAssist.x,companion.z-fieldAssist.z)<5?companion:null);if(fx){animal(items,fx.pet,time,fx.walk);shadow(fx.pet.x,fx.pet.z,.84,.72,fx.pet.y,.75);for(const v of fx.particles)box(items,v.x,v.y,v.z,v.size,v.size,v.size,v.color,Math.PI/4,v.glow);}else fieldAssist=null;}
+  if(phase==='world'){footContacts=keepFootContacts(footContacts,[],time);drawFootContacts(items,footContacts,time,box);}
+- const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonSeeds(items,state,time,player,ground,box);shadeSeedModels(items,state,time,player,ground,box);rootSporeModels(items,state,time,player,ground,box);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
++ const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonSeeds(items,state,time,player,ground,box);shadeSeedModels(items,state,time,player,ground,box);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+diff --git a/src/root-hollow.mjs b/src/root-hollow.mjs
+index eafd976..a935b50 100644
+--- a/src/root-hollow.mjs
++++ b/src/root-hollow.mjs
+@@ -12,6 +12,7 @@ export const ROOT_DIRECT=Object.freeze([[-20,-42.5],[-16,-40.5],[-12,-40],[-8,-4
+ export const ROOT_SCENIC=Object.freeze([[-20,-46],[-16.5,-48],[-13.3,-49.8],[-10.6,-50.8],[-9,-52.6],[-6,-55],[-3,-56.5],[2.5,-56]]);
+ export const ROOT_MAP_TRAILS=Object.freeze([[[-22.5,-42.5],...ROOT_DIRECT,[7,-40.5]],[[-22.5,-47.2],...ROOT_SCENIC,[7,-56]]]);
+ export const ROOT_SEED=Object.freeze({id:'root-hollow-spore',kind:'rootSeed',n:'拾取苔铃菌的落孢囊',x:-15.25,z:-49.2});
++export const ROOT_YOUNG=Object.freeze({id:'root-hollow-young',kind:'rootYoung',n:'未展开的苔铃菌',x:-19.4,z:-45.05});
+ // The original wild parasol now visits the actual damp pockets rather
+ // than sweeping a generic circle. All points stay within its old home radius.
+ export const ROOT_PARASOL_ID='w23';
+@@ -215,18 +216,72 @@ export function buildRootHollow({B,S,ground,sites,solids}){
+  rootCapPlant(B,p.x-.36,ground(p.x-.36,p.z-.28),p.z-.28,1.04,3,.9);
+  rootCapPlant(B,p.x-.58,ground(p.x-.58,p.z+.15),p.z+.15,.64,3,1.6);
+  sites.push({...p,y:Y+.055});
++
++}
++// Low, live ecological decoration, not an additional static structure or
++// collision gate. It is rendered in the same world pass as other plants.
++export const rootYoungSite=ground=>({...ROOT_YOUNG,y:ground(ROOT_YOUNG.x,ROOT_YOUNG.z)+.055});
++export function rootYoungModels(out,player,ground,box){
++ const j=ROOT_YOUNG;if(!player||Math.hypot(player.x-j.x,player.z-j.z)>34)return;
++ const B=(...v)=>box(out,...v);
++ rootCapPlant(B,j.x-.38,ground(j.x-.38,j.z-.27),j.z-.27,.91,2,.4);
++ rootCapPlant(B,j.x-.62,ground(j.x-.62,j.z+.14),j.z+.14,.88,1,1.9);
+ }
+ export const rootHollowSeen=s=>!!s?.sideFacts?.['root-hollow:found'];
+ export const rootSporeSeen=s=>!!s?.sideFacts?.['root-hollow:spore'];
+ export function markRootHollow(s){if(!s||rootHollowSeen(s))return false;s.sideFacts??={};s.sideFacts['root-hollow:found']=1;return true;}
+-export function gatherRootSpore(s){if(!s?.home||rootSporeSeen(s))return false;markRootHollow(s);s.sideFacts['root-hollow:spore']=1;s.home.unlocks??={};s.home.unlocks.rootCap=true;grantCultivarSeed(s.home,'rootcap');return true;}
++// A source must be understood before it is harvested. The witness route
++// follows a specific wild individual's actual gathering animation. A
++// two-specimen observation route never requires a particular pet or roll.
++const signs={young:'root-hollow:young',mature:'root-hollow:mature'};
++const witness='root-hollow:witness';
++export const rootSporeReady=s=>!!(s?.sideFacts?.[witness]||s?.sideFacts?.[signs.young]&&s?.sideFacts?.[signs.mature]);
++export const rootSporeSiteLabel=(s,id)=>id===ROOT_YOUNG.id?'观察未展开的苔铃菌':rootSporeReady(s)?'拾取苔铃菌的落孢囊':'观察成熟的苔铃菌';
++export function inspectRootFungus(s,kind){
++ if(!s?.home||!Object.hasOwn(signs,kind)||rootSporeSeen(s))return null;
++ const was=rootSporeReady(s),first=!s.sideFacts?.[signs[kind]];markRootHollow(s);
++ s.sideFacts[signs[kind]]=1;const ready=rootSporeReady(s);
++ const text=ready?(was?'成熟菌褶间已经落下独立的孢囊，留在菌丛旁。':'原来展开的金色菌缘会留下落孢囊，嫩菌不会。成熟的菌丛下面有一枚自然脱落的孢囊。'):kind==='young'?'菌帽尚未展开，浅白菌褶收得很紧。前面湿根处的金色大菌帽应该已成熟。':'金色菌缘向外展开，淡白菌褶之间有细小的分离痕迹。看看小路另一头还没有展开的嫩菌，或者退开几步观察菌伞灵。';
++ return {first,ready,revealed:ready&&!was,text};
++}
++// Require actual local gathering at the authored habitat stop, clear view,
++// a suitable observation distance, and a camera facing the activity.
++export function witnessRootSpore(s,w,player,{visible=true,ground,clear,active=true}={}){
++ if(!active||!visible||!s?.home||rootSporeReady(s)||rootSporeSeen(s)||w?.id!==ROOT_PARASOL_ID||w.species!=='parasol'||w.field?.key!=='gather'||(w.field?.rootRoute?.age||0)<.75||!player||typeof ground!=='function'||typeof clear!=='function')return false;
++ const g=ROOT_PARASOL_STOPS.find(v=>v.key==='gather');
++ if(Math.hypot(w.x-g.x,w.z-g.z)>.14)return false;
++ if(Math.abs(player.y-ground(player.x,player.z))>.65)return false;
++ const dx=w.x-player.x,dz=w.z-player.z,d=Math.hypot(dx,dz);if(d<4.45||d>8.8)return false;
++ const facing=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,-dz)-(player.yaw||0)),Math.cos(Math.atan2(dx,-dz)-(player.yaw||0))));
++ if(facing>Math.PI*.32)return false;
++ // Check the sightline to the collecting creature in physical world space,
++ // not a convenient marker above the trees.
++ const eye=player.y+1.55,head=ground(w.x,w.z)+.89*(w.scale||1),n=Math.ceil(d/.20);
++ for(let i=1;i<n;i++){const q=i/n;if(!clear(player.x+dx*q,lerp(eye,head,q),player.z+dz*q,.045))return false;}
++ markRootHollow(s);s.sideFacts[witness]=1;return true;
++}
++export function gatherRootSpore(s){if(!s?.home||rootSporeSeen(s)||!rootSporeReady(s))return false;markRootHollow(s);s.sideFacts['root-hollow:spore']=1;s.home.unlocks??={};s.home.unlocks.rootCap=true;grantCultivarSeed(s.home,'rootcap');return true;}
+ export function restoreRootSpore(s){if(!s?.home||!rootSporeSeen(s))return false;s.home.unlocks??={};s.home.unlocks.rootCap=true;migrateCultivar(s.home,'rootcap');return true;}
+-export function rootSporeModels(out,s,time,player,ground,box){
+- if(!s||rootSporeSeen(s)||Math.hypot(player.x-ROOT_SEED.x,player.z-ROOT_SEED.z)>34)return;
+- const {x,z}=ROOT_SEED,y=ground(x,z);
+- for(const [i,dx,dz] of [[0,-.06,.08],[1,.14,-.08],[2,-.12,-.10]]){
+-  box(out,x+dx,y+.072,z+dz,.17,.13,.118,'#e3bc79',i*.89,hullTag(MAT.LEAF));
+-  box(out,x+dx,y+.146,z+dz,.055,.035,.055,'#f5dfae',i*.89,facetTag(MAT.LEAF));
++export function rootSporeModels(out,s,time,player,ground,box,revealAt=-Infinity){
++ if(!s||rootSporeSeen(s)||!rootSporeReady(s)||Math.hypot(player.x-ROOT_SEED.x,player.z-ROOT_SEED.z)>34)return;
++ const {x,z}=ROOT_SEED,y=ground(x,z),age=time-revealAt,phase=age<0?0:age;
++ // A short soft drop of pollen and spore fragments from the real mature
++ // cap to the ground. No magical pillar or repeated resource highlight.
++ if(phase<1.55){
++  const ox=x-.36,oz=z-.28,oy=ground(ox,oz)+.82;
++  for(let i=0;i<13;i++){const a=i*2.399,q=clamp((phase-i*.045)/.90,0,1);if(phase<i*.045||q>=1)continue;
++   const r=.10+.28*q,u=.018+.018*(i%3);
++   box(out,lerp(ox,x,q)+Math.cos(a)*r,y+.07+(oy-y-.07)*(1-q*q),lerp(oz,z,q)+Math.sin(a)*r,u,u*.78,u,i%3?'#d5b88a':'#e6cd9b',a,facetTag(MAT.LEAF));
++  }
++ }
++ if(phase>=.26){
++  // One recognizable golden capsule with several naturally scattered
++  // flakes. Only the single capsule grants a seed.
++  box(out,x,y+.082,z,.21,.151,.150,'#e2b477',.42,hullTag(MAT.LEAF));
++  box(out,x,y+.164,z,.105,.040,.092,'#f5dfae',.69,facetTag(MAT.LEAF));
++  for(const [i,dx,dz] of [[0,.14,-.08],[1,-.14,.09],[2,.10,.13]]){
++   box(out,x+dx,y+.031,z+dz,.075,.04,.061,'#b99b64',i*.89,facetTag(MAT.LEAF));
++  }
+  }
+ }
+-export function rootHollowJournal(s){return rootHollowSeen(s)?'<div class="quest-choice"><b>伏根林径</b><p>钟苔林的老树把一根横生的长根搭到潮湿的岩上，两条林径在东侧重新相会。'+(rootSporeSeen(s)?'在菌丛旁拾到落孢囊，可在家园培育苔铃菌。':'湿润的林地生有苔铃菌，雨后菌缘泛出金色。')+'</p></div>':'';}
++export function rootHollowJournal(s){return rootHollowSeen(s)?'<div class="quest-choice"><b>伏根林径</b><p>钟苔林的老树把一根横生的长根搭到潮湿的岩上，两条林径在东侧重新相会。'+(rootSporeSeen(s)?'在成熟菌丛旁拾到落孢囊，可在家园培育苔铃菌。':rootSporeReady(s)?'成熟菌丛已出现一枚自然脱落的孢囊。':s?.sideFacts?.[signs.young]?'未展开的嫩菌没有留下孢囊，沿湿根寻找金色成熟菌帽。':s?.sideFacts?.[signs.mature]?'成熟菌缘泛金；可以对照岔路口的嫩菌，或者退开观察菌伞灵。':'湿润的林地生有苔铃菌，林间生灵偶尔在金色菌帽旁停留。')+'</p></div>':'';}
