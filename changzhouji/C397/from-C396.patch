@@ -1,0 +1,294 @@
+diff --git a/design/c397-garden-folio.md b/design/c397-garden-folio.md
+new file mode 100644
+index 0000000..1c7ce33
+--- /dev/null
++++ b/design/c397-garden-folio.md
+@@ -0,0 +1,47 @@
++# C397 · 伙伴庭院：安置、家园配色和照料
++
++The garden is a place of leisure, not another efficiency or combat-power
++system. Preserve actual owned deposited partners, physical placement and
++partner-specific poses. Its living cards, natural mats and the same three
++existing palette colors belong to the home/ranch travel folio but feel
++lighter and less utilitarian than the ranch. The palette thumbnails show
++the actual theme colors, not fabricated world screenshots.
++
++The slot choice now previews all three real resulting positions via the
++existing chooseGarden rule on a cloned home state. It shows swaps and empty
++positions explicitly. Confirmation alone writes the real assignment.
++Auto returns to the existing habitat preference rule. Only stored pets
++not doing ranch work are offered. Same-name labels match the known roster.
++A physical creature's care view previews exactly the existing +15 healing
++limited by max HP and one lamp-fruit cost; petting remains optional and
++does not increase attributes or experience. No new reward, timer, chore,
++production or offline economy. Source-only; browser and regressions pending.
++
++## Actual browser evidence
++- Isolated fixture with three resting pets and a fourth actual ranch
++  worker, placed once at the garden entrance. Walked to the physical
++  bud creature, opened the care view via E, saw health 55/55 and disabled
++  feeding, chose petting with actual world message. Continued into the
++  garden to the actual water otter, previewed 43→55 HP and lamp fruit
++  2→1, chose feeding, saw world response and reopened at exactly 55/55
++  with feeding disabled. Carried party 2/8 unchanged.
++- A second development fixture facing the actual garden board (2 m,
++  distinct from creature interaction) opened the roster with E.
++  At 390×844, saw three real pets (including same-name suffix) and one
++  ranch worker excluded. Choosing otter for shade showed exact swap
++  with the bud in the other slot; only confirmation changed actual
++  arrangement. Applied warm palette and closed: physical roof changed
++  from green to warm ceramic color and otter physically at shade slot.
++  Confirmed empty shade → 2/3 displayed, restored auto → 3/3 in original
++  habitat slots. Reload retained warm theme and auto assignments.
++- Actual desktop 1363×936 overview and slot view checked after overriding
++  legacy blue hover; selecting fire creature showed exact two-position
++  exchange while current remained bud, return canceled without change.
++  No player or primary online save changed.
++
++One existing kiln-crab art laboratory failed a near-end frame on a
++parallel run (its 0.999999 sample had only 1 ms wall-clock headroom before
++the game's FX ended). Extended the test fixture's synthetic duration,
++retaining identical normalized pose points and assertions; dedicated
++rerun passed 224 contact and 168 cast frames. No runtime combat changes.
++Broad suite final status: 412/412 green, including the corrected timing fixture rerun and final affected home/garden/identity tests.
+diff --git a/homestead-ui.css b/homestead-ui.css
+index 47c0f56..7484efc 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -218,3 +218,79 @@
+  .homestead-ledger .ranch-ledger-candidate,.ranch-ledger-carried{grid-template-columns:52px 1fr auto}
+  .ranch-ledger-assign-preview,.ranch-ledger-route{grid-template-columns:1fr;gap:5px}.ranch-ledger-footer{justify-content:stretch}.ranch-ledger-footer button{flex:1 0 auto}
+ }
++
++/* Garden folio: living creatures, soft mats and fabric colors. Same
++   typography and controls as the traveler's ranch; different atmosphere. */
++.garden-ledger-head{display:grid;grid-template-columns:1.25fr minmax(180px,.55fr);gap:12px;align-items:center;padding:16px;border:1px solid #bdc69d88;border-radius:5px;background:radial-gradient(ellipse at 14% 20%,#8caa643c,transparent 65%),linear-gradient(130deg,#3c5b50,#203e44)}
++.garden-ledger-head h2{font-size:26px;letter-spacing:.04em;margin:4px 0!important}
++.garden-ledger-head>div:first-child>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
++.garden-view-tag{display:inline-block;flex:none;padding:4px 7px;border:1px solid #a9bba187;background:#1d3c40;color:#cbddc7;border-radius:3px;font-size:11px;white-space:nowrap}
++.garden-view-tag.chosen{color:#f0d6a1;border-color:#d8c384a1;background:#686a424c}
++.garden-view-mode{display:grid;gap:7px;padding:10px;border:1px solid #b5c0a078;background:#24473f80;border-radius:4px}
++.garden-view-mode>b{font-size:17px;color:#f3e0ae}
++.homestead-ledger .garden-view-mode button,.homestead-ledger .garden-view-back,.garden-view-care-actions button{border-radius:4px;border:1px solid #b3bc928e;background:#38594c;color:#f0dfb8;padding:8px;font-size:13px}
++.homestead-ledger .garden-view-mode button:disabled,.garden-view-care-actions button:disabled{opacity:.53}
++.garden-view-section{padding:12px;display:grid;gap:8px;border:1px solid #aabd9a82;border-radius:5px;background:linear-gradient(148deg,#36574d,#203f45)}
++.garden-view-section-head{display:flex;align-items:center;justify-content:space-between;gap:7px}.garden-view-section-head h3{font-size:18px}
++.garden-view-slot-grid,.garden-view-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
++.homestead-ledger .garden-view-slot{display:grid;gap:5px;text-align:left;min-width:0;background:#203e43;border:1px solid #aac09c75;border-radius:5px;padding:8px}
++.homestead-ledger .garden-view-slot:hover{background:#35584b;border-color:#e1c88b}
++.garden-view-slot-stage{height:125px;display:grid;place-items:center;min-width:0;border:1px solid #9bb49b5e;border-radius:4px;background:radial-gradient(ellipse,#b6ca873b,transparent 72%),linear-gradient(130deg,#244c47,#214045)}
++.garden-view-slot-stage>.garden-view-art{width:100%;height:100%}.garden-view-slot>small{color:#b2cfb4;font-size:11px}
++.garden-view-slot>b{font-size:18px;color:#f5e3bc}
++.garden-view-vitals{display:grid;gap:4px}.garden-view-hp{height:6px;border-radius:3px;overflow:hidden;background:#133238;border:1px solid #7ea7915e;display:block}
++.garden-view-hp i{display:block;height:100%;background:linear-gradient(90deg,#83bd8c,#c5d4a0)}
++.garden-view-more{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#e9ce96;border-top:1px solid #b1bc9362;padding:6px 0 1px}
++.garden-view-more b{font-size:19px;line-height:1}
++.garden-view-mat{display:grid;place-items:center;width:72px;height:47px;border:4px solid #a78c62;border-radius:7px;background:repeating-linear-gradient(45deg,#91a779 0px,#91a779 3px,#9aad85 4px,#92a97c 7px);box-shadow:0 6px 0 #66573e,0 8px 12px #102c39a0;transform:perspective(120px) rotateX(27deg) rotateZ(-8deg);position:relative}
++.garden-view-mat[data-mat="1"]{background:repeating-linear-gradient(45deg,#84b6b8 0px,#84b6b8 3px,#9cc6c7 4px,#8cbabc 7px)}
++.garden-view-mat[data-mat="2"]{background:repeating-linear-gradient(45deg,#c69c70 0px,#c69c70 3px,#d4b187 4px,#c69c70 7px)}
++.garden-view-mat>i{width:6px;height:6px;border-radius:2px;background:#e6d5a2;position:absolute;top:9px;left:8px}.garden-view-mat>i:last-child{left:auto;right:8px}
++.homestead-ledger .garden-view-theme{display:grid;grid-template-rows:86px auto 1fr auto;gap:4px;padding:6px 8px;text-align:left;border:1px solid #a7b99c7b;border-radius:4px;background:#234449;color:#eedfba;min-width:0}
++.homestead-ledger .garden-view-theme[aria-pressed=true]{border-color:#dfc886;background:#425d4e}
++.garden-view-theme b{font-size:15px}.garden-view-theme small{font-size:11px}
++.garden-view-swatch{display:block;position:relative;min-width:0;background:radial-gradient(ellipse,#b6cba332,transparent 73%),#1b3b40;border:1px solid #a5baa15c;border-radius:4px}
++.garden-view-roof{position:absolute;left:18%;right:18%;height:35%;top:16%;background:repeating-linear-gradient(90deg,var(--g-roof) 0px,var(--g-roof) 8px,var(--g-edge) 9px,var(--g-roof) 10px);border-bottom:6px solid var(--g-edge);transform:skewX(-16deg);box-shadow:0 5px 8px #102c387f}
++.garden-view-post{position:absolute;top:45%;bottom:17%;width:5%;background:#957552;border-left:2px solid #c4a67b}.garden-view-post.post-a{left:22%}.garden-view-post.post-b{right:22%}
++.garden-view-cushion{position:absolute;left:28%;right:24%;bottom:13%;height:19%;background:var(--g-cloth);border:3px solid var(--g-border);transform:skewX(-16deg);box-shadow:0 3px 0 #775c45}
++.garden-view-theme>.garden-view-tag{justify-self:start}
++.garden-view-current,.garden-care-hero{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:center;border:1px solid #b4c09a9a;background:radial-gradient(ellipse at 15% 50%,#76966041,transparent 65%),linear-gradient(130deg,#3a594d,#224348);border-radius:5px;padding:12px}
++.garden-view-current .garden-view-slot-stage{height:127px}.garden-view-current>div,.garden-care-hero>div{display:grid;gap:5px}
++.garden-view-current h2,.garden-care-hero h2{font-size:24px}
++.garden-view-candidates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
++.homestead-ledger .garden-view-candidate{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:7px;padding:7px;align-items:center;background:#24464a;border:1px solid #9db5997f;border-radius:4px;text-align:left;color:#f0e1be}
++.garden-view-candidate .garden-view-art{width:70px;height:56px}.garden-view-candidate .garden-view-mat{width:54px;height:35px}
++.garden-view-candidate>span:nth-child(2){display:grid;min-width:0;gap:4px}.garden-view-candidate>span:nth-child(2)>b{font-size:14px}
++.homestead-ledger .garden-view-candidate[aria-pressed=true]{border-color:#e6c78a;background:#476451}
++.garden-view-preview{scroll-margin-top:8px}
++.garden-view-swap{display:grid;grid-template-columns:95px 1fr 22px 1fr;gap:5px;align-items:center;padding:6px;background:#1e3d43;border:1px solid #9eb39a64;border-radius:4px}
++.garden-view-swap.changed{border-color:#d0be83;background:#425f474f}
++.garden-view-swap>span{display:flex;gap:5px;align-items:center;min-width:0}
++.garden-view-swap>span>b{font-size:12px;overflow-wrap:anywhere;line-height:1.25}
++.garden-view-swap .garden-view-art{width:54px;height:42px;flex:none}.garden-view-swap .garden-view-mat{width:34px;height:25px;flex:none;border-width:2px}
++.garden-view-swap .garden-view-mat i{display:none}.garden-view-swap>i{font-style:normal;color:#e3c98b}
++.garden-care-hero{grid-template-columns:1fr 1.1fr}
++.garden-care-hero>.garden-view-art{height:220px;border:1px solid #b1c29a6f;border-radius:4px;background:radial-gradient(ellipse,#a1bd8b4d,transparent 72%),#214449}
++.garden-view-care-actions{display:grid;gap:8px}
++.garden-view-care-actions>article{display:grid;grid-template-columns:1fr minmax(126px,.32fr);gap:7px;align-items:center;border:1px solid #abbb9683;background:#214348;padding:8px 10px;border-radius:4px}
++.garden-view-care-actions>article>div{display:grid;gap:4px}.garden-view-care-actions>article b{color:#ead8b6;font-size:14px}
++@media(max-width:750px){
++ .garden-ledger-head{grid-template-columns:1fr;padding:10px;gap:7px}.garden-ledger-head h2{font-size:20px}.garden-ledger-head p{font-size:11px}
++ .garden-view-mode{grid-template-columns:1fr auto;align-items:center;gap:3px 6px;padding:6px}.garden-view-mode small,.garden-view-mode>b{grid-column:1}.garden-view-mode button{grid-column:2;grid-row:1/3;font-size:11px!important}.garden-view-mode>b{font-size:14px}
++ .garden-view-slot-grid{grid-template-columns:1fr;gap:6px}.homestead-ledger .garden-view-slot{grid-template-columns:94px 1fr;gap:3px 6px;padding:6px}
++ .garden-view-slot-stage{height:110px;grid-row:1/5}.garden-view-slot>small,.garden-view-slot>b,.garden-view-vitals,.garden-view-more{grid-column:2}
++ .garden-view-slot>b{font-size:16px}.garden-view-more{font-size:11px}
++ .garden-view-section{padding:8px;gap:6px}.garden-view-section-head h3{font-size:16px}.garden-view-section-head small{font-size:10px}
++ .garden-view-theme-grid{gap:5px}.homestead-ledger .garden-view-theme{grid-template-rows:58px auto 1fr auto;padding:4px;gap:3px}
++ .garden-view-theme>b{font-size:12px}.garden-view-theme small{font-size:10px;line-height:1.25}.garden-view-tag{font-size:10px;padding:3px 5px}
++ .garden-view-current{grid-template-columns:100px 1fr;gap:7px;padding:7px}.garden-view-current .garden-view-slot-stage{grid-row:auto;height:94px}.garden-view-current h2,.garden-care-hero h2{font-size:19px}
++ .garden-view-candidates{grid-template-columns:1fr}.homestead-ledger .garden-view-candidate{grid-template-columns:55px 1fr auto;padding:6px;gap:5px}
++ .garden-view-candidate .garden-view-art{width:55px;height:49px}.garden-view-candidate .garden-view-mat{width:46px;height:31px}
++ .garden-view-swap{grid-template-columns:1fr 14px 1fr;gap:4px;padding:5px}.garden-view-swap>small{grid-column:1/4}.garden-view-swap .garden-view-art{width:36px;height:33px}
++ .garden-view-swap>span>b{font-size:11px}.garden-view-swap .garden-view-mat{width:30px;height:21px}
++ .garden-care-hero{grid-template-columns:1fr;padding:8px;gap:7px}.garden-care-hero>.garden-view-art{height:128px}.garden-care-hero p{font-size:11px}
++ .garden-view-care-actions>article{grid-template-columns:1fr minmax(90px,.3fr);padding:7px}.garden-view-care-actions>article p{font-size:11px}
++}
++/* Prevent the legacy blue dialog hover from leaking into the garden folio. */
++#panelBody .garden-view .garden-view-candidate:hover:not([aria-pressed=true]):not(:disabled),#panelBody .garden-view .garden-view-theme:hover:not([aria-pressed=true]):not(:disabled),#panelBody .garden-view .garden-view-slot:hover:not(:disabled){background:#3b5b4e;border-color:#cfbe89;color:#f6e5c4}
++#panelBody .garden-view .garden-view-candidate[aria-pressed=true],#panelBody .garden-view .garden-view-theme[aria-pressed=true]{background:#476451;border-color:#e6c78a}
+diff --git a/lab/garden-view-check.mjs b/lab/garden-view-check.mjs
+new file mode 100644
+index 0000000..47cccba
+--- /dev/null
++++ b/lab/garden-view-check.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict';
++import {newHome,claim} from '../src/home.mjs';
++import {makePet} from '../src/battle.mjs';
++import {ranchBuild,ranchAssign} from '../src/ranch.mjs';
++import {chooseGarden,autoGarden,themeGarden,gardenCare,gardenAssignments,THEMES} from '../src/home-garden.mjs';
++import {companionGardenView,gardenSlotView,gardenCareView,renderGardenOverview,renderGardenSlot,renderGardenCare} from '../src/garden-view.mjs';
++const s={home:newHome(),party:[makePet('bud',1,'carry')],box:[makePet('bud',2,'bud-rest'),makePet('brook',3,'brook'),makePet('ember',4,'ember'),makePet('chimebird',2,'worker')],coins:0};
++claim(s.home);s.home.wood=9;s.home.stone=5;s.home.berry=2;
++assert(ranchBuild(s,'pasture'));assert(ranchAssign(s,'pasture','worker'));
++const readonly=fn=>{const b=JSON.stringify(s),v=fn();assert.equal(JSON.stringify(s),b);return v;};
++let v=readonly(()=>companionGardenView(s));assert.equal(v.mode,'auto');assert.equal(v.count,3);assert.equal(v.working,1);
++assert.equal(v.slots[0].pet.id,'bud-rest');assert.equal(v.slots[1].pet.id,'brook');assert(v.slots[0].pet.name.includes('芽角兽'));assert(!v.candidates.find(p=>p.id==='worker'||p.id==='carry'));assert(renderGardenOverview(v).includes('恢复自动安置'));
++assert(renderGardenOverview(v).includes(THEMES[0].roof));
++let p=readonly(()=>gardenSlotView(s,0,'brook'));assert.equal(p.slots[0].pet.id,'bud-rest');assert.equal(p.preview[0].pet.id,'brook');assert.equal(p.preview[1].pet.id,'bud-rest');assert(p.canConfirm);assert.equal(p.changed.length,2);assert(renderGardenSlot(p).includes('确认安置'));
++assert(chooseGarden(s,0,'brook'));assert.equal(gardenAssignments(s)[0].id,'brook');assert.equal(gardenAssignments(s)[1].id,'bud-rest');
++p=readonly(()=>gardenSlotView(s,0,null));assert(p.canConfirm);assert.equal(p.preview[0].pet,null);assert.equal(p.slots[0].pet.id,'brook');assert(!readonly(()=>gardenSlotView(s,0,'worker')).canConfirm);
++assert(chooseGarden(s,0,null));assert.equal(gardenAssignments(s)[0],null);assert(autoGarden(s));assert.equal(gardenAssignments(s)[0].id,'bud-rest');
++assert(themeGarden(s,'jade'));v=readonly(()=>companionGardenView(s));assert.equal(v.theme,'jade');assert.equal(s.home.berry,2);
++const pet=s.box[0];pet.hp-=8;
++const care=readonly(()=>gardenCareView(s,pet.id));assert(care.canFeed);assert.equal(care.after,pet.maxHp);assert(renderGardenCare(care).includes('灯果 2 → 1'));
++assert(gardenCare(s,pet.id,'fruit').ok);assert.equal(pet.hp,pet.maxHp);assert.equal(s.home.berry,1);assert.equal(gardenCareView(s,pet.id).canFeed,false);const hp=pet.hp,level=pet.level;
++assert(gardenCare(s,pet.id,'play').ok);assert.equal(pet.hp,hp);assert.equal(pet.level,level);assert.equal(s.home.berry,1);assert.equal(gardenCareView(s,'worker'),null);
++console.log('Real garden occupancy, manual swap/empty preview read-only, auto restoration and exact palette, work exclusion, care HP and one fruit cost passed.');
+diff --git a/lab/kilncrab-art-check.mjs b/lab/kilncrab-art-check.mjs
+index 6fd1712..ab205ae 100644
+--- a/lab/kilncrab-art-check.mjs
++++ b/lab/kilncrab-art-check.mjs
+@@ -62,7 +62,9 @@ for(const target of ['ember','brook','warden','chimebird','moonbat','crystalmole
+  const a=makePet('kilncrab',7,'a'),b=makePet(target,6,'b'),g=makeBattle(side?[b]:[a],side?[a]:[b],{seed:88});g.trainer=false;g.arenaKey='oasis';
+  const before=JSON.stringify(g),slots=slotsFor(g);
+  for(const move of ['crush','furnace','spark'])for(const mode of ['wind','launch','impact'])for(const raw of [.04,.30,.65,.999999]){
+-  const now=performance.now(),fx={mode,side,id:'a',target:'b',targets:['b'],move,slots,start:now-1000000*raw,dur:1000000,launched:true};
++  // Keep the same normalized pose near the final frame, with enough wall-clock
++  // slack for a parallel QA run not to expire a fixture between these calls.
++  const duration=1000000000,now=performance.now(),fx={mode,side,id:'a',target:'b',targets:['b'],move,slots,start:now-duration*raw,dur:duration,launched:true};
+   const f=arenaFrame(g,fx,1.8,null,1.7,5,900,null,true);
+   assert(f.items.every(Number.isFinite));assert.equal(JSON.stringify(g),before);
+   if(mode!=='wind'&&move!=='spark'){const c=f.meleeContact;assert(c&&c.gap>=.0449||c?.lateralGap>=.045,[target,side,move,mode,raw]);contactFrames++;}
+diff --git a/src/garden-view.mjs b/src/garden-view.mjs
+new file mode 100644
+index 0000000..cd06321
+--- /dev/null
++++ b/src/garden-view.mjs
+@@ -0,0 +1,50 @@
++// View-only presentation of the already existing physical companion garden.
++// No pet is duplicated or transferred, no power is gained by repeated play.
++import {COMPANION_GARDEN,THEMES,gardenState,gardenAssignments,chooseGarden} from './home-garden.mjs';
++import {ranchAssignedIds} from './ranch.mjs';
++import {SPECIES} from './creatures.mjs';
++import {rosterName} from './party-presentation.mjs';
++import {homesteadResources} from './homestead-view.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const image=(species,big=false)=>'<span class="garden-view-art" data-home-pet-art="'+esc(species)+'" '+(big?'data-hero="true"':'')+' aria-hidden="true"></span>';
++const slotArt=i=>'<span class="garden-view-mat" data-mat="'+i+'" aria-hidden="true"><i></i><i></i></span>';
++const tag=(s,cls='')=>'<span class="garden-view-tag '+cls+'">'+esc(s)+'</span>';
++const clone=s=>({home:structuredClone(s.home||{}),party:s.party||[],box:s.box||[],coins:s.coins});
++function partner(p,roster){
++ return p?{id:p.id,name:rosterName(roster,p),species:p.species,level:p.level,element:p.element,hp:p.hp,maxHp:p.maxHp,desc:SPECIES[p.species]?.desc||''}:null;
++}
++function stateView(s){
++ const q=gardenState(s),assigned=gardenAssignments(s),roster=[...s.party,...s.box],working=ranchAssignedIds(s);
++ const slots=COMPANION_GARDEN.slots.map((o,i)=>({i,name:o.n,preferred:o.preferred,pet:partner(assigned[i],roster)}));
++ const candidates=s.box.filter(p=>SPECIES[p.species]&&!working.has(p.id)).map(p=>({...partner(p,roster),slot:assigned.findIndex(q=>q?.id===p.id)}));
++ return {claimed:!!s.home.claimed,mode:q.mode,theme:q.theme,slots,candidates,count:slots.filter(q=>q.pet).length,working:working.size,resources:homesteadResources(s),berry:Number(s.home.berry)||0,cared:q.cared.slice()};
++}
++export function companionGardenView(state){return stateView(clone(state));}
++export function gardenSlotView(state,i,selection=undefined){
++ const s=clone(state),v=stateView(s),slot=v.slots[i];if(!slot)return null;
++ const selected=selection===null?null:v.candidates.find(p=>p.id===selection)||undefined;
++ const preview=selected!==undefined&&chooseGarden(s,i,selected?.id??null)?stateView(s).slots:null;
++ const changed=preview?preview.filter((q,j)=>q.pet?.id!==v.slots[j].pet?.id):[];
++ return {...v,slot,selected,preview,changed,canConfirm:!!preview};
++}
++export function gardenCareView(state,id){
++ const v=companionGardenView(state),p=v.slots.find(q=>q.pet?.id===id)?.pet;if(!p)return null;
++ return {p,berry:v.berry,canPlay:p.hp>0,canFeed:v.berry>0&&p.hp<p.maxHp,after:Math.min(p.maxHp,p.hp+15),cared:v.cared.includes(p.species)};
++}
++const health=p=>'<span class="garden-view-hp" role="progressbar" aria-label="生命" aria-valuemin="0" aria-valuemax="'+p.maxHp+'" aria-valuenow="'+p.hp+'"><i style="width:'+Math.round(p.hp/p.maxHp*100)+'%"></i></span>';
++const themePreview=t=>'<span class="garden-view-swatch" style="--g-roof:'+t.roof+';--g-edge:'+t.edge+';--g-cloth:'+t.cloth+';--g-border:'+t.border+'" aria-hidden="true"><i class="garden-view-roof"></i><i class="garden-view-post post-a"></i><i class="garden-view-post post-b"></i><i class="garden-view-cushion"></i></span>';
++export function renderGardenOverview(v){
++ return '<div class="homestead-ledger garden-view"><header class="garden-ledger-head"><div><small>暮铃镇 · 伙伴的家</small><h2>和旅伴一起歇脚</h2><p>寄存的伙伴可以在软垫上休息、在庭中玩耍。参与牧作的伙伴会去工作区，不会同时出现在这里。</p><div>'+tag(v.count+' / 3 位在庭院')+tag(v.working+' 位在牧作')+'</div></div><div class="garden-view-mode"><small>安置方式</small><b>'+(v.mode==='auto'?'按天赋自动安置':'手动安排')+'</b><button id="gardenAuto" '+(v.mode==='auto'?'disabled':'')+'>恢复自动安置</button></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>伙伴的休息处</h3><small>可单独调整</small></div><div class="garden-view-slot-grid">'+v.slots.map(q=>'<button class="garden-view-slot" data-garden-slot="'+q.i+'"><span class="garden-view-slot-stage">'+(q.pet?image(q.pet.species,true):slotArt(q.i))+'</span><small>'+esc(q.name)+' · '+esc(q.preferred.join(' / '))+'</small><b>'+esc(q.pet?.name||'空置')+'</b>'+(q.pet?'<span class="garden-view-vitals"><small>Lv.'+q.pet.level+' · '+esc(q.pet.element)+' · '+q.pet.hp+'/'+q.pet.maxHp+'</small>'+health(q.pet)+'</span>':'<small>可安置休息伙伴</small>')+'<span class="garden-view-more">调整伙伴 <b>›</b></span></button>').join('')+'</div></section><section class="garden-view-section"><div class="garden-view-section-head"><h3>庭院配色</h3><small>免费换装 · 不影响能力</small></div><div class="garden-view-theme-grid">'+THEMES.map(t=>'<button class="garden-view-theme" data-garden-theme="'+t.id+'" aria-pressed="'+(v.theme===t.id)+'">'+themePreview(t)+'<b>'+esc(t.n)+'</b><small>'+esc(t.s)+'</small>'+tag(v.theme===t.id?'当前配色':'应用配色',v.theme===t.id?'chosen':'')+'</button>').join('')+'</div></section><p class="home-note">庭院不增加经验、战斗属性或离线收益。要带伙伴上路，请到饲养中心领回。</p></div>';
++}
++const same=(a,b)=>a?.id===b?.id;
++const smallPet=(p,i)=>p?image(p.species):slotArt(i);
++export function renderGardenSlot(v){
++ const curr=v.slot.pet;
++ return '<div class="homestead-ledger garden-view"><header class="garden-view-current"><span class="garden-view-slot-stage">'+(curr?image(curr.species,true):slotArt(v.slot.i))+'</span><div><small>庭院安置 · '+esc(v.slot.preferred.join(' / '))+'偏好</small><h2>'+esc(v.slot.name)+'</h2><p>当前：'+esc(curr?.name||'空置')+'</p><small>安置只决定休息位置，不会改变携带、治疗或战斗状态。</small></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>选择安置伙伴</h3><small>仅显示没有参加牧作的寄存伙伴</small></div><div class="garden-view-candidates"><button class="garden-view-candidate" data-garden-select-empty aria-pressed="'+(v.selected===null)+'">'+slotArt(v.slot.i)+'<span><b>暂时空置</b><small>保留这一处休息垫</small></span>'+tag(v.selected===null?'已选择':'可选择',v.selected===null?'chosen':'')+'</button>'+v.candidates.map(p=>'<button class="garden-view-candidate" data-garden-select="'+esc(p.id)+'" aria-pressed="'+(v.selected?.id===p.id)+'">'+image(p.species)+'<span><b>'+esc(p.name)+'</b><small>Lv.'+p.level+' · '+esc(p.element)+' · '+p.hp+'/'+p.maxHp+'</small><small>'+esc(p.slot>=0?v.slots[p.slot].name:'暂未展示')+'</small></span>'+tag(v.selected?.id===p.id?'已选择':p.slot===v.slot.i?'在此休息':p.slot>=0?'可交换':'可安置',v.selected?.id===p.id?'chosen':'')+'</button>').join('')+'</div>'+(!v.candidates.length?'<p>没有空闲寄存伙伴。请先在饲养中心寄存，或在牧作区取消已安排的工作。</p>':'')+'</section>'+
++ (v.preview?'<section class="garden-view-section garden-view-preview"><div class="garden-view-section-head"><h3>安置预览</h3><small>确认后成为自选安置</small></div>'+v.preview.map((q,i)=>'<div class="garden-view-swap '+(same(q.pet,v.slots[i].pet)?'unchanged':'changed')+'"><small>'+esc(q.name)+'</small><span>'+smallPet(v.slots[i].pet,i)+'<b>'+esc(v.slots[i].pet?.name||'空置')+'</b></span><i>→</i><span>'+smallPet(q.pet,i)+'<b>'+esc(q.pet?.name||'空置')+'</b></span></div>').join('')+'<button class="home-primary" data-garden-confirm>确认安置</button></section>':'<p class="home-note">先选择伙伴，将显示三处休息位置是否发生交换。</p>')+
++ '<button class="garden-view-back" id="gardenBack">‹ 返回庭院</button></div>';
++}
++export function renderGardenCare(v){
++ const p=v.p;
++ return '<div class="homestead-ledger garden-view"><header class="garden-care-hero">'+image(p.species,true)+'<div><small>'+esc(p.element)+'属性 · 庭院休息</small><h2>'+esc(p.name)+'</h2><small>Lv.'+p.level+' · 生命 '+p.hp+'/'+p.maxHp+'</small>'+health(p)+'<p>'+esc(p.desc)+'</p></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>'+esc(p.hp<=0?'它还需要休息':v.cared?'它记得你的照顾':'它在熟悉的垫子旁休息')+'</h3><small>照料随心 · 无属性养成</small></div><div class="garden-view-care-actions"><article><div><b>拍拍它、陪它玩</b><p>让它回应你，不会增加经验或战斗力。</p></div><button data-garden-care="play" '+(v.canPlay?'':'disabled')+'>摸摸它</button></article><article><div><b>给它一颗灯果</b><p>'+(p.hp>=p.maxHp?'体力充足，不需要补给。':v.berry<=0?'行囊中没有灯果。':'生命 '+p.hp+' → '+v.after+'；灯果 '+v.berry+' → '+(v.berry-1))+'</p></div><button class="home-primary" data-garden-care="fruit" '+(v.canFeed?'':'disabled')+'>喂灯果</button></article></div></section><p class="home-note">领回伙伴请前往暮铃饲养中心。</p></div>';
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 3e68aa9..ed178b5 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {companionGardenView,gardenSlotView,gardenCareView,renderGardenOverview,renderGardenSlot,renderGardenCare} from './garden-view.mjs';
+ import {ranchOverview,ranchStationView,renderRanchOverview,renderRanchStation} from './ranch-view.mjs';
+ import {homesteadResources,homeOverview,renderHomeResources,renderHomeOverview,renderCropPicker,renderPlantedCrop} from './homestead-view.mjs';
+ import {SOUTH_SURVEY_MARKER,SOUTH_SURVEY_ART,SOUTH_SURVEY_LINES,southSurveySeen,noteSouthSurvey,southSurveyPlace,southSurveyJournal} from './south-survey.mjs';
+@@ -1324,22 +1325,34 @@ function handleRidge(n){
+ }
+ function gardenPanel(){
+  if(!state.home.claimed){homePanel();return;}
+- const q=homeGardenState(state),slots=gardenAssignments(state);
+- panel('伙伴庭院','<div class="garden-intro"><h3>让休息的伙伴有自己的地方</h3><p>庭院会安置真实休息伙伴，最多展示三位。这里的玩耍和装饰不会增加战斗数值或经验，不必每天回来打卡。已安排牧作的伙伴会实际去牧栏或育苗圃，不会同时出现在这里。</p></div><div class="garden-roster">'+COMPANION_GARDEN.slots.map((o,i)=>{const p=slots[i];return '<article class="garden-slot"><div class="garden-pet-preview" '+(p?'data-garden-art="'+p.species+'"':'')+'>'+(p?'':'<span>＋</span>')+'</div><div><small>'+o.n+'</small><b>'+(p?p.n:'空置')+'</b><small>'+(p?'Lv.'+p.level+' · '+p.hp+'/'+p.maxHp+' 生命':'还没有安置伙伴')+'</small></div><button data-garden-slot="'+i+'">调整</button></article>';}).join('')+'</div><div class="garden-auto"><span>目前：'+(q.mode==='auto'?'自动安置':'自选安置')+'</span><button id="gardenAuto" '+(q.mode==='auto'?'disabled':'')+'>自动安置</button></div><h3>庭院配色 · 免费切换</h3><div class="garden-themes">'+THEMES.map(t=>'<button data-garden-theme="'+t.id+'" aria-pressed="'+(t.id===q.theme)+'"><span class="garden-theme-swatch" style="--roof:'+t.roof+';--edge:'+t.edge+';--cloth:'+t.cloth+'"></span><b>'+t.n+'</b><small>'+t.s+'</small></button>').join('')+'</div>');
+- for(const e of $('panelBody').querySelectorAll('[data-garden-art]'))e.append(portrait(e.dataset.gardenArt,90,62));
+- $('panelBody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='gardenAuto'){autoGarden(state);save();gardenPanel();return;}if(b.dataset.gardenTheme){if(themeGarden(state,b.dataset.gardenTheme)){save();gardenPanel();toast('已更换庭院配色：'+THEMES.find(t=>t.id===b.dataset.gardenTheme).n);}return;}if(b.dataset.gardenSlot!==undefined)gardenSlotPanel(Number(b.dataset.gardenSlot));};
++ panel('伙伴庭院',renderGardenOverview(companionGardenView(state)));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
++  if(b.id==='gardenAuto'){if(autoGarden(state)){save();sound.commandFeedback('confirm');gardenPanel();}return;}
++  if(b.dataset.gardenTheme){if(themeGarden(state,b.dataset.gardenTheme)){save();sound.commandFeedback('select');gardenPanel();toast('已更换庭院配色：'+THEMES.find(t=>t.id===b.dataset.gardenTheme).n);}return;}
++  if(b.dataset.gardenSlot!==undefined){sound.commandFeedback('select');gardenSlotPanel(Number(b.dataset.gardenSlot));}
++ };
+ }
+-function gardenSlotPanel(i){
+- const slots=gardenAssignments(state),o=COMPANION_GARDEN.slots[i],free=state.box.filter(p=>!ranchAssignedIds(state).has(p.id));if(!o)return;
+- panel(o.n+' · 选择伙伴','<p>只显示正在休息的真实伙伴。同一位伙伴只会安置在一个位置。</p><button class="panel-row" data-garden-empty><b>暂时空置</b></button>'+free.map(p=>{const j=slots.findIndex(v=>v?.id===p.id);return '<button class="panel-row" data-garden-pet="'+p.id+'"><b>'+p.n+' · Lv.'+p.level+'</b><small>'+(j>=0?COMPANION_GARDEN.slots[j].n+' · 已安置':'尚未展示')+'</small></button>';}).join('')+(!free.length?'<p>没有空闲的休息伙伴。可在暮铃镇饲养中心寄存伙伴，或在牧作区取消安排。</p>':'')+'<button id="gardenBack">返回庭院</button>');
+- $('panelBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='gardenBack'){gardenPanel();return;}if(b.dataset.gardenPet||Object.hasOwn(b.dataset,'gardenEmpty')){if(chooseGarden(state,i,b.dataset.gardenPet||null)){save();gardenPanel();}}};
++function gardenSlotPanel(i,selection=undefined){
++ const v=gardenSlotView(state,i,selection);if(!v)return;
++ panel('伙伴庭院 · '+v.slot.name,renderGardenSlot(v));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
++  if(b.id==='gardenBack'){gardenPanel();return;}
++  if(b.dataset.gardenSelect||Object.hasOwn(b.dataset,'gardenSelectEmpty')){
++   sound.commandFeedback('select');gardenSlotPanel(i,b.dataset.gardenSelect||null);
++   $('panelBody').querySelector('.garden-view-preview')?.scrollIntoView({block:'nearest',behavior:'auto'});return;
++  }
++  if(Object.hasOwn(b.dataset,'gardenConfirm')&&v.canConfirm){
++   if(chooseGarden(state,i,v.selected?.id??null)){save();sound.commandFeedback('confirm');gardenPanel();}return;
++  }
++ };
+ }
+ function gardenPetPanel(n){
+- const p=state.box.find(v=>v.id===n.petId),q=homeGardenState(state);if(!p)return;
+- panel(p.n+' · 庭院照料','<div class="garden-pet-profile"><div id="gardenPetPortrait"></div><div><small>'+p.element+'属性 · 休息中</small><h3>'+p.n+' Lv.'+p.level+'</h3><div class="health"><i style="width:'+Math.round(p.hp/p.maxHp*100)+'%"></i></div><p>'+p.hp+'/'+p.maxHp+' 生命</p></div></div><p>'+SPECIES[p.species].desc+'</p><div class="quest-choice"><b>'+(p.hp<=0?'它仍需要照料。':q.cared.includes(p.species)?'它记得你的照顾。':'它正在自己熟悉的垫子旁休息。')+'</b><p>庭院互动是可选的，不额外提高战斗力。灯果恢复15点体力。</p></div><div class="party-buttons"><button data-garden-care="play" '+(p.hp<=0?'disabled':'')+'>摸摸它</button><button data-garden-care="fruit" '+(p.hp>=p.maxHp||!state.home.berry?'disabled':'')+'>喂灯果 · '+state.home.berry+'</button><small>领回伙伴请前往饲养中心。</small></div>');
+- $('gardenPetPortrait').append(portrait(p.species,120,95));$('panelBody').onclick=e=>{const b=e.target.closest('[data-garden-care]');if(!b||b.disabled)return;const r=gardenCare(state,p.id,b.dataset.gardenCare);if(!r.ok){toast(r.text);return;}
+-  if(r.first)ledgerOptional(state.journey,'home:care:'+p.species);setPartner();save();closePanel();
+-  gardenCareFx={petId:p.id,start:time,kind:r.kind};toast(r.kind==='fruit'?p.n+' 恢复了体力。':'你陪 '+p.n+' 玩了一会儿。');};
++ const v=gardenCareView(state,n.petId);if(!v)return;const p=v.p;
++ panel(p.name+' · 庭院照料',renderGardenCare(v));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{const b=e.target.closest('[data-garden-care]');if(!b||b.disabled)return;const r=gardenCare(state,p.id,b.dataset.gardenCare);
++  if(!r.ok){toast(r.text);return;}if(r.first)ledgerOptional(state.journey,'home:care:'+p.species);setPartner();save();closePanel();
++  gardenCareFx={petId:p.id,start:time,kind:r.kind};sound.commandFeedback('confirm');toast(r.kind==='fruit'?p.name+' 恢复了体力。':'你陪 '+p.name+' 玩了一会儿。');
++ };
+ }
+ function cottageMemoryPanel(selected=null){
+  const list=cottageMemories(state),current=list.find(m=>m.id===selected&&m.unlocked)||list.find(m=>m.unlocked);
