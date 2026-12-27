@@ -168,3 +168,6 @@ C444-R 后依次应用 `changzhouji/C445/from-C444-R-candidate.patch.gz`（解�
 
 ### C446 独立战斗指挥布局候选（2026-12-28）
 C445 后依次应用 `changzhouji/C446/from-C445-candidate.patch.gz`（解压，`git apply --check`，`git apply`，`node build.mjs`）。压缩 SHA-256 `e6f1145c924b16b53deb5d96292ca7173a468a491dea0361f18e7e4a45227408`，原始 SHA-256 `bced7c60e768e74c0b4e4add06563beb54f2fa4e6ae5107d8fa548e31e19aad2`。C445 完整 464 项回归通过；C446 实际 1363×936、1280×720、390×844 双宠时间轴战斗，固定目标与确认、可逆选择、独立说明滚动；实际伤害、盾、治疗、行动点均与预估核对，独立恢复与针对性回归通过，完整套件仍在运行。源代码候选备份，不部署，不覆盖 C428 稳定恢复链，不含个人存档、QA 运行时数据或托管配置。
+
+### C447 首章精灵大形轮廓候选（2026-12-28）
+C446 后依次应用 `changzhouji/C447/from-C446-candidate.patch.gz`（解压，`git apply --check`，`git apply`，`node build.mjs`）。压缩 SHA-256 `e91a4f92fd23a95f92ba5f14e63408dab7fd35bfc69a5a7e1a8618523184b159`，原始 SHA-256 `e535ef63c4624e4d4a62ff3260b88b3648a74f36ea718e6c8e5ec3f06e525f62`。真实 WebGL2 正面/侧面、飞行、放松与受伤叶铃对照；狐旧60件→40，鸟停驻69→44、受伤叶铃75→50；保留实际剧情身份、姿态、碰撞、技能和接触，8400 帧野外鸟类移动无碰撞，真实战斗精准防御与藤缠结算一致；针对性和独立恢复通过，完整回归运行中。不部署、不含个人存档或 QA 运行资产，C428稳定恢复链继续保留。
