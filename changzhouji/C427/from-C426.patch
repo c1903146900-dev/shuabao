@@ -1,0 +1,329 @@
+diff --git a/design/c427-ranch-personality.md b/design/c427-ranch-personality.md
+new file mode 100644
+index 0000000..7d3b4bd
+--- /dev/null
++++ b/design/c427-ranch-personality.md
+@@ -0,0 +1,9 @@
++# C427 · 同种生灵也有自己的劳动节奏
++参考 Palworld 官方游戏介绍 https://www.pocketpair.jp/en/games-en/palworld-en/ 关于伙伴按自身习性参与生产的功能思路，但不照搬游戏素材、自动化无限生产或最优性格刷取。本作已经以野外个体的性格决定真实收服资格；已拥有伙伴的性格进一步体现在日常行为，而非隐藏数值。
++- 牧作同一个物种的亲近、好胜、谨慎个体在同样工作时间中采用不同的前半段节奏、停顿、出发与收起姿势。谨慎个体拾取前回身确认附近，好胜个体出发更果断，亲近从容；旧档已拥有的守域/恋巢个体仍可保留，自然较安稳。全部仍使用原本的真实岗位、批次、产量、储备上限、健康与归属。每批时间完全相同，无性格优劣、刷性格奖励或新养成条。
++- 原育苗圃所有陆地伙伴都播放了喷水效果，与草/菌/盐生伙伴天赋矛盾。现在新增实际矮小分拣苗盘：芽角兽/林角鹿照料种苗，菌伞灵分拣孢苗，盐花狸整理果实，水泡獭等水系伙伴才执行润土动作；实际材料通过原生小道具的短弧到盘中，批次结算保持既有方法，没有额外掉落和收益。原生模型、站台与槽位不变；藏品手记已经采用的同一组五种线刻性格纹章进入牧作管理，不引入新按钮。
++- 全部36种可在牧作区工作的既有物种*五种个体性格进行实际场景函数验证：43380 个逐步姿态、5580 次可通行检查，以及苗圃动物实际模型端点与托盘的保守几何验算。早期托盘边界出现一个水泡獭模型顶点擦边，向外移0.1米，复验无交叠。三批全量（每批真实产出均一）、首次/第二次时间阈值、半轮存档序列化/重载测试均保持精确状态，性格不改变生产。各物种的四种工作循环/产物差异对应当前既有物种；不代表加入了新人或古旧存档之外可抓守域个体。
++- 实际桌面1363×936：真实家园牧作区 E 打开育苗圃，原生三位同种不同性格芽角兽，同样每80秒探索产出灯果1和种子1。选择谨慎④预览确切原工作与未完成进度重置条件，确认后实际安排变更，先前存储1批仍在，收取后0批、灯果0→1、花种2→3。离开面板在第一人称看到实际果苗分拣盘、三处活伙伴、谨慎芽角兽处于相应工作位置。实际刷新后谨慎持有者、0批、灯果1与花种3、已恢复11%未完成进度保持，收取按钮仍禁用。再选择谨慎水泡獭，真实进驻苗圃并以同一批时和产量运行。真实 390×844 窄屏隔离存档能比较三位同种性格、自动卷到确认预览，没有截断选择按钮，确认好胜③后实际存储保留。人物工作姿势末轮补充体重前倾/谨慎回看，对真实业务状态无变化；未声称实际浏览器录像逐帧演出或真实80秒自然流程对照，动作逐帧/时序由专项测试严格验证。
++- 原试玩不变，保持 source-only。
++
++最终完整独立回归 446 / 446 全部为0。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index 291b23a..dae307c 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -553,3 +553,16 @@
+ @media(max-width:520px){.cultivar-ledger{padding:9px;gap:7px}.cultivar-ledger-heading{gap:6px}.cultivar-ledger-heading h3{font-size:16px}.cultivar-ledger-heading p{font-size:11px}.cultivar-record{grid-template-columns:70px minmax(0,1fr)}.cultivar-record-detail{padding:7px}.cultivar-record-stock>span{padding:3px 2px}.cultivar-record-stock b{font-size:13px}}
+ .homestead-ledger .cultivar-record-art>span{position:relative;aspect-ratio:108/82;width:100%;height:auto;display:grid;place-items:center}
+ .homestead-ledger .cultivar-record-art canvas{position:static!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:108/82;max-height:none;max-width:100%}
++
++/* The same engraved personality glyph in the quiet home ledger. The
++   label remains present at phone width and does not encode productivity. */
++.owned-trait-mark{display:inline-flex;gap:4px;align-items:center;color:#bcd5b4;white-space:nowrap;line-height:1.2;font-size:11px;vertical-align:middle}
++.owned-trait-mark svg{width:17px;height:17px;flex:none}
++.owned-trait-mark b{font-size:11px;font-weight:600}
++.owned-trait-mark[data-owned-trait="bold"]{color:#edc884}
++.owned-trait-mark[data-owned-trait="cautious"]{color:#b9d7e1}
++.owned-trait-mark[data-owned-trait="nesting"]{color:#c5c6a2}
++.owned-trait-mark[data-owned-trait="territorial"]{color:#d8bda4}
++.ranch-work-temperament{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
++.ranch-work-temperament small{white-space:normal}
++.ranch-ledger-candidate .owned-trait-mark{margin-right:5px}
+diff --git a/lab/ranch-temperament-check.mjs b/lab/ranch-temperament-check.mjs
+new file mode 100644
+index 0000000..4415bc7
+--- /dev/null
++++ b/lab/ranch-temperament-check.mjs
+@@ -0,0 +1,85 @@
++import assert from 'node:assert/strict';
++import {RANCH,RANCH_PROFILES,ranchBuild,ranchAssign,ranchActors,ranchCollect,tickRanch,ranchState} from '../src/ranch.mjs';
++import {ranchWorkerFrame,ranchWorkEffects} from '../src/ranch-art.mjs';
++import {ranchTemperament,ranchWorkPhase,ranchNurseryMethod,NURSERY_TRAY} from '../src/ranch-personality.mjs';
++import {newHome,claim} from '../src/home.mjs';
++import {makePet} from '../src/battle.mjs';
++import {motionFamily} from '../src/battle-motion.mjs';
++import {animal} from '../src/creatures.mjs';
++import {rotatePose} from '../src/pose.mjs';
++import {ranchStationView,renderRanchStation} from '../src/ranch-view.mjs';
++import {createWorld,ground,canWalk} from '../src/world.mjs';
++const world=createWorld(),all=['friendly','bold','cautious','nesting','territorial'],methods={};
++let n=0,poses=0,clearance=0,maxStep=0,trayHits=[];
++for(const [species,profile] of Object.entries(RANCH_PROFILES)){
++ const st=RANCH.stations.find(x=>x.id===profile.role),sig=new Set();
++ for(const k of all){
++  const pet={...makePet(species,3,k+'-'+species),personality:k},start=ranchTemperament(pet);
++  assert.equal(start.id,k);
++  let prev=0;for(let i=0;i<=200;i++){const u=i/200,v=ranchWorkPhase(u,pet);assert(v>=prev-1e-10&&v>=0&&v<=1);prev=v;}assert.equal(prev,1);
++  const worker=(i)=>ranchWorkerFrame(st,pet,{progress:i/240*st.interval,batches:0},motionFamily(species),ground,i*.04);
++  let a0=null,batches=0,stages=new Set(),samples=[];
++  for(let j=0;j<=240;j++){
++   const a=worker(j);assert.equal(a.personality,k);assert(a.working&&Number.isFinite(a.x)&&Number.isFinite(a.z));
++   assert(Math.abs(a.x-st.x)<=1.12&&Math.abs(a.z-st.z)<=1.05);
++   if(a0){const d=Math.hypot(a.x-a0.x,a.z-a0.z);maxStep=Math.max(maxStep,d);assert(d<.25,species+' discontinuity '+d);}
++   a0=a;stages.add(a.stage);poses++;
++   if(j%8===0){assert(canWalk(world,a.x,a.z,ground(a.x,a.z),.16,.55));clearance++;}
++   if(j%6===0&&st.id==='nursery'){
++    const parts=[];animal(parts,a,j*.04,a.motion);
++    for(let l=0;l<parts.length;l+=11){
++     const [x,y,z,w,h,d,,,,rot]=parts.slice(l,l+11);
++     for(const X of [-1,1])for(const Y of [-1,1])for(const Z of [-1,1]){
++      const v=rotatePose([X*w/2,Y*h/2,Z*d/2],rot),xx=x+v[0]-st.x,zz=z+v[2]-st.z,yy=y+v[1]-ground(st.x,st.z);
++      if(Math.abs(xx-NURSERY_TRAY.x)<NURSERY_TRAY.halfX&&Math.abs(zz-NURSERY_TRAY.z)<NURSERY_TRAY.halfZ&&yy>.16&&yy<NURSERY_TRAY.height+.04)trayHits.push([species,k,j,xx,zz,yy]);
++     }
++    }
++   }
++   if(j%15===0)samples.push([a.x,a.z,a.pose.pitch]);
++  }
++  sig.add(JSON.stringify(samples));assert(stages.size>1);
++  if(st.id==='nursery'){
++   const method=ranchNurseryMethod(species);methods[species]=method;
++   assert(stages.has(method));if(method!=='water')assert(!stages.has('water'));
++   // Each non-aquatic nursery pose deposits a real kind of material into
++   // the nearby tray; only real water workers draw a water trajectory.
++   const a=Array.from({length:241},(_,j)=>worker(j)).find(x=>x.stage===method&&x.cycle>.58&&x.cycle<.64);
++   assert(a);const items=[];ranchWorkEffects(items,st,{task:st.id,species:species,...a},profile,ground,1);assert(items.length&&items.every(Number.isFinite));
++  }
++  const s={home:newHome(),party:[],box:[pet]},stock=s.home;claim(stock);stock.wood=12;stock.stone=12;
++  assert(ranchBuild(s,st.id)&&ranchAssign(s,st.id,pet.id));
++  const before=pet.hp;for(let i=0;i<st.interval*3;i++)tickRanch(s,1);
++  const state=s.home.ranch[st.id],rest=ranchActors(s,1,ground)[0];assert.equal(state.batches,3);assert.equal(pet.hp,before);assert.equal(rest.stage,'rest');assert(!rest.working&&!rest.carry);
++  const output=ranchCollect(s,st.id);for(const [key,count] of Object.entries(profile.yield))assert.equal(output[key],count*3);
++  assert.equal(Object.values(output).reduce((a,b)=>a+b,0),6);assert(!ranchCollect(s,st.id));
++  n++;
++ }
++ assert(sig.size===5,species+' individual style remains distinguishable');
++}
++assert.equal(trayHits.length,0,JSON.stringify(trayHits.slice(0,6)));
++const pet=(id,trait)=>({...makePet('bud',4,id),personality:trait}),s={home:newHome(),party:[],box:[pet('a','friendly'),pet('b','bold'),pet('c','cautious')],coins:12};
++claim(s.home);s.home.wood=10;s.home.stone=10;assert(ranchBuild(s,'nursery')&&ranchAssign(s,'nursery','a'));
++const before=JSON.stringify(s),v=ranchStationView(s,'nursery','c'),html=renderRanchStation(v);
++assert.equal(JSON.stringify(s),before);assert.equal(v.worker.temperament.name,'亲近');assert.equal(v.selected.temperament.name,'谨慎');
++for(const text of ['亲近','好胜','谨慎','确认安排','每批约 80 秒探索','灯果 ×1、花种 ×1'])assert(html.includes(text),text);
++assert.equal(v.stored[0].output,v.stored[1].output);assert.equal(v.stored[1].output,v.stored[2].output);
++// Equal elapsed exploration gives exactly equal stock at the first and
++// second checkpoints, including a mid-cycle serialization/recovery. The
++// actual visual trajectories differ without changing the work timer.
++const runs=all.map(k=>{
++ const w={home:newHome(),party:[],box:[pet(k,k)]};claim(w.home);w.home.wood=8;w.home.stone=8;
++ assert(ranchBuild(w,'nursery')&&ranchAssign(w,'nursery',k));
++ for(let i=0;i<79;i++)assert(!tickRanch(w,1));
++ assert.equal(w.home.ranch.nursery.batches,0);assert(tickRanch(w,1));assert.equal(w.home.ranch.nursery.batches,1);
++ const first=ranchCollect(w,'nursery');assert.equal(first.seed,1);assert.equal(first.berry,1);
++ for(let i=0;i<36;i++)tickRanch(w,1);
++ const loaded=JSON.parse(JSON.stringify(w));ranchState(loaded);
++ assert.equal(loaded.home.ranch.nursery.progress,36);
++ assert.deepEqual(ranchActors(w,11,ground),ranchActors(loaded,11,ground));
++ for(let i=0;i<43;i++)assert(!tickRanch(loaded,1));
++ assert.equal(loaded.home.ranch.nursery.batches,0);assert(tickRanch(loaded,1));assert.equal(loaded.home.ranch.nursery.batches,1);
++ const second=ranchCollect(loaded,'nursery');assert.deepEqual(first,second);
++ assert(!ranchCollect(loaded,'nursery'));return {first,second,stock:[loaded.home.seed,loaded.home.berry]};
++});
++assert(runs.every(v=>JSON.stringify(v)===JSON.stringify(runs[0])));
++console.log({allSpeciesTemperaments:n,poses,clearance,maxStep,methods,noTrayModelOverlap:trayHits.length===0,identicalYieldAndIntervals:true});
+diff --git a/src/encounter-identity.mjs b/src/encounter-identity.mjs
+index 1d52212..89e572c 100644
+--- a/src/encounter-identity.mjs
++++ b/src/encounter-identity.mjs
+@@ -21,6 +21,12 @@ export function encounterIdentityModel(disposition,peer,space,peerName=''){
+  return {id,tone:trait.tone,glyph:trait.glyph,personality:disposition?.name||'谨慎',title,detail,kind,peerLine,roomLine,space:!!space,canRecruit:!!(space&&disposition?.allowed),anyCapture:!!(space&&(disposition?.allowed||peer?.allowed))};
+ }
+ const icon=(d)=>'<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
++// Same engraved trait mark in companion-facing interfaces; no capture
++// state is attached to an already owned individual.
++export function renderTraitMark(id,name){
++ const key=Object.hasOwn(traits,id)?id:'cautious';
++ return '<span class="owned-trait-mark" data-owned-trait="'+key+'">'+icon(traits[key].glyph)+'<b>'+esc(name)+'</b></span>';
++}
+ function stateGlyph(k){
+  const g={stay:'M3 10h18 M6 10V6l6-3 6 3v4M5 10v10h14V10M10 20v-5h4v5',greet:'M4 4h16v12H9l-5 4V4Z M8 9h8M8 12h5',full:'M8 7V4h8v3M5 7h14l2 13H3L5 7Z M9 12h6',open:'M8 11l4 4 8-8M20 13v7H4V4h12'};
+  return icon(g[k]||g.greet);
+diff --git a/src/ranch-art.mjs b/src/ranch-art.mjs
+index 7dc5d10..3f1af36 100644
+--- a/src/ranch-art.mjs
++++ b/src/ranch-art.mjs
+@@ -7,6 +7,7 @@ import {facetTag,hullTag} from './faceted-geometry.mjs';
+ import {packRotation,unpackRotation} from './pose.mjs';
+ import {resourceToken} from './resource-art.mjs';
+ import {clamp,smooth,lerp} from './math.mjs';
++import {ranchTemperament,ranchWorkPhase,ranchWorkSlope,ranchNurseryMethod,NURSERY_TRAY} from './ranch-personality.mjs';
+ 
+ const wood='#927653',dark='#695b49',pale='#d8c49b',metal='#8a9b91',moss='#7b986e';
+ const F=facetTag,H=hullTag;
+@@ -103,6 +104,15 @@ function ranchStationBase(out,st,ground){
+   }
+   B(.98,.31,.05,.36,.27,.38,'#809d92',H(MAT.CERAMIC));
+   B(.98,.49,.05,.30,.065,.30,pale,F(MAT.CERAMIC));
++  // Ground-side tray is a real destination for seed and leaf workers.
++  // It is in the same station, apart from the watering basin and basket.
++  const tray=NURSERY_TRAY;
++  B(tray.x,.207,tray.z,.39,.085,.36,'#806b50',F(MAT.WOOD));
++  B(tray.x,.264,tray.z,.36,.045,.33,'#625c48',F(MAT.WOOD));
++  for(const ax of [-.18,.18])B(tray.x+ax,.278,tray.z,.06,.105,.36,pale,F(MAT.WOOD));
++  for(const az of [-.16,.16])B(tray.x,.278,tray.z+az,.38,.105,.06,wood,F(MAT.WOOD));
++  for(let j=0;j<3;j++){const dx=(j-1)*.098;B(tray.x+dx,.315,tray.z,.078,.07,.086,j===1?'#a6bb83':'#c1ad75',H(MAT.LEAF),j*.4);}
++
+   // A glazed water jar and copper hook are silhouette details, not pickups.
+   B(-1.08,.54,.94,.36,.35,.38,'#638d90',H(MAT.CERAMIC));
+   B(-1.08,.77,.94,.22,.12,.24,'#aab9a1',F(MAT.CERAMIC));
+@@ -157,32 +167,44 @@ export function ranchWorkerFrame(st,pet,r,f,ground,t){
+  const working=pet.hp>0&&r.batches<3;
+  // Four visible work trips per actual stored batch. No separate reward
+  // timer, no extra inventory, pause as soon as this real worker is full.
+- const cycle=clamp((Number(r.progress)||0)/st.interval,0,1)*4%1;
++ const raw=clamp((Number(r.progress)||0)/st.interval,0,1)*4%1,temper=ranchTemperament(pet),cycle=ranchWorkPhase(raw,pet),method=st.id==='nursery'?ranchNurseryMethod(pet.species):null;
+  let off,style={};
+  const source=[-.75,-.42],drop=[.26,-.49];
+  if(st.id==='nursery'&&f==='swim'){
+   const a=cycle*Math.PI*2,x=-.54+Math.cos(a)*.29,z=-.035+Math.sin(a)*.14;
+   off={x,z,yaw:Math.atan2(-Math.sin(a),-Math.cos(a)),motion:.23,carry:cycle>.34&&cycle<.64,stage:cycle>.34&&cycle<.64?'water':'swim',activity:Math.sin(a)*.5+.5};
+  }else if(st.id==='nursery'){
+-  off=workLoop(cycle,[-.68,-.96],[.45,-.65],Math.PI,Math.PI);
+-  if(off.stage==='deposit')off.stage='water';
++  const destination=[.45,-.65],dropYaw=method==='water'?Math.PI:Math.atan2(NURSERY_TRAY.x-destination[0],-(NURSERY_TRAY.z-destination[1]));
++  off=workLoop(cycle,[-.68,-.96],destination,Math.PI,dropYaw);
++  if(off.stage==='deposit')off.stage=method;
+  }else off=workLoop(cycle,source,drop,Math.PI,.68);
+  if(!working){
+   const sw=f==='swim'&&st.id==='nursery';
+-  off={x:sw?-.54:source[0],z:sw?-.035:source[1],yaw:sw?1.0:Math.PI,motion:.035,carry:false,stage:'rest',activity:0};
++  const restingSource=st.id==='nursery'?[-.68,-.96]:source;
++  off={x:sw?-.25:restingSource[0],z:sw?-.035:restingSource[1],yaw:Math.PI,motion:.035,carry:false,stage:'rest',activity:0};
+  }
++ // Personality is readable even with the label hidden. Cautious workers
++ // check their immediate surroundings before each pick; confident ones
++ // commit their weight to the outgoing trip, without leaving the lane.
++ const check=working&&off.stage==='gather'&&!off.carry?clamp(cycle/.14,0,1):0,checkEnvelope=Math.sin(Math.PI*check);
++ if(temper.id==='cautious')off.yaw+=.34*Math.sin(check*Math.PI*2)*checkEnvelope;
++ else if(temper.id==='territorial')off.yaw+=.17*Math.sin(check*Math.PI*2)*checkEnvelope;
++ const intentLean=working&&temper.id==='bold'&&off.stage==='carry'?.07*off.motion:0;
++ // Match the gait amplitude to each individual's actual phase velocity.
++ if(working&&['carry','return','swim'].includes(off.stage))off.motion=clamp(off.motion*ranchWorkSlope(raw,pet),.04,.73);
+  const x=st.x+off.x,z=st.z+off.z,sw=f==='swim',fly=f==='fly',heavy=f==='heavy',base=ground(x,z)+(sw?.235:.175);
+  // A hovering animal folds near its source, and walks/settles naturally.
+  const lift=fly?(.07+.16*off.motion+.04*Math.sin(t*2.3)):0;
+  if(fly){style.wingFold=clamp(.67-off.motion*.95,0,.9);style.wingMove=clamp(.18+off.motion,0,1);}
+  if(pet.species==='crystalmole'&&off.stage==='gather')style.digAction=off.activity;
+- const bend=(off.stage==='gather'||off.stage==='deposit'||off.stage==='water')?off.activity:0;
++ const bend=['gather','deposit','water','tend','spore','sort'].includes(off.stage)?off.activity:0;
+  // Keep the visibly large animals inside their own working plot. They are
+  // the actual owned companion model, not an unrelated proxy or clone.
+  const sizes={sandear:.53,skybell:.54,veilwing:.52,crownback:.55,mistcub:.57,brook:.55,tidetail:.49,rillisk:.43,lichenback:.55,sandlizard:.55,reedfin:.44,mirrorfin:.37,tideeel:.33};
+  const scale=sizes[pet.species]??(sw?.47:heavy?.56:fly?.65:.68);
+- return {y:base+lift,scale,working,cycle,...off,...style,x,z,
+-  pose:{family:f,pitch:-.10*bend+.035*off.motion*Math.sin(cycle*31),roll:.035*off.motion*Math.sin(cycle*25),squash:1-.07*bend,pivot:sw?.38:.21,lift:0}};
++ return {y:base+lift,scale,working,cycle,rawCycle:raw,personality:temper.id,method,...off,...style,x,z,
++  pose:{family:f,pitch:(-.10-temper.soft*.25)*bend-intentLean+.035*off.motion*Math.sin(cycle*31),
++   roll:(.035+temper.soft*.07)*off.motion*Math.sin(cycle*25),squash:1-(.07+temper.soft*.07)*bend,pivot:sw?.38:.21,lift:0}};
+ }
+ export function ranchWorkEffects(out,st,a,profile,ground,t){
+  if(!a.working)return;
+@@ -200,6 +222,19 @@ export function ranchWorkEffects(out,st,a,profile,ground,t){
+   else if(kind==='lensShard')lensToken(out,px,py-.12,pz,.66*(1-.15*u),a.yaw);
+   else resourceToken(box,out,kind,px,py,pz,.76*(1-.15*u),a.yaw);
+  }
++ if(a.task==='nursery'&&a.method&&a.method!=='water'&&(a.carry||(['tend','spore','sort'].includes(a.stage)&&a.cycle>=.58&&a.cycle<.65))){
++  const delivering=['tend','spore','sort'].includes(a.stage)&&a.cycle>=.58, u=delivering?E((a.cycle-.58)/.07):0;
++  const kind=a.method==='sort'?'berry':'seed',x=lerp(X,st.x+NURSERY_TRAY.x,u),z=lerp(Z,st.z+NURSERY_TRAY.z,u),y=lerp(a.y+.33*a.scale/.68,ground(st.x,st.z)+NURSERY_TRAY.height,u)+.10*Math.sin(u*Math.PI);
++  resourceToken(box,out,kind,x,y,z,.52*(1-.10*u),a.yaw);
++  // A rooting/seed sorting companion does not emit water. Tiny local
++  // fragments draw attention to the physical tray, not another reward.
++  if(delivering&&a.activity>.25&&a.method!=='sort'){
++   for(let j=0;j<(a.method==='spore'?4:2);j++){
++    const v=(u+j*.17)%1,angle=j*2.4;
++    box(out,st.x+NURSERY_TRAY.x+Math.cos(angle)*.09*v,ground(st.x,st.z)+NURSERY_TRAY.height+.12*Math.sin(v*Math.PI),st.z+NURSERY_TRAY.z+Math.sin(angle)*.09*v,.033,.037,.031,a.method==='spore'?'#d4bd8a':'#a8bc81',angle,H(.025));
++   }
++  }
++ }
+  if(a.stage==='water'){
+   // Water follows the real animal→plant trajectory, no decorative HUD.
+   const TX=st.x+.42,TZ=st.z+.92,TY=ground(st.x,st.z)+.76;
+diff --git a/src/ranch-personality.mjs b/src/ranch-personality.mjs
+new file mode 100644
+index 0000000..2e04c3e
+--- /dev/null
++++ b/src/ranch-personality.mjs
+@@ -0,0 +1,26 @@
++// Owned individual temperaments shape how companions do their work, never
++// the numerical yield, batch time, strength, capture rules, or assignment
++// eligibility. No roll rerolling or "best" economic personality incentive.
++import {ownedDisposition} from './field-disposition.mjs';
++import {clamp} from './math.mjs';
++const tendencies=Object.freeze({
++ friendly:{pace:.014,soft:.04,brief:'从容，喜欢顺手整理周围',detail:'动作舒展，做完一件再从容开始下一件。'},
++ bold:{pace:.062,soft:-.015,brief:'干脆，行动更利落',detail:'出发果断，到了工作位置再停稳。'},
++ cautious:{pace:-.058,soft:.15,brief:'谨慎，先确认再行动',detail:'开始前多停留片刻，确认周围再继续。'},
++ nesting:{pace:-.021,soft:.10,brief:'安稳，喜欢熟悉的作业区',detail:'在熟悉的位置保持平稳节奏。'},
++ territorial:{pace:.028,soft:.065,brief:'专注，留意工作区边缘',detail:'动作有条理，不会离开自己熟悉的位置。'}
++});
++export function ranchTemperament(p){
++ const d=ownedDisposition(p),v=tendencies[d.id]||tendencies.friendly;
++ return {id:d.id,name:d.name,...v};
++}
++export function ranchWorkPhase(raw,p){
++ const u=clamp(Number(raw)||0,0,1),{pace}=ranchTemperament(p);
++ return clamp(u+pace*Math.sin(u*Math.PI*2),0,1);
++}
++export const ranchWorkSlope=(raw,p)=>1+ranchTemperament(p).pace*Math.PI*2*Math.cos(clamp(Number(raw)||0,0,1)*Math.PI*2);
++// Water families can genuinely water a plant. Leaf, fungus and seed
++// specialists use the real dry sorting tray instead of emitting water.
++const nurseryMethods=Object.freeze({bud:'tend',grovehart:'tend',parasol:'spore',saltcat:'sort'});
++export const ranchNurseryMethod=species=>nurseryMethods[species]||'water';
++export const NURSERY_TRAY=Object.freeze({x:1.24,z:-.68,halfX:.20,halfZ:.19,height:.32});
+diff --git a/src/ranch-view.mjs b/src/ranch-view.mjs
+index b8737ec..0b3c2ff 100644
+--- a/src/ranch-view.mjs
++++ b/src/ranch-view.mjs
+@@ -4,6 +4,8 @@
+ import {RANCH,RANCH_PROFILES,ranchState,ranchReadiness,ranchReady,ranchYieldText} from './ranch.mjs';
+ import {rosterName} from './party-presentation.mjs';
+ import {homesteadResources,renderHomeResources} from './homestead-view.mjs';
++import {ranchTemperament} from './ranch-personality.mjs';
++import {renderTraitMark} from './encounter-identity.mjs';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const clip=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+ const label={wood:'木材',stone:'石料',fiber:'纤料',seed:'花种',berry:'灯果'};
+@@ -13,7 +15,7 @@ const badge=(text,tone='')=>'<span class="ranch-ledger-badge '+tone+'">'+esc(tex
+ const meter=(value,max,aria)=>'<span class="ranch-ledger-track" role="progressbar" aria-label="'+esc(aria)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct(value,max)+'"><i style="width:'+pct(value,max)+'%"></i></span>';
+ function viewPet(p,roster){
+  const profile=RANCH_PROFILES[p.species];
+- return {id:p.id,species:p.species,name:rosterName(roster,p),level:p.level,hp:p.hp,maxHp:p.maxHp,job:profile?.job,output:profile?ranchYieldText(profile.yield):''};
++ return {id:p.id,species:p.species,name:rosterName(roster,p),level:p.level,hp:p.hp,maxHp:p.maxHp,job:profile?.job,temperament:ranchTemperament(p),output:profile?ranchYieldText(profile.yield):''};
+ }
+ function snapshot(state){
+  const s={home:structuredClone(state.home||{}),box:state.box||[],party:state.party||[],coins:state.coins};
+@@ -44,13 +46,13 @@ const routeStrip=(v,locked)=>'<div class="ranch-ledger-route"><div><b>去饲养
+ export function renderRanchOverview(v){
+  return '<div class="homestead-ledger ranch-ledger">'+renderHomeResources(v.resources)+'<header class="ranch-ledger-summary"><div><small>暮铃 · 伙伴牧作</small><h2>伙伴各得其所</h2><p>旅人在外探索时，安置在这里的伙伴会按照各自天赋整理材料。</p><div class="ranch-ledger-counts">'+badge(v.builtCount+' / 3 建成')+badge(v.workerCount+' / 3 已安排')+badge(v.workingCount+' 正在工作','working')+'</div></div><div class="ranch-ledger-stash"><small>待收产物 · '+v.readyCount+' 处</small><b>'+esc(v.readyOutput||'没有待收产物')+'</b><button class="home-primary" data-ranch-collect-all '+(v.readyCount?'':'disabled')+'>收取全部产物</button></div></header><section class="ranch-ledger-grid" aria-label="牧作设施">'+v.stations.map(s=>
+  '<button class="ranch-ledger-station" data-ranch-station="'+s.id+'">'+art('ranch',s.id,true)+'<span class="ranch-ledger-station-head"><span><small>'+esc(s.role)+'</small><b>'+esc(s.name)+'</b></span>'+badge(s.status,tone(s))+'</span>'+
+- '<span class="ranch-ledger-body">'+(s.worker?'<span class="ranch-ledger-worker-mini">'+art('pet',s.worker.species)+'<span><b>'+esc(s.worker.name)+'</b><small>'+esc(s.worker.job)+'</small></span></span>':'<small>'+esc(staffing(s))+'</small>')+
++ '<span class="ranch-ledger-body">'+(s.worker?'<span class="ranch-ledger-worker-mini">'+art('pet',s.worker.species)+'<span><b>'+esc(s.worker.name)+'</b><small>'+esc(s.worker.job)+' · '+esc(s.worker.temperament.name)+'</small></span></span>':'<small>'+esc(staffing(s))+'</small>')+
+  '<span class="ranch-ledger-output"><small>'+(!s.built?'建造需':s.batches?'已存产物':s.worker?'每批产物':'设施用途')+'</small><b>'+esc(!s.built?ranchYieldText(Object.fromEntries(s.costs.map(z=>[z.key,z.need]))):s.batches?s.stock:s.worker?s.worker.output:s.desc)+'</b></span>'+
+  (s.built?'<span class="ranch-ledger-storage"><span>存储 '+s.batches+' / 3 批</span>'+meter(s.batches,3,'存储容量')+'</span>':'')+'</span><span class="ranch-ledger-station-more">查看与管理 <b>›</b></span></button>').join('')+'</section><p class="home-note">伙伴在旅途中自然照料牧栏，无需添料。领走产物不会中断伙伴的工作。</p></div>';
+ }
+ function renderCandidate(p,v){
+  const current=p.id===v.worker?.id,selected=p.id===v.selected?.id,disabled=current||p.hp<=0;
+- return '<button class="ranch-ledger-candidate" data-ranch-select="'+esc(p.id)+'" aria-pressed="'+selected+'" '+(disabled?'disabled':'')+'>'+art('pet',p.species)+'<span><b>'+esc(p.name)+'</b><small>Lv.'+p.level+' · '+esc(p.job)+'</small><small>'+esc(p.output)+'</small></span>'+badge(current?'已安排':p.hp<=0?'待诊疗':selected?'已选择':'可安排',current?'working':selected?'ready':'')+'</button>';
++ return '<button class="ranch-ledger-candidate" data-ranch-select="'+esc(p.id)+'" aria-pressed="'+selected+'" '+(disabled?'disabled':'')+'>'+art('pet',p.species)+'<span><b>'+esc(p.name)+'</b><small>Lv.'+p.level+' · '+esc(p.job)+'</small><small>'+renderTraitMark(p.temperament.id,p.temperament.name)+' '+esc(p.output)+'</small></span>'+badge(current?'已安排':p.hp<=0?'待诊疗':selected?'已选择':'可安排',current?'working':selected?'ready':'')+'</button>';
+ }
+ export function renderRanchStation(v,locked=false){
+  const head='<header class="ranch-ledger-detail">'+art('ranch',v.id,true)+'<div><small>'+esc(v.role)+' · 旅人牧作</small><h2>'+esc(v.name)+'</h2>'+badge(v.status,tone(v))+'<p>'+esc(v.desc)+'</p></div></header>';
+@@ -58,11 +60,11 @@ export function renderRanchStation(v,locked=false){
+  if(!v.built){
+   content='<section class="ranch-ledger-block"><div class="ranch-ledger-section-head"><h3>建造所需</h3><small>'+esc(staffing(v))+'</small></div><div class="ranch-ledger-costs">'+v.costs.map(c=>'<div class="ranch-ledger-cost">'+art('item',c.key)+'<span><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.owned+(c.owned>=c.need?' → '+c.after:' · 还差 '+(c.need-c.owned))+'</small></span></div>').join('')+'</div><button class="home-primary" data-ranch-build '+(v.canBuild?'':'disabled')+'>'+(v.canBuild?'建造 '+esc(v.name):'材料不足')+'</button><p>确认后消耗材料，设施会实际出现在牧作区的石台上。</p></section>';
+  }else{
+-  content='<section class="ranch-ledger-block ranch-ledger-work"><div class="ranch-ledger-section-head"><h3>当前工作</h3>'+badge(v.status,tone(v))+'</div><div class="ranch-ledger-job">'+(v.worker?art('pet',v.worker.species,true):'<span class="ranch-ledger-empty">空</span>')+'<div><h3>'+esc(v.worker?.name||'尚未安排伙伴')+'</h3><p>'+esc(v.worker?v.worker.job:'选择已寄存且适合这份工作的伙伴。')+'</p>'+(v.worker?'<small>每批约 '+v.interval+' 秒探索 · '+esc(v.worker.output)+'</small>':'')+(v.status==='工作中'?meter(v.progress,v.interval,'当前工作进度')+'<small>下一批约 '+v.remaining+' 秒有效探索</small>':v.status==='储满暂停'?'<small>最多储存三批，收取后自然继续。</small>':v.status==='休息中'?'<small>伙伴需要诊疗，工作暂时停止。</small>':'')+'</div></div><div class="ranch-ledger-collection"><div><small>当前储存 '+v.batches+' / 3 批</small><b>'+esc(v.stock||'暂时没有产物')+'</b>'+meter(v.batches,3,'存储容量')+'</div><button class="home-primary" data-ranch-collect '+(v.batches?'':'disabled')+'>收取产物</button></div></section>'+
++  content='<section class="ranch-ledger-block ranch-ledger-work"><div class="ranch-ledger-section-head"><h3>当前工作</h3>'+badge(v.status,tone(v))+'</div><div class="ranch-ledger-job">'+(v.worker?art('pet',v.worker.species,true):'<span class="ranch-ledger-empty">空</span>')+'<div><h3>'+esc(v.worker?.name||'尚未安排伙伴')+'</h3><p>'+esc(v.worker?v.worker.job:'选择已寄存且适合这份工作的伙伴。')+'</p>'+(v.worker?'<span class="ranch-work-temperament">'+renderTraitMark(v.worker.temperament.id,v.worker.temperament.name)+'<small>'+esc(v.worker.temperament.detail)+'</small></span><small>每批约 '+v.interval+' 秒探索 · '+esc(v.worker.output)+'</small>':'')+(v.status==='工作中'?meter(v.progress,v.interval,'当前工作进度')+'<small>下一批约 '+v.remaining+' 秒有效探索</small>':v.status==='储满暂停'?'<small>最多储存三批，收取后自然继续。</small>':v.status==='休息中'?'<small>伙伴需要诊疗，工作暂时停止。</small>':'')+'</div></div><div class="ranch-ledger-collection"><div><small>当前储存 '+v.batches+' / 3 批</small><b>'+esc(v.stock||'暂时没有产物')+'</b>'+meter(v.batches,3,'存储容量')+'</div><button class="home-primary" data-ranch-collect '+(v.batches?'':'disabled')+'>收取产物</button></div></section>'+
+   '<section class="ranch-ledger-block"><div class="ranch-ledger-section-head"><h3>安排伙伴</h3><small>仅限寄存 · 无需重复喂料</small></div>'+(v.stored.length?'<div class="ranch-ledger-candidates">'+v.stored.map(p=>renderCandidate(p,v)).join('')+'</div>':'<p>没有已寄存且符合天赋的伙伴。</p>')+
+-  (v.selected?'<div class="ranch-ledger-assign-preview"><div><b>'+esc(v.selected.name)+' · '+esc(v.selected.job)+'</b><small>'+esc(v.selected.output)+' / 批'+(v.worker?'；'+esc(v.worker.name)+' 将回到寄存休息区，当前未完成进度会重置。':'')+'</small></div><button class="home-primary" data-ranch-assign="'+esc(v.selected.id)+'">确认安排</button></div>':'<p>先选伙伴查看产物与天赋，确认后才会改变安排。</p>')+'</section>';
++  (v.selected?'<div class="ranch-ledger-assign-preview"><div><b>'+esc(v.selected.name)+' · '+esc(v.selected.job)+'</b><span class="ranch-work-temperament">'+renderTraitMark(v.selected.temperament.id,v.selected.temperament.name)+'<small>'+esc(v.selected.temperament.brief)+'</small></span><small>'+esc(v.selected.output)+' / 批'+(v.worker?'；'+esc(v.worker.name)+' 将回到寄存休息区，当前未完成进度会重置。':'')+'</small></div><button class="home-primary" data-ranch-assign="'+esc(v.selected.id)+'">确认安排</button></div>':'<p>先选伙伴查看产物与天赋，确认后才会改变安排。性格影响工作姿态，不改变每批产量与完成时间。</p>')+'</section>';
+  }
+- if(!v.readyCount||v.carried.length)content+='<section class="ranch-ledger-block"><div class="ranch-ledger-section-head"><h3>伙伴来源</h3><small>随身与寄存分开</small></div>'+v.carried.map(p=>'<div class="ranch-ledger-carried">'+art('pet',p.species)+'<div><b>'+esc(p.name)+'</b><small>'+esc(p.job)+' · '+esc(p.output)+'</small></div>'+badge(!p.canStore?'最后一位随身伙伴':p.hp<=0?'随身 · 待诊疗':p.opening?'随身首发':'随身候补')+'</div>').join('')+routeStrip(v,locked)+'</section>';
++ if(!v.readyCount||v.carried.length)content+='<section class="ranch-ledger-block"><div class="ranch-ledger-section-head"><h3>伙伴来源</h3><small>随身与寄存分开</small></div>'+v.carried.map(p=>'<div class="ranch-ledger-carried">'+art('pet',p.species)+'<div><b>'+esc(p.name)+'</b><small>'+esc(p.job)+' · '+esc(p.output)+' · '+esc(p.temperament.name)+'</small></div>'+badge(!p.canStore?'最后一位随身伙伴':p.hp<=0?'随身 · 待诊疗':p.opening?'随身首发':'随身候补')+'</div>').join('')+routeStrip(v,locked)+'</section>';
+  const actions='<div class="ranch-ledger-footer">'+(v.built?'<button data-ranch-release '+(v.worker?'':'disabled')+'>取消牧作（留在寄存区）</button><button data-ranch-remove '+(v.canRemove?'':'disabled')+'>拆除并返还材料</button>':'')+'<button id="ranchBack">‹ 返回牧作区</button></div>';
+  return '<div class="homestead-ledger ranch-ledger">'+renderHomeResources(v.resources)+head+content+actions+'</div>';
+ }
