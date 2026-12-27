@@ -1,0 +1,201 @@
+diff --git a/design/c399-facility-use.md b/design/c399-facility-use.md
+new file mode 100644
+index 0000000..e2dae0a
+--- /dev/null
++++ b/design/c399-facility-use.md
+@@ -0,0 +1,12 @@
++# C399 · 基础石板与庭院设施的一致使用体验
++
++The 4 fixed stone pads and the free 16-cell terrace now share the native, jade/ivory/brass household folio. The learned fixed-pad catalogue has real model illustrations, useful role labels, core buildings first, exact cost and material deficit, and a two-step select / confirm action. Selection alone never spends resources. Standing too close to the work surface is rejected by the existing 1.15m safety check. The previous automatic build-on-click was replaced.
++
++Both fixed and parcel facilities use one read-only forecast and the same live operations. Rest lists the actual accompanying partners (including same-species duplicates, by slot), present and prospective health, maximum restoration and zero cost. Full health cannot trigger a useless restore. A workbench shows the real capture device, current inventory→new inventory, exact wood and stone cost and crafting cap; a fixed building's removal shows the real full refund. The actual build/remove/craft rules are unchanged and no remote rewards are introduced. The physical terrace remains the location of use; only its real planning board permits move/rotation.
++
++## Browser acceptance
++- Separate desktop QA save copied from an existing route, standing beside actual fixed stone pad 1. Select workshop (no cost), confirm, wood 13→10 and stone 8→7. E at the physical pad opens workshop. Confirm one capture device: count 4→5, wood 10→9, stone 7→6. Remove workshop for original 3 wood/1 stone, leaving wood 12/stone 7. Build bench for 2 wood; preview 54/61→61/61 and the second creature already 60/60. Confirm actual restoration, reinteract to see disabled full health. Reload restored first partner at 61/61 and the built bench; after removal the actual empty pad once again showed 12 wood/7 stone and the complete desktop catalogue, no horizontal or vertical clipping at 1363×936.
++- Separate 390×844 iframe QA save: actual built, west-facing terrace waystation. E at 3 metres, model and two distinct actual partner portraits, rest and workshop sections. Real crafting state 4→5, wood 7→6, stone 5→4. Actual rest recovered 54/61→61/61. No direct removal of terrace buildings here; actual planning board still required.
++- Desktop full catalogue final layout four columns, core bench, shelter, worktable and lantern first. Narrow format uses a vertical arrangement.
++- Targeted view, resource, permission/placement, craft cap, refund, recovery and UI identity tests. All changes are original code/models only. Existing C102 online trial untouched; save fixtures and iframe not shipped.
++Final acceptance: all 414 regression scripts exited zero. Targeted view and identity rerun following final catalogue reflow.
+diff --git a/homestead-ui.css b/homestead-ui.css
+index 451cf52..cc4aaac 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -389,3 +389,36 @@
+  #panelBody .parcel-planner .parcel-board-mobile button,#panelBody .parcel-planner .parcel-board-catalogue{border:1px solid #a3b79a84;color:#e3d6ad;background:#213e42;border-radius:4px;padding:8px;font-size:11px;flex-shrink:0}
+  #panelBody .parcel-planner .parcel-board-catalogue{display:block;width:100%;margin-top:3px}
+ }
++/* C399: same sober workshop folio for a fixed stone pad and the terrace. */
++.facility-ledger{gap:11px}
++.facility-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid #b5bc8c8f;border-radius:5px;background:linear-gradient(135deg,#3b5850,#28484a)}
++.facility-heading h2{font-size:25px;color:#f0dcb5;margin:4px 0}.facility-heading>span{white-space:nowrap;flex-shrink:0;font-size:12px;padding:6px 9px;border:1px solid #d0bc8b;border-radius:4px;color:#f0d8a5;background:#294744}.facility-heading p{font-size:12px}
++.facility-workspace{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr);gap:10px;align-items:start}
++.facility-options,.facility-selected,.facility-existing,.facility-operation,.facility-maintenance{min-width:0;padding:10px;border:1px solid #b2c39c81;border-radius:5px;background:linear-gradient(150deg,#35534b,#233e43)}
++.facility-options h3,.facility-selected h3,.facility-operation h3,.facility-maintenance h3{font-size:18px;line-height:1.4;color:#f0dfbb;margin:0 0 6px}
++.facility-options-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
++#panelBody .facility-ledger .facility-select{min-width:0;display:grid;grid-template-rows:62px auto 1fr auto;gap:4px;padding:5px;border-radius:4px;border:1px solid #a9ba9584;background:#24464a;color:#efe1bd;text-align:left}
++#panelBody .facility-ledger .facility-select[aria-pressed=true],#panelBody .facility-ledger .facility-select:hover{border-color:#f0cf8b;background:#48634e}
++.facility-select>span{height:62px;background:radial-gradient(ellipse,#b6ca9038,transparent 75%),#214348;border:1px solid #bdc2a345;border-radius:3px;overflow:hidden}
++.facility-select b{font-size:12px;line-height:1.3}.facility-select small{font-size:10px;line-height:1.35}.facility-select em{font-style:normal;font-size:10px;color:#edb9a5}
++.facility-selected,.facility-operation{display:grid;gap:8px;scroll-margin-top:76px}
++.facility-section-head{display:flex;align-items:center;justify-content:space-between;gap:7px}.facility-section-head h3{margin:0}.facility-section-head>span{font-size:12px;color:#d3d8bc}
++.facility-state{border:1px solid #adbd968a;background:#365847;color:#dcdfb0!important;padding:4px 6px;border-radius:3px;line-height:1.25;text-align:right}
++.facility-state.blocked{background:#704c435e;border-color:#d0ab8d;color:#f3bcaa!important}
++.facility-hero{height:176px;background:radial-gradient(ellipse at 50% 65%,#adc18e49,transparent 74%),linear-gradient(145deg,#264a46,#1e3a43);border:1px solid #adbd9780;border-radius:5px;display:grid;place-items:center;overflow:hidden}
++.facility-hero>span,.facility-select>span,.facility-material>span,.facility-craft-product>span,.facility-pet>span{display:block;position:relative;overflow:hidden}.facility-hero>span{width:100%;height:100%}
++.facility-ledger [data-home-facility-art] canvas,.facility-ledger [data-home-item-art] canvas,.facility-ledger [data-home-pet-art] canvas{width:100%;height:100%;object-fit:contain}
++.facility-selected p,.facility-existing p,.facility-operation p,.facility-maintenance p{font-size:12px;line-height:1.6;color:#ced7bd}
++.facility-materials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.facility-material{display:grid;grid-template-columns:30px 1fr;gap:5px;align-items:center;padding:5px;background:#1c3a40;border:1px solid #a9b89b72;border-radius:4px}.facility-material>span{width:28px;height:27px}.facility-material>div{display:grid;gap:3px;min-width:0}.facility-material b{font-size:12px;color:#efd8a6}.facility-material small{font-size:10px;line-height:1.3}.facility-material.short{background:#69494165;border-color:#d0a07d}.facility-material.short small{color:#edb6a1}
++.facility-use-workspace{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;align-items:start}.facility-existing .facility-hero{height:230px}.facility-existing p{margin-top:8px}.facility-operation-list{display:grid;gap:8px}
++.facility-pet-list{display:grid;gap:5px}.facility-pet{display:grid;grid-template-columns:50px minmax(0,1fr) auto;align-items:center;gap:7px;padding:5px;background:#1c3a40;border:1px solid #a4b99876;border-radius:4px}.facility-pet>span{width:50px;height:42px;border-radius:4px;background:#365048}.facility-pet>div{min-width:0;display:grid;gap:4px}.facility-pet b{font-size:13px;color:#f0e1b6}.facility-pet b small,.facility-pet small{font-size:10px;font-weight:400;color:#c5d0b3}.facility-pet strong{font-size:12px;color:#c0dc99}.facility-pet-track{height:5px;display:flex;background:#163333;border-radius:3px;overflow:hidden}.facility-pet-track i{background:#8db58b}.facility-pet-track em{background:#d8d69a}
++.facility-craft-product{display:flex;align-items:center;gap:9px;background:#264747;border:1px solid #b5bf9270;padding:6px;border-radius:4px}.facility-craft-product>span{width:46px;height:40px}.facility-craft-product>div{display:grid;gap:3px}.facility-craft-product b{color:#f2d8a1;font-size:14px}.facility-craft-product small{font-size:11px}
++#panelBody .facility-ledger button.home-primary{font-size:13px;min-height:37px;border:1px solid #efd397;border-radius:4px;background:linear-gradient(135deg,#f0d398,#c2a36b);color:#193b39;padding:7px 10px;font-weight:700}
++#panelBody .facility-ledger button:disabled{background:#334947;border-color:#819d8b83;color:#a8b5a5;opacity:.8}
++.facility-maintenance{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) auto;align-items:center;gap:7px;background:linear-gradient(145deg,#3b4c43,#253c40)}
++#panelBody .facility-ledger .facility-maintenance button,#panelBody .facility-ledger #parcelObserve{min-height:34px;font-size:12px;background:#3d5147;color:#eddbb4;border:1px solid #baaf8799;border-radius:4px;padding:7px}#panelBody .facility-ledger .facility-maintenance button{background:#604e42;border-color:#b68c74}
++@media(max-width:760px){
++ .facility-heading{padding:8px;gap:6px}.facility-heading h2{font-size:20px}.facility-heading p{font-size:11px}.facility-heading>span{padding:5px;font-size:10px}.facility-workspace,.facility-use-workspace{grid-template-columns:1fr;gap:7px}.facility-options,.facility-selected,.facility-existing,.facility-operation,.facility-maintenance{padding:8px}.facility-options-grid{gap:4px}.facility-select>span{height:49px}#panelBody .facility-ledger .facility-select{grid-template-rows:49px auto 1fr auto;padding:4px}.facility-select b{font-size:11px}.facility-select small{font-size:9px}.facility-hero,.facility-existing .facility-hero{height:130px}.facility-maintenance{grid-template-columns:1fr}.facility-maintenance h3{font-size:15px}.facility-pet{grid-template-columns:42px minmax(0,1fr) auto}.facility-pet>span{width:42px;height:37px}
++}
++/* Core buildings come first; fit the learned catalogue without a fifth row. */
++@media(min-width:761px){.facility-options-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+diff --git a/lab/facility-view-check.mjs b/lab/facility-view-check.mjs
+new file mode 100644
+index 0000000..04d4ebf
+--- /dev/null
++++ b/lab/facility-view-check.mjs
+@@ -0,0 +1,21 @@
++import assert from 'node:assert/strict';
++import {newHome,claim,build,remove,craftCapture,GOODS,SLOTS} from '../src/home.mjs';
++import {buildSlotView,facilityUseView,renderBuildSlot,renderFacilityUse,restAtFacility} from '../src/facility-view.mjs';
++const s={home:newHome(),capture:3,party:[{species:'otter',hp:4,maxHp:40},{species:'otter',hp:39,maxHp:40}],coins:1};
++claim(s.home);s.home.wood=9;s.home.stone=5;s.home.fiber=2;
++const read=(...a)=>{const before=JSON.stringify(s),v=buildSlotView(s,...a);assert.equal(JSON.stringify(s),before);return v};
++let v=read('build-1','table',{x:30,z:40});assert.equal(v.why,'可建造');assert.deepEqual(v.cost.map(c=>c.after),[6,4]);assert(!v.choices.some(q=>q.key==='waystation'||q.key==='greenhouse'));assert(renderBuildSlot(v).includes('确认建造'));
++v=read('build-1','table',SLOTS[0]);assert.equal(v.why,'请站到石板旁边');assert(!v.can);assert(renderBuildSlot(v).includes('disabled'));
++s.home.wood=0;v=read('build-1','table',null);assert.equal(v.why,'材料不足');assert(renderBuildSlot(v).includes('还差 3'));
++s.home.wood=9;assert(build(s.home,'build-1','table'));assert.equal(s.home.wood,6);assert.equal(s.home.stone,4);
++v=read('build-1',null,null);assert.equal(v.placed,'table');assert.equal(v.why,'已建造');
++let f=facilityUseView(s,'table',{slot:'build-1'});assert(f.canCraft);assert.deepEqual(f.craftCost.map(x=>x.after),[5,3]);assert(renderFacilityUse(f).includes('3 → 4'));
++assert.equal(craftCapture(s),'ok');assert.equal(s.capture,4);assert.deepEqual([s.home.wood,s.home.stone],[5,3]);
++s.capture=12;f=facilityUseView(s,'table',{slot:'build-1'});assert.equal(f.canCraft,false);assert.equal(craftCapture(s),'full');assert.deepEqual([s.home.wood,s.home.stone],[5,3]);assert(remove(s.home,'build-1'));assert.deepEqual([s.home.wood,s.home.stone],[8,4]);
++for(const [k,expected] of Object.entries({bench:16,shelter:40,wovenNest:29,canopy:22,waterJar:16,tileBench:16,waystation:29})){
++ s.party[0].hp=4;s.party[1].hp=39;
++ const before=JSON.stringify(s);f=facilityUseView(s,k,{rot:1,petNames:{otter:'水泡獭'}});assert.equal(JSON.stringify(s),before);assert.equal(f.pets[0].after,expected);assert.equal(f.pets[1].after,40);assert(f.hasInjury);let html=renderFacilityUse(f);assert(html.includes('水泡獭')&&html.includes('随行 1')&&html.includes('随行 2')&&html.includes('data-art-rot="1"'));
++ assert(restAtFacility(s,k));assert.equal(s.party[0].hp,expected);assert.equal(s.party[1].hp,40);
++}
++s.party[0].hp=40;f=facilityUseView(s,'waystation');assert(!f.hasInjury);assert(renderFacilityUse(f).includes('随行伙伴已是满血'));assert.equal(restAtFacility(s,'lantern'),false);assert(renderFacilityUse(facilityUseView(s,'shellChime')).includes('轻碰风铃'));
++console.log('Real fixed-pad rules, unlocks, exact resource preview, 1.15m safety, seven facility heal totals, no-op full life, craft cap/refund and rotated native art verified.');
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+new file mode 100644
+index 0000000..9d7638e
+--- /dev/null
++++ b/src/facility-view.mjs
+@@ -0,0 +1,43 @@
++// One physical-facility presentation shared by the fixed stone pads and
++// player-arranged terrace. This is a read-only forecast; build(), remove()
++// and craftCapture() remain the state mutation authority.
++import {GOODS,SLOTS,availableGood} from './home.mjs';
++import {homesteadResources,renderHomeResources} from './homestead-view.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const NAMES={wood:'木材',stone:'石料',seed:'花种',fiber:'纤料'};
++const recover={bench:12,shelter:Infinity,wovenNest:25,canopy:18,waterJar:12,tileBench:12,waystation:25};
++const role=k=>recover[k]&&k==='waystation'?'休息 · 手作':recover[k]?'休息':k==='table'?'手作':'陈设';
++const costRows=(h,need)=>Object.entries(need).map(([key,need])=>({key,name:NAMES[key],need,amount:Number(h[key])||0,after:(Number(h[key])||0)-need}));
++const art=(k,rot=0,big=false)=>'<span data-home-facility-art="'+esc(k)+'" data-art-rot="'+rot+'" '+(big?'data-hero="true"':'')+' aria-hidden="true"></span>';
++export function buildSlotView(state,slot,selection,player){
++ const h=state.home||{},n=SLOTS.find(x=>x.id===slot),placed=n&&h.builds?.[slot],choices=Object.entries(GOODS).filter(([k,g])=>!g.parcelOnly&&availableGood(h,k)).map(([key,g])=>({key,name:g.n,role:role(key),cost:costRows(h,g.need)}));
++ const basicOrder=['bench','shelter','table','lantern'];choices.sort((a,b)=>(basicOrder.includes(a.key)?basicOrder.indexOf(a.key):basicOrder.length)-(basicOrder.includes(b.key)?basicOrder.indexOf(b.key):basicOrder.length));
++ const kind=placed||choices.find(x=>x.key===selection)?.key||choices[0]?.key||null;
++ const g=GOODS[kind],cost=g?costRows(h,g.need):[],why=!h.claimed?'尚未领取家园':!n?'此处不可建造':placed?'已建造':!g?'暂无已学习设施':cost.some(x=>x.after<0)?'材料不足':player&&Math.hypot(player.x-n.x,player.z-n.z)<1.15?'请站到石板旁边':'可建造';
++ return {slot,index:n?SLOTS.indexOf(n)+1:0,resources:homesteadResources(state),placed,kind,name:g?.n||'',desc:g?.desc||'',role:role(kind),choices,cost,why,can:why==='可建造'};
++}
++export function facilityUseView(state,kind,{rot=0,slot=null,petNames={}}={}){
++ const g=GOODS[kind];if(!g)return null;
++ const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
++ const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
++ const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
++ return {kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
++}
++function materialRows(cost,{refund=false}={}){
++ return '<div class="facility-materials">'+cost.map(r=>'<div class="facility-material '+(!refund&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+r.name+' '+(refund?'+':'×')+r.need+'</b><small>'+(refund?'现有 '+r.amount+' → '+(r.amount+r.need):'现有 '+r.amount+(r.after>=0?' → '+r.after:' · 还差 '+(-r.after)))+'</small></div></div>').join('')+'</div>';
++}
++function hero(v){return '<div class="facility-hero">'+art(v.kind,v.rot||0,true)+'</div>';}
++export function renderBuildSlot(v){
++ const cards=v.choices.map(c=>'<button class="facility-select" data-build-select="'+c.key+'" aria-pressed="'+(v.kind===c.key)+'">'+art(c.key)+'<b>'+esc(c.name)+'</b><small>'+c.role+' · '+c.cost.map(x=>x.name+x.need).join('、')+'</small>'+(!c.cost.every(x=>x.after>=0)?'<em>材料不足</em>':'')+'</button>').join('');
++ return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · 基础院落 · 石板 '+v.index+' / 4</small><h2>为这片院落添一处设施</h2><p>建筑会出现在眼前的实地石板上，确认之前不扣材料。</p></div><span>空置石板</span></header><div class="facility-workspace"><section class="facility-options"><h3>已学建造</h3><div class="facility-options-grid">'+cards+'</div></section><section class="facility-selected"><div class="facility-section-head"><span>'+esc(v.role)+'</span><span class="facility-state '+(!v.can?'blocked':'')+'">'+esc(v.why)+'</span></div>'+hero(v)+'<h3>'+esc(v.name)+'</h3><p>'+esc(v.desc)+'</p>'+materialRows(v.cost)+'<button class="home-primary" data-build="'+esc(v.kind)+'" '+(!v.can?'disabled':'')+'>确认建造</button></section></div><p class="home-note">只选择设施不会产生费用。拆除时返还全部原始建造材料。</p></div>';
++}
++export function renderFacilityUse(v){
++ const rest=v.hasRest?'<section class="facility-operation"><div class="facility-section-head"><h3>让伙伴歇息</h3><span>免费 · '+(v.rest===Infinity?'完全恢复':'最多恢复 '+v.rest+' 生命')+'</span></div><div class="facility-pet-list">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></section>':'';
++ const work=v.work?'<section class="facility-operation"><div class="facility-section-head"><h3>制作捕捉器</h3><span class="facility-state '+(!v.canCraft?'blocked':'')+'">'+esc(v.craftReason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="capture" aria-hidden="true"></span><div><b>捕捉器 +1</b><small>持有 '+v.capture+(v.canCraft?' → '+(v.capture+1):'')+' · 制作上限 12</small></div></div>'+materialRows(v.craftCost)+'<button class="home-primary" id="parcelCraft" data-use-build="craft" '+(!v.canCraft?'disabled':'')+'>确认制作 1 枚</button></section>':'';
++ const observe=!rest&&!work?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
++ const maintenance=v.slot?'<section class="facility-maintenance"><div><h3>拆除设施</h3><p>空出当前石板，返还全部建造材料。</p></div>'+materialRows(v.refund,{refund:true})+'<button data-remove-build>拆除并返还材料</button></section>':'<p class="home-note">如需移动、转向或拆除，请回到庭院规划台。</p>';
++ return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · '+(v.slot?'基础院落':'拓建庭院')+' · 已建造设施</small><h2>'+esc(v.name)+'</h2><p>'+esc(v.desc)+'</p></div><span>'+esc(v.role)+'</span></header><div class="facility-use-workspace"><section class="facility-existing">'+hero(v)+'<p>你亲手建造的设施。使用或欣赏之后，可以继续旅行。</p></section><div class="facility-operation-list">'+rest+work+observe+'</div></div>'+maintenance+'</div>';
++}
++export function restAtFacility(state,kind){
++ const n=recover[kind];if(!n)return false;for(const p of state.party||[])p.hp=Math.min(p.maxHp,p.hp+n);return true;
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index c784622..2a03116 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {buildSlotView,facilityUseView,renderBuildSlot,renderFacilityUse,restAtFacility} from './facility-view.mjs';
+ import {parcelDraftView,renderParcelPlanner,PARCEL_REASON} from './parcel-view.mjs';
+ import {companionGardenView,gardenSlotView,gardenCareView,renderGardenOverview,renderGardenSlot,renderGardenCare} from './garden-view.mjs';
+ import {ranchOverview,ranchStationView,renderRanchOverview,renderRanchStation} from './ranch-view.mjs';
+@@ -2376,14 +2377,20 @@ function plotPanel(n,selected=null){
+  };
+ }
+ const finishingMaterial=kind=>Object.entries(GOODS[kind]?.need||{wood:1}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'wood';
+-function buildPanel(n){let h=state.home;if(!h.claimed){homePanel();return;}let placed=h.builds[n.id];const costs=g=>Object.entries(g.need).map(([k,v])=>({wood:'木材',stone:'石料',seed:'花种',fiber:'纤料'}[k])+v).join('、');
+- const cards=Object.entries(GOODS).filter(([k,g])=>!g.parcelOnly&&availableGood(h,k)).map(([k,g])=>{const enough=Object.entries(g.need).every(([r,n])=>h[r]>=n);return '<button class="build-card" data-build="'+k+'" '+(enough?'':'disabled')+'><span class="facility-icon" data-facility="'+k+'"></span><span class="facility-copy"><b>'+g.n+'</b><small>'+g.desc+'</small><span class="facility-cost">'+costs(g)+(enough?'':' · 材料不足')+'</span></span></button>';}).join('');
+- panel('庭院建造位',materials()+(placed?'<p>当前：'+GOODS[placed].n+'</p><p>'+GOODS[placed].desc+'</p><div class="party-buttons"><button data-use-build>使用设施</button><button data-remove-build>拆除并回收材料</button></div>':'<p>选择设施，建造在眼前的石板位置。</p><div class="build-catalog">'+cards+'</div>'));
+- for(const el of $('panelBody').querySelectorAll('[data-facility]'))el.append(boxPortrait(facilityPreviewBoxes(el.dataset.facility),82,76));
+- $('panelBody').onclick=e=>{let k=e.target.closest('[data-build]')?.dataset.build;if(k){if(Math.hypot(player.x-n.x,player.z-n.z)<1.15){toast('请站在建造位旁边，再建造。');return}if(build(h,n.id,k)){syncBuilds();save();closePanel();gatherFx=beginBuildWork(n,player,time,ground,'build',finishingMaterial(k));toast('已建造 '+GOODS[k].n);}else toast('材料不足，或者位置已被占用。');}
+- if(e.target.closest('[data-remove-build]')){const k=h.builds[n.id];if(remove(h,n.id)){syncBuilds();save();closePanel();gatherFx=beginBuildWork(n,player,time,ground,'remove',finishingMaterial(k));toast('设施已拆除，材料返还。');}}
+- if(e.target.closest('[data-use-build]')){let good=h.builds[n.id];if(['shelter','bench','canopy','tileBench','waterJar','wovenNest'].includes(good)){for(const p of state.party)p.hp=good==='shelter'?p.maxHp:Math.min(p.maxHp,p.hp+(good==='wovenNest'?25:good==='canopy'?18:12));setPartner();save();closePanel();toast('伙伴体力已恢复。');}else if(good==='table'){const result=craftCapture(state);if(result==='ok'){save();toast('制作捕捉器 +1');buildPanel(n)}else toast(result==='full'?'捕捉器已经足够。':'需要1木材、1石料。');}else if(good==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else toast(good==='leagueBanner'?'六枚日廊竞技徽章的纪念旗。':good==='flowerBox'?'小花箱散发淡淡清香。':good==='meadowLamp'?'灯絮的暖光从疏松绒瓤里透出来。':'庭院提灯照亮了周围。');}
+- };}
++function buildPanel(n,selection=null){
++ const h=state.home;if(!h.claimed){homePanel();return;}
++ const v=buildSlotView(state,n.id,selection,player);
++ if(v.placed){facilityPanel(v.placed,{slot:n});return;}
++ panel('庭院建造位',renderBuildSlot(v));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{
++  const b=e.target.closest('button');if(!b||b.disabled)return;
++  if(b.dataset.buildSelect){sound.commandFeedback('select');buildPanel(n,b.dataset.buildSelect);if(innerWidth<=760)$('panelBody').querySelector('.facility-selected')?.scrollIntoView({block:'start',behavior:'auto'});else $('panel').querySelector('.panel-card').scrollTop=0;return;}
++  if(b.dataset.build&&b.dataset.build===v.kind){
++   if(Math.hypot(player.x-n.x,player.z-n.z)<1.15){toast('请站在建造位旁边，再建造。');return;}
++   if(build(h,n.id,v.kind)){syncBuilds();save();closePanel();gatherFx=beginBuildWork(n,player,time,ground,'build',finishingMaterial(v.kind));sound.commandFeedback('confirm');toast('已建造 '+GOODS[v.kind].n+'。');}else toast('材料不足，或者位置已被占用。');
++  }
++ };
++}
+ function parcelPanel(draft=null){
+  const h=state.home;if(!h.claimed){homePanel();return;}
+  const v=parcelDraftView(state,draft,player);draft={...v.draft};
+@@ -2420,13 +2427,20 @@ function parcelPanel(draft=null){
+ }
+ function parcelFacilityPanel(id){
+  const p=parcelState(state.home,GOODS).placements.find(v=>v.id===id);if(!p)return;
+- const g=GOODS[p.kind],rest=['shelter','bench','canopy','tileBench','waterJar','wovenNest','waystation'].includes(p.kind),work=['table','waystation'].includes(p.kind);
+- panel('庭院 · '+g.n,materials()+'<div class="parcel-use"><span id="parcelUsePreview"></span><div><small>你亲自布置的设施</small><h3>'+g.n+'</h3><p>'+g.desc+'</p></div></div><div class="parcel-actions">'+(rest?'<button class="primary" id="parcelRest">休息伙伴</button>':'')+(work?'<button id="parcelCraft">制作捕捉器</button>':'')+(!rest&&!work?'<button id="parcelObserve">查看设施</button>':'')+'</div><p>如需移动、转向或拆除，请到规划台操作。</p>');
+- $('parcelUsePreview').append(boxPortrait(facilityPreviewBoxes(p.kind,p.rot),150,110));
+- $('panelBody').onclick=e=>{let b=e.target.closest('button');if(!b)return;
+- if(b.id==='parcelRest'){for(const a of state.party)a.hp=p.kind==='shelter'?a.maxHp:Math.min(a.maxHp,a.hp+(p.kind==='waystation'||p.kind==='wovenNest'?25:p.kind==='canopy'?18:12));setPartner();save();closePanel();toast('伙伴体力已恢复。');}
+- if(b.id==='parcelCraft'){const r=craftCapture(state);if(r==='ok'){save();parcelFacilityPanel(id);toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已足够。':'需要1木材、1石料。');}
+- if(b.id==='parcelObserve'){closePanel();toast(g.desc);}
++ facilityPanel(p.kind,{rot:p.rot,parcelId:id});
++}
++function facilityPanel(kind,{slot=null,rot=0,parcelId=null}={}){
++ const petNames=Object.fromEntries(state.party.map(p=>[p.species,SPECIES[p.species]?.n||p.species]));
++ const v=facilityUseView(state,kind,{rot,slot:slot?.id,petNames});if(!v)return;
++ panel('庭院 · '+v.name,renderFacilityUse(v));drawHomeLedgerArt();
++ $('panelBody').onclick=e=>{
++  const b=e.target.closest('button');if(!b||b.disabled)return;
++  if(slot&&state.home.builds[slot.id]!==kind)return;
++  if(parcelId&&!parcelState(state.home,GOODS).placements.some(p=>p.id===parcelId&&p.kind===kind))return;
++  if(b.id==='parcelRest'&&v.hasRest&&restAtFacility(state,kind)){setPartner();save();sound.commandFeedback('confirm');closePanel();toast('伙伴体力已恢复。');return;}
++  if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
++  if(b.id==='parcelObserve'&&!v.hasRest&&!v.work){if(kind==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else {closePanel();toast(v.desc);}return;}
++  if(slot&&b.hasAttribute('data-remove-build')&&remove(state.home,slot.id)){syncBuilds();save();sound.commandFeedback('confirm');closePanel();gatherFx=beginBuildWork(slot,player,time,ground,'remove',finishingMaterial(kind));toast('设施已拆除，材料全部返还。');}
+  };
+ }
+ let friendFx=null;
