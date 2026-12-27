@@ -1,0 +1,435 @@
+diff --git a/design/c412-moon-ridge.md b/design/c412-moon-ridge.md
+new file mode 100644
+index 0000000..d0f7e09
+--- /dev/null
++++ b/design/c412-moon-ridge.md
+@@ -0,0 +1,10 @@
++# C412：月绒花种随风落在高处，不是花脚下统一拾取
++在三种稀有植物中刻意安排不同的发现方式：苔铃菌观察/辨认，荫铃花在低石盏疏通积水，月绒花轻盈的种翼循西林谷风移动。原本花洼下直接捡取更改为天然探路。
++- 原月绒花洼与两只萤灯蛾的真实采蜜生境不变。花下只有已经空去的卷壳，观察提供北坡风向和背风树根的自然线索，不给种源；零强制顺序、二维码式任务点、属性锁或重复刷。可从另一条高路直接找到。
++- 原地图北高路和枝穹门保留，实际短路线约14.98m、经枝穹门另一侧完整34.43m，登高约2.95m；两个原地形路径921采样可通行且高差平顺。八处低石、蕨与真实挂着淡白的绒丝，零挡路；部分稀疏种翼随风漂移，非发光指示箭头。分枝位于高路背风树根旁，可独立靠近；实际分叉、枝质、苔藓与白翼头实体几何。获取时15原生部件种头消失但树根/空壳保持，实际手中使用五部件独立月绒种翼，不是通用发光球。
++- 只有高坡这一个实体来源能给一份专属原种，不要求捕捉两只当地萤灯蛾，亦无战斗掉落；家园栽培200秒后留种、产出专属月绒纤丝，用于旅灯与永久桥。旧已获种存档照旧，所在地形与世界静态样本哈希保持，来源事实相同、无重复奖。旅途伙伴可对真实物体产生兴趣，手记仅记录探索发现，行囊正确提示去农田种植。
++- 自动测试检查地形支持、多路线、低花头与高根视线、921步采样、原枝穹门路线及碰撞，实际保留花蛾六处花头采蜜、原创原生物品、一次领取及刷新、真实栽培/留种、旅灯/桥成本、已有性格动作、库存/采集，并非新手从开局全流程。原低处视线采用与真实花头对应的抬高目标，实际先发现地形阻挡旧射线，修复后四方可站立视线验证。
++- 实际桌面隔离存档只有草属性伙伴、当地两只花蛾已捕捉标记。花根初态观察提示曾在低坡被地形遮挡；修复后从低处恢复到(-112.65,94.69)，Y5.14，E真实读到风向与高地线索，不奖励物资。实际 W/A/W/W/D/W/D/S 步行沿西坡抵(-113.29,82.56)，Y8.27，真实走过约19m、爬升3.13m，未传送。再调整到第一人称(-113.29,83.46)Y8.20、真实E采集，袋里月绒籽1，普通花种2、捕捉器5、木3石2不变，主线/旅伴状况原样；J旅行手记探索分类实际记录北坡分枝拾得的稀有源。刷新继续，原位置与第一人称保留，入口无重复，籽仍1。另一个未读过花洼的独立高坡存档，实际切换V和向下看，低分枝上清楚可见成熟白种翼，E后分枝空了、实际手中出现原创白绒种翼道具，获得1。以旧事实已收集独立档读取，只有原望台而没有重复种源，库存籽1。
++- QA坐标读数只存在隔离 dist 测试，最终生产构建无任何注入；无真实手机性能/听觉新测试（沿用原有拾取音，没有新音乐）。新版本仍源内独立候选，待完整回归，未发布。
++
++全量回归：最终源代码 428/428，全部零退出。独立浏览器实走、旧存档和种植复测如上；没有更新旧体验版。
+diff --git a/lab/cultivar-economy-check.mjs b/lab/cultivar-economy-check.mjs
+index ccba91c..43ffac5 100644
+--- a/lab/cultivar-economy-check.mjs
++++ b/lab/cultivar-economy-check.mjs
+@@ -6,6 +6,7 @@ import {gatherRootSpore,restoreRootSpore,inspectRootFungus} from '../src/root-ho
+ import {gatherShadeBloom} from '../src/shade-court.mjs';
+ import {clearShadeDrain} from '../src/shade-hydrology.mjs';
+ import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED} from '../src/moon-ridge.mjs';
+ import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
+ import {ranchBuild,ranchAssign,tickRanch,ranchCollect} from '../src/ranch.mjs';
+ import {lifeCraftPreview,craftCareKit} from '../src/life-craft.mjs';
+@@ -17,7 +18,7 @@ import {renderFacilityUse,facilityUseView} from '../src/facility-view.mjs';
+ const state={home:newHome(),party:[makePet('brook',5,'main')],box:[makePet('ember',2,'warm')],capture:5,sideFacts:{}};
+ const h=state.home;assert(claim(h));h.seed=12;h.wood=12;h.stone=9;
+ assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'young'));assert(!gatherRootSpore(state));assert(inspectRootFungus(state,'mature').revealed);assert(gatherRootSpore(state));assert(!gatherRootSpore(state));assert.equal(h.seed,12);assert.equal(h.rootSpore,1);assert(h.unlocks.rootCap);
+-assert(!gatherShadeBloom(state));assert(clearShadeDrain(state));assert(gatherShadeBloom(state));assert(gatherMoonFleece(state));assert(inspectSunBed(state,'dry'));assert(inspectSunBed(state,'shade'));assert(learnSunFlax(state));assert.equal(h.seed,12);assert.equal(h.shadeSeed,1);assert.equal(h.moonSeed,1);assert.equal(h.flaxSeed,1);
++assert(!gatherShadeBloom(state));assert(clearShadeDrain(state));assert(gatherShadeBloom(state));assert(gatherMoonFleece(state,MOON_RIDGE_SEED.id));assert(inspectSunBed(state,'dry'));assert(inspectSunBed(state,'shade'));assert(learnSunFlax(state));assert.equal(h.seed,12);assert.equal(h.shadeSeed,1);assert.equal(h.moonSeed,1);assert.equal(h.flaxSeed,1);
+ assert(!plant(h,'plot-1','dew'));h.unlocks.dewCrop=true;assert(!plant(h,'plot-1','dew'));grantCultivarSeed(h,'dew');assert.equal(h.dewSeed,1);
+ let v=cropPlantPreview(h,'plot-1','rootcap');assert.equal(v.seedLabel,'苔铃孢囊');assert(v.allowed&&v.seed===1&&v.after===0);assert(renderCropPicker(h,'plot-1','rootcap').includes('苔铃孢囊'));
+ assert(plant(h,'plot-1','rootcap'));assert.equal(h.rootSpore,0);assert.equal(h.seed,12);assert(!plant(h,'plot-2','rootcap'));
+diff --git a/lab/mist-weave-bridge-check.mjs b/lab/mist-weave-bridge-check.mjs
+index 41988a7..ea09da6 100644
+--- a/lab/mist-weave-bridge-check.mjs
++++ b/lab/mist-weave-bridge-check.mjs
+@@ -1,6 +1,7 @@
+ import assert from 'node:assert/strict';
+ import {newHome,restoreHome,claim,build,plant,harvest,tickHome} from '../src/home.mjs';
+ import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED} from '../src/moon-ridge.mjs';
+ import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
+ import {BRIDGE_KIT,bridgeKitPreview,craftBridgeKit,bridgeKitKnown} from '../src/life-craft.mjs';
+ import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from '../src/mist-weave.mjs';
+@@ -17,7 +18,7 @@ let s={home:newHome(),party:[makePet('bud',3,'ally-1')],sideFacts:{},capture:5};
+ assert(!bridgeKitKnown(s));assert(bridgeKitKnown({home:{unlocks:{moonFleece:true,sunFlax:true}}}));assert(!bridgeKitPreview(s).can);assert(!inventoryItems(s).some(i=>i.key===BRIDGE_KIT.key));assert(!mistWeaveFloors(s).length);
+ assert(!mistWeaveInspect(s,P.east.id,start,ground));assert(mistWeaveInspect(s,P.west.id,start,ground));assert(!mistWeaveInspect(s,P.west.id,start,ground));assert(bridgeKitKnown(s));assert(!bridgeKitPreview(s).can);
+ assert(!installMistWeave(s,P.west.id,start,ground));assert(mistWeavePlace(s)&&!mistWeaveChart(s).length);assert(renderMistWeave(mistWeaveInstallView(s,P.west.id,start,ground)).includes('缺少桥绳套件'));
+-assert(claim(s.home));s.home.wood=10;s.home.stone=8;assert(gatherMoonFleece(s));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&learnSunFlax(s));
++assert(claim(s.home));s.home.wood=10;s.home.stone=8;assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&learnSunFlax(s));
+ assert(plant(s.home,'plot-1','moon')&&plant(s.home,'plot-2','flax'));tickHome(s.home,201);assert(harvest(s.home,'plot-1')&&harvest(s.home,'plot-2'));assert.deepEqual([s.home.moonLint,s.home.sunLint,s.home.moonSeed,s.home.flaxSeed],[1,2,1,1]);assert(bridgeKitPreview(s).can);assert(!craftBridgeKit(s),'never craft without a physical workstation');
+ assert(build(s.home,'build-1','table'));const beforeWood=s.home.wood;const careView=facilityUseView(s,'table');const bridgeView=facilityUseView(s,'table',{recipe:'bridge'});
+ assert(renderFacilityUse(careView).includes('data-life-recipe="bridge"')&&renderFacilityUse(careView).includes('lifeCareCraft'));assert(renderFacilityUse(bridgeView).includes('lifeBridgeCraft')&&renderFacilityUse(bridgeView).includes('晴绒细纤'));
+diff --git a/lab/moon-ridge-seed-check.mjs b/lab/moon-ridge-seed-check.mjs
+new file mode 100644
+index 0000000..7a3c5d0
+--- /dev/null
++++ b/lab/moon-ridge-seed-check.mjs
+@@ -0,0 +1,45 @@
++import assert from 'node:assert/strict';
++import {createWorld,ground,canWalk,cameraClear,stepSupportHeight} from '../src/world.mjs';
++import {MOON_FLEECE_SEED,gatherMoonFleece,restoreMoonFleece,moonSeeds} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED,MOON_WINDS,MOON_HOLLOW,moonWindModels,moonRidgeSeedModels,moonRidgeSite,moonRidgeTaken,moonTrailHint} from '../src/moon-ridge.mjs';
++import {newHome,claim,plant,harvest} from '../src/home.mjs';
++import {beginGather,gatherFrame} from '../src/field-gather.mjs';
++import {animal,human} from '../src/creatures.mjs';
++import {resourceToken} from '../src/resource-art.mjs';
++import {box} from '../src/render.mjs';
++const world=createWorld(),site=moonRidgeSite(ground),old=MOON_FLEECE_SEED,start=[old.x,old.z],stand=[-114.55,81.85];
++const approach=[
++ [start,[-112,91.2],[-115.7,88.6],[-116.2,84.6],[-114.9,82.5],stand],
++ [start,[-112,91.2],[-104,91.5],[-104,88.5],[-104,85.9],[-103.3,82.3],[-106.5,79.4],[-108.7,79.05],[-110.5,78.8],[-114.2,80.3],stand]
++];
++let samples=0,paths=[];
++for(const route of approach){let distance=0,prev=null,maxStep=0;for(let i=1;i<route.length;i++){
++ const a=route[i-1],b=route[i],D=Math.hypot(b[0]-a[0],b[1]-a[1]),N=Math.ceil(D/.055);distance+=D;
++ for(let n=0;n<=N;n++){const f=n/N,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,y=stepSupportHeight(world,x,z,ground(x,z));assert(canWalk(world,x,z,y,.42,2.3),JSON.stringify({x,z,y}));if(prev!==null)maxStep=Math.max(maxStep,Math.abs(y-prev));prev=y;samples++;}
++ }assert(maxStep<.04);paths.push(distance);}
++assert(paths[0]>14&&paths[1]>33&&paths[1]>paths[0]*2);
++assert(ground(...stand)-ground(...start)>2.85);
++assert(world.sites.some(q=>q.id===old.id));assert(!world.sites.some(q=>q.id===site.id));
++// The actual lower flower head is above the sloping soil. Verify the
++// downhill and east/north approaches that previously failed ground rays.
++for(const [x,z] of [[-112.65,95.52],[-112.65,94.69],[-111.65,94.35],[-112.65,92.9]]){const y=ground(x,z),d=Math.hypot(old.x-x,old.z-z),N=Math.max(2,Math.ceil(d/.15));for(let i=1;i<N;i++){const f=i/N;assert(cameraClear(world,x+(old.x-x)*f,y+1.40+(ground(old.x,old.z)+1.10-y-1.40)*f,z+(old.z-z)*f,.035));}}
++const p={x:stand[0],z:stand[1],y:ground(...stand),yaw:Math.atan2(site.x-stand[0],-(site.z-stand[1])),bodyYaw:Math.atan2(site.x-stand[0],-(site.z-stand[1]))};
++assert(Math.hypot(p.x-site.x,p.z-site.z)<1.95);
++for(let j=1;j<20;j++){const t=j/20;assert(cameraClear(world,p.x+(site.x-p.x)*t,p.y+1.05+(site.y+.34-p.y-1.05)*t,p.z+(site.z-p.z)*t,.035));}
++const state={sideFacts:{},home:newHome(),party:[],story:{step:12},caughtWorld:['woodland-gloam-a','woodland-gloam-b']};
++const before=JSON.stringify(state),oldStory=JSON.stringify(state.story);assert(!gatherMoonFleece(state));assert(!gatherMoonFleece(state,old.id));assert.equal(JSON.stringify(state),before);assert(!moonRidgeTaken(state));
++const scene=[],empty=[],seed=[],fullScene=[];
++moonWindModels(scene,state,4,p,ground,box);moonWindModels(empty,state,4,{x:0,z:0},ground,box);
++moonRidgeSeedModels(seed,state,4,p,ground,box);moonSeeds(fullScene,state,4,p,ground,box);assert.deepEqual(seed,fullScene);
++assert.equal(empty.length,0);assert(scene.length/11>45&&scene.every(Number.isFinite));assert.equal(seed.length/11,15);assert(seed.every(Number.isFinite));assert(MOON_WINDS.length>=8&&!moonTrailHint.includes('按钮'));
++const lowerY=ground(...start);assert(seed.filter((_,i)=>i%11===1).every(v=>v>lowerY+2.8));
++const nearY=ground(site.x,site.z);assert(seed.filter((_,i)=>i%11===1).every(v=>v>nearY+.48&&v<nearY+.92));
++const token=[];resourceToken(box,token,'moonSeed',0,0,0);assert.equal(token.length/11,5);
++const gather=beginGather({...site,type:'moonSeed'},p,0,ground);assert(Math.abs(gather.y-nearY-.68)<1e-9);
++const f=gatherFrame(gather,p,.28);assert(f.token&&f.type==='moonSeed');const held=gatherFrame(gather,p,.6);assert.equal(held.storyProp,'gather-moonSeed');
++const H=[],N=[];human(H,{...p,storyProp:'gather-moonSeed'},0,0);human(N,p,0,0);assert.equal(H.length/11-N.length/11,5);assert(H.every(Number.isFinite));
++assert(gatherMoonFleece(state,site.id));assert(moonRidgeTaken(state));assert(!gatherMoonFleece(state,site.id));assert.equal(state.home.moonSeed,1);assert.equal(state.home.seed,2);
++assert.equal(JSON.stringify(state.story),oldStory);assert.equal(state.caughtWorld.length,2);
++const afterward=[];moonRidgeSeedModels(afterward,state,5,p,ground,box);assert.equal(afterward.length,0);const persistent=JSON.parse(JSON.stringify(state));assert(restoreMoonFleece(persistent));assert.equal(persistent.home.moonSeed,1);
++const h=persistent.home;assert(claim(h)&&plant(h,'plot-1','moon'));h.clock=200;assert(harvest(h,'plot-1'));assert.equal(h.moonSeed,1);assert.equal(h.moonLint,1);assert.equal(h.seed,2);
++console.log({paths,climb:ground(...stand)-ground(...start),samples,scenery:scene.length/11,fruits:seed.length/11,actualToken:token.length/11,oneSource:true,oldSave:true,noLivingWildNeeded:true});
+diff --git a/lab/moonfleece-ecology-check.mjs b/lab/moonfleece-ecology-check.mjs
+index 4b6b38e..3395632 100644
+--- a/lab/moonfleece-ecology-check.mjs
++++ b/lab/moonfleece-ecology-check.mjs
+@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
+ import {createWorld,ground,canWalk} from '../src/world.mjs';
+ import {WEST_WILD,westAt} from '../src/meadow-woodland.mjs';
+ import {MOON_NECTAR,MOON_FLEECE_SEED,nectarPerch,gatherMoonFleece,restoreMoonFleece,moonSeeds} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED} from '../src/moon-ridge.mjs';
+ import {fieldStep,fieldVisual,fieldParticles} from '../src/field-life.mjs';
+ import {animal} from '../src/creatures.mjs';
+ import {rgb} from '../src/math.mjs';
+@@ -34,8 +35,8 @@ for(const [id,route] of Object.entries(MOON_NECTAR)){
+  assert.equal(w.field.key,'notice');assert.equal(w.x,pos.x);assert.equal(w.z,pos.z);assert(w.field.wingFold<.02);assert(!w.field.flower);
+  console.log(id,{flowers:seen.size,sips,fly,maxD,maxH});
+ }
+-let state={sideFacts:{},home:newHome()},pod=[];moonSeeds(pod,state,0,s,ground,box);assert.equal(pod.length,66);
+-assert(!availableCrop(state.home,'moon'));assert(gatherMoonFleece(state));assert.equal(state.home.seed,2);assert.equal(state.home.moonSeed,1);assert(!gatherMoonFleece(state));assert(availableCrop(state.home,'moon'));
++let state={sideFacts:{},home:newHome()},pod=[];moonSeeds(pod,state,0,s,ground,box);assert.equal(pod.length,165);
++assert(!availableCrop(state.home,'moon'));assert(!gatherMoonFleece(state,s.id));assert(gatherMoonFleece(state,MOON_RIDGE_SEED.id));assert.equal(state.home.seed,2);assert.equal(state.home.moonSeed,1);assert(!gatherMoonFleece(state,MOON_RIDGE_SEED.id));assert(availableCrop(state.home,'moon'));
+ pod=[];moonSeeds(pod,state,0,s,ground,box);assert.equal(pod.length,0);state=JSON.parse(JSON.stringify(state));delete state.home.unlocks.moonFleece;assert(restoreMoonFleece(state));assert.equal(state.home.seed,2);assert.equal(state.home.moonSeed,1);
+ const h=state.home;assert(claim(h));assert(plant(h,'plot-1','moon'));assert.equal(h.seed,2);assert.equal(h.moonSeed,0);h.clock=59;assert.equal(cropInfo(h,'plot-1').stage,1);h.clock=60;assert.equal(cropInfo(h,'plot-1').stage,2);h.clock=199;assert(!harvest(h,'plot-1'));h.clock=200;assert.equal(cropInfo(h,'plot-1').stage,3);assert(harvest(h,'plot-1'));assert.equal(h.seed,2);assert.equal(h.moonSeed,1);assert.equal(h.moonLint,1);assert.equal(h.fiber,1);assert(!harvest(h,'plot-1'));
+ const stages=[1,2,3].map(i=>cropPreviewBoxes('moon',i));assert(stages[0].length<stages[1].length&&stages[1].length<stages[2].length);assert(stages.every(a=>a.every(Number.isFinite)));
+diff --git a/lab/travel-lamp-check.mjs b/lab/travel-lamp-check.mjs
+index f1abccd..c4f5cbd 100644
+--- a/lab/travel-lamp-check.mjs
++++ b/lab/travel-lamp-check.mjs
+@@ -3,6 +3,7 @@ import {newHome,restoreHome,claim,plant,harvest,tickHome,build} from '../src/hom
+ import {gatherShadeBloom} from '../src/shade-court.mjs';
+ import {clearShadeDrain} from '../src/shade-hydrology.mjs';
+ import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED} from '../src/moon-ridge.mjs';
+ import {travelLampKnown,travelLampPreview,craftTravelLamp,toggleTravelLamp} from '../src/life-craft.mjs';
+ import {withTravelLampLight,travelLampLight,drawTravelLamp} from '../src/travel-lamp-art.mjs';
+ import {human} from '../src/creatures.mjs';
+@@ -14,7 +15,7 @@ import {inventoryArtBoxes} from '../src/inventory-art.mjs';
+ const old=restoreHome({claimed:true,seed:7,unlocks:{}});assert.equal(old.fieldLamp,0);assert.equal(old.fieldLampLit,false);
+ let s={home:newHome(),sideFacts:{},capture:5,party:[makePet('ember',3,'p')]};const h=s.home;
+ assert(!travelLampKnown(s)&&!toggleTravelLamp(s).ok);assert(!inventoryItems(s).find(i=>i.key==='fieldLamp'));
+-assert(claim(h));h.wood=10;h.stone=8;assert(clearShadeDrain(s));assert(gatherShadeBloom(s)&&gatherMoonFleece(s));
++assert(claim(h));h.wood=10;h.stone=8;assert(clearShadeDrain(s));assert(gatherShadeBloom(s)&&gatherMoonFleece(s,MOON_RIDGE_SEED.id));
+ assert(plant(h,'plot-1','shade')&&plant(h,'plot-2','moon'));tickHome(h,201);assert(harvest(h,'plot-1')&&harvest(h,'plot-2'));
+ assert.deepEqual([h.shadeNectar,h.moonLint,h.shadeSeed,h.moonSeed],[1,1,1,1]);assert(travelLampPreview(s).can);assert(!craftTravelLamp(s),'no actual worktable');
+ assert(build(h,'build-1','table'));const v=facilityUseView(s,'table',{recipe:'lamp'});assert(v.lamp.known&&v.lifeRecipe==='lamp');
+diff --git a/src/companion-curiosity.mjs b/src/companion-curiosity.mjs
+index 57195b2..61689e7 100644
+--- a/src/companion-curiosity.mjs
++++ b/src/companion-curiosity.mjs
+@@ -6,6 +6,7 @@ import {SHADE_SEED,shadeCourtSeen} from './shade-court.mjs';
+ import {clamp} from './math.mjs';
+ import {MIST_SITES} from './mist-basin.mjs';
+ import {MOON_FLEECE_SEED} from './moonfleece.mjs';
++import {MOON_RIDGE_SEED} from './moon-ridge.mjs';
+ import {SILVER_CACHE} from './silverfold.mjs';
+ import {WIND_CACHE} from './southwind.mjs';
+ import {SUN_PASS_SITE} from './sun-pass.mjs';
+@@ -20,6 +21,7 @@ const LOCALES=[
+  {id:'mist-stone',x:MIST_SITES.south.x,z:MIST_SITES.south.z,kind:'stone',available:s=>!s?.sideFacts?.['mist-basin:seen']},
+  {id:'mist-fruit',x:MIST_SITES.harvest.x,z:MIST_SITES.harvest.z,kind:'fruit',available:s=>!s?.sideFacts?.['mist-basin:harvest']},
+  {id:'moonfleece-seed',x:MOON_FLEECE_SEED.x,z:MOON_FLEECE_SEED.z,kind:'seed',available:s=>!s?.sideFacts?.['woodland:moonfleece']},
++ {id:MOON_RIDGE_SEED.id,x:MOON_RIDGE_SEED.x,z:MOON_RIDGE_SEED.z,kind:'seed',available:s=>!s?.sideFacts?.['woodland:moonfleece']},
+  {id:SUN_PASS_SITE.id,x:SUN_PASS_SITE.x,z:SUN_PASS_SITE.z,kind:'waystone',available:s=>!s?.sideFacts?.['sun-pass:seen']}
+ ];
+ // Mature moonfleece draws the attention of an actual owned active moth or
+diff --git a/src/creatures.mjs b/src/creatures.mjs
+index f344c36..5d8d5f8 100644
+--- a/src/creatures.mjs
++++ b/src/creatures.mjs
+@@ -6,7 +6,7 @@ import {drawMoonBat,drawCrystalMole} from './night-fauna-art.mjs';
+ import {residentStyle} from './human-style.mjs';
+ import {faceProfile,carvedHead,carvedExpression} from './human-face.mjs';
+ import {box} from './render.mjs';
+-import {facetTag,hullTag,sculptPart,organicPart} from './faceted-geometry.mjs';
++import {facetTag,hullTag,sailTag,sculptPart,organicPart} from './faceted-geometry.mjs';
+ import {packRotation,tiltPoint,composedRotation,rotatePose} from './pose.mjs';
+ import {humanGait} from './locomotion.mjs';
+ import {WILDLIFE,drawWildlife} from './wildlife.mjs';
+@@ -151,6 +151,7 @@ export function human(out,e,t=0,move=0){
+     const kind=e.storyProp.slice(7);
+     if(kind==='berry'){J(.02,-.52,-.15,.23,.24,.22,'#eda775',hullTag(.05));J(.02,-.40,-.15,.11,.055,.11,'#769b75',facetTag(0));}
+     else if(kind==='seed'){J(.02,-.52,-.15,.19,.25,.18,'#d4bd82',hullTag(.10));J(.02,-.39,-.15,.085,.067,.08,'#efe1a9',facetTag(.08));}
++    else if(kind==='moonSeed'){J(.02,-.52,-.15,.15,.15,.19,'#ddd8ae',hullTag(.06));J(.045,-.44,-.175,.18,.07,.22,'#c2d7c9',hullTag(.10));for(let j=0;j<3;j++)J(.02+(j-1)*.062,-.37+j*.02,-.21-j*.035,.045,.05,.19,'#ede7c9',sailTag(.12));}
+     else if(kind==='wood'){J(.02,-.52,-.15,.16,.16,.43,'#987856',hullTag(0));J(.02,-.52,-.36,.11,.10,.05,'#d1b083',facetTag(0));}
+     else if(kind==='dew'){J(.02,-.52,-.15,.23,.24,.22,'#83ccdf',hullTag(.12));J(.02,-.40,-.15,.11,.06,.11,'#a7cfc3',facetTag(0));}
+     else if(kind==='fiber'){J(.02,-.52,-.15,.24,.20,.22,'#e4cc92',hullTag(.06));J(.02,-.42,-.15,.15,.10,.15,'#f4e1bd',hullTag(.08));}
+diff --git a/src/cultivar-economy.mjs b/src/cultivar-economy.mjs
+index 3c2159c..1b0d219 100644
+--- a/src/cultivar-economy.mjs
++++ b/src/cultivar-economy.mjs
+@@ -4,7 +4,7 @@
+ export const CULTIVARS=Object.freeze({
+  rootcap:Object.freeze({unlock:'rootCap',seed:'rootSpore',seedName:'苔铃孢囊',product:'rootGel',productName:'苔铃菌髓',color:'#bf9a71',source:'伏根林径湿润老树根的自然落孢囊',duration:150,sprout:45}),
+  shade:Object.freeze({unlock:'shadeBloom',seed:'shadeSeed',seedName:'荫铃花籽',product:'shadeNectar',productName:'荫铃花露',color:'#90a9cf',source:'背光石庭裂岩下已经疏通的雨水石盏中',duration:195,sprout:58}),
+- moon:Object.freeze({unlock:'moonFleece',seed:'moonSeed',seedName:'月绒花籽',product:'moonLint',productName:'月绒纤丝',color:'#b4d1c6',source:'绒灯西林月绒花洼的自然落籽',duration:200,sprout:60}),
++ moon:Object.freeze({unlock:'moonFleece',seed:'moonSeed',seedName:'月绒花籽',product:'moonLint',productName:'月绒纤丝',color:'#b4d1c6',source:'绒灯西林北侧枝穹门背风树根缝隙中',duration:200,sprout:60}),
+  flax:Object.freeze({unlock:'sunFlax',seed:'flaxSeed',seedName:'晴绒穗籽',product:'sunLint',productName:'晴绒细纤',color:'#d4b382',source:'晴穗村实地观察两种苗床后，由种植人分享',duration:180,sprout:54}),
+  dew:Object.freeze({unlock:'dewCrop',seed:'dewSeed',seedName:'凝露果籽',product:null,productName:'凝露果',color:'#8bd4ce',source:'明昼城凉井水庭完成真实支线后，由育苗人赠予',duration:180,sprout:55})
+ });
+diff --git a/src/main.mjs b/src/main.mjs
+index 56cddb1..ba3a025 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -74,6 +74,7 @@ import {MEADOW_WEAVER,TREE_PODS,learnMeadowLamp,gatherMeadowFiber,weaverLines,me
+ import {WOODLAND,WEST_WILD,WEST_GLADE,westAt,gladeRecord} from './meadow-woodland.mjs';
+ import {highVistaRecord} from './woodland-highpath.mjs';
+ import {MOON_FLEECE_SEED,gatherMoonFleece,restoreMoonFleece,moonSeeds} from './moonfleece.mjs';
++import {MOON_RIDGE_SEED,moonRidgeSite,moonRidgeTaken,moonTrailHint,moonWindModels} from './moon-ridge.mjs';
+ import {nightLampFrame,startNightShade} from './night-lamp-scene.mjs';
+ import {contactSurfaceHeight} from './contact-surface.mjs';
+ import {SUN_HAMLET,SUN_HAMLET_PEOPLE,SUN_HAMLET_PATHS,sunHamletAt,sunHamletInside,markSunHamlet,inspectSunBed,sunHamletGrowerLines,sunHamletReady,learnSunFlax,restoreSunFlax,sunHamletResidentPet} from './sun-hamlet.mjs';
+@@ -817,16 +818,18 @@ function nearest(shownId=null){
+  if(arrivalActive(state?.arrival)){const n=arrivalNearest();return shownId===null||n?.id===shownId?n:null;}
+  let guardianObserve=null;if(wardenArcScenery(state?.story)){const w=WILD.find(a=>a.story==='warden');if(w)guardianObserve={id:'guardian-observe',kind:'guardian-observe',n:'留意守钟兽',x:w.x,z:w.z,y:w.y,yaw:w.yaw,species:w.species,scale:w.scale};}
+  let q=null,dist=3.2,preferred=null,pdist=2.65,front=null,fdist=2.95,goal2=state?.story?.done?ch2Goal(state.story2):null,goal1=state?.story&&!state.story.done?mainObjective():null;
+- for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...(Math.hypot(player.x-SHADE_DRAIN.x,player.z-SHADE_DRAIN.z)<5&&!shadeDrainReady(state)?[shadeDrainSite(ground)]:[]),...(Math.hypot(player.x+16.8,player.z-MIST_WEAVE.z)<10?mistWeaveSites(state,ground):[]),...NODES.filter(n=>availableNode(state?.home,n))]){
++ for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...(Math.hypot(player.x-SHADE_DRAIN.x,player.z-SHADE_DRAIN.z)<5&&!shadeDrainReady(state)?[shadeDrainSite(ground)]:[]),...(Math.hypot(player.x-MOON_RIDGE_SEED.x,player.z-MOON_RIDGE_SEED.z)<5&&!moonRidgeTaken(state)?[moonRidgeSite(ground)]:[]),...(Math.hypot(player.x+16.8,player.z-MIST_WEAVE.z)<10?mistWeaveSites(state,ground):[]),...NODES.filter(n=>availableNode(state?.home,n))]){
+   const a=source.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang?clockRopeTarget(source):source;
+   if(!roostSitesVisible(state,a)||!windSiteVisible(state,a))continue;
+   if(!lakeRefugeCanTalk(state.story,a,player,(x,y,z,r)=>cameraClear(world,x,y,z,r)))continue;
+   if((a.id===ROOT_SEED.id||a.id===ROOT_YOUNG.id)&&rootSporeSeen(state)||a.id===SHADE_SEED.id&&shadeCourtSeen(state)||a.id===TREE_PODS.id&&state.sideFacts?.['meadow:pods']||a.id===WEST_GLADE.id&&state.sideFacts?.['woodland:glade']||a.id===MOON_FLEECE_SEED.id&&state.sideFacts?.['woodland:moonfleece']||a.id===SILVER_CACHE.id&&state.sideFacts?.['silverfold:crystal'])continue;
+-  if(a.kind==='shadeSeed'||a.kind==='shadeDrain'||a.kind==='rootSeed'||a.kind==='rootYoung'){
++  if(a.kind==='shadeSeed'||a.kind==='shadeDrain'||a.kind==='woodlandSeed'||a.kind==='woodlandMoonRidge'||a.kind==='rootSeed'||a.kind==='rootYoung'){
+    const dx=a.x-player.x,dz=a.z-player.z,d=Math.hypot(dx,dz);
+    if(d>1.95||Math.abs(player.y-ground(player.x,player.z))>.65)continue;
+-   let visible=true;const steps=Math.max(2,Math.ceil(d/.15));
+-   for(let i=1;i<steps;i++){const f=i/steps;if(!cameraClear(world,player.x+dx*f,lerp(player.y+1.05,a.y+.34,f),player.z+dz*f,.035)){visible=false;break;}}
++   let visible=true;const steps=Math.max(2,Math.ceil(d/.15)),flower=a.kind==='woodlandSeed';
++   // The bloom is seen at its raised flower head, not through the slope's
++   // decorative ground tile when the player is standing downhill.
++   for(let i=1;i<steps;i++){const f=i/steps;if(!cameraClear(world,player.x+dx*f,lerp(player.y+(flower?1.40:1.05),a.y+(flower?1.10:.34),f),player.z+dz*f,.035)){visible=false;break;}}
+    if(!visible)continue;
+   }
+   if(a.kind==='mistWeave'&&!mistWeaveReachable(a,player))continue;
+@@ -865,6 +868,7 @@ function nearest(shownId=null){
+ function interactionPresentation(n){
+  if(n?.id===ROOT_SEED.id||n?.id===ROOT_YOUNG.id)return {...n,n:rootSporeSiteLabel(state,n.id)};
+  if(n?.id===SHADE_SEED.id)return {...n,n:shadeBasinLabel(state,!shadeDrainFrame(state,time,shadeDrainRevealAt).seedVisible)};
++ if(n?.id===MOON_FLEECE_SEED.id)return {...n,n:'观察月绒花空壳'};
+  if(n?.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang)return {...n,n:clockRopeReach(player,ground,(x,y,z,r)=>cameraClear(world,x,y,z,r))?'拉响晨钟':clockApproachCandidate(player,ground)?'靠近并拉响晨钟':'钟绳 · 铜纹脚踏板'};
+  if(n?.id===NORTH_RIDGE_SITES.roost.id&&state.sideFacts['north-ridge:harvest'])return {...n,n:'背风的草窝'};
+  if(n?.id===MIST_SITES.harvest.id&&state.sideFacts['mist-basin:harvest'])return {...n,n:'灯果新苗'};
+@@ -1549,8 +1553,11 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   return;
+  }
+  if(n.kind==='woodlandSeed'){
+-  if(gatherMoonFleece(state)){ledgerOptional(state.journey,'woodland:moonfleece');save();sound.cue('learn');toast('拾起自然落籽 · 月绒花籽 ×1，可在家园种植');}
+-  else toast('花下只剩几片旧花瓣。');
++  if(!state.sideFacts['woodland:moon-trail']){state.sideFacts['woodland:moon-trail']=1;save();}
++  toast(moonTrailHint);return;
++ }
++ if(n.kind==='woodlandMoonRidge'){
++  if(gatherMoonFleece(state,n.id)){gatherFx=beginGather({...n,type:'moonSeed'},player,time,ground);ledgerOptional(state.journey,'woodland:moonfleece');save();sound.cue('learn');toast('解下背风的月绒花籽 ×1 · 可在家园种植');}
+   return;
+  }
+  if(n.kind==='meadowSight'){
+@@ -2386,7 +2393,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  const roost=roostState(state),roostDiscovery=roost.observed||roost.choice||roost.carrying||roost.wind?'<div class="quest-choice"><b>星种坡</b><small class="quest-badge">'+(roost.choice?(roost.choice==='shade'?'背风苗圃 · 栖蛾':'露天苗圃 · 留鹿'):roost.carrying?'已带上育种筐':'观察星绒种')+'</small><p>'+(roost.choice?'附近的野生精灵与新苗会继续生长。':'白色绒种沿坡散落；两处苗圃适合不同生灵。')+(roost.wind?' 石缝种子已取得。':'')+'</p></div>':'';
+  const mistDiscovery=state.sideFacts['mist-basin:seen']?'<div class="quest-choice"><b>溪雾谷</b><small class="quest-badge">'+(state.sideFacts['mist-basin:vista']?'远岸观景已记录':'北林水湾')+'</small><p>'+(state.sideFacts['mist-basin:harvest']?'已带回成熟灯果和种子，尚未成熟的嫩芽仍留在苔泥中。':'林场旧渡石通往远岸，西侧岸路也能绕行。')+'</p></div>':'';
+  const meadowDiscovery=state.sideFacts['meadow:sight']||state.sideFacts['meadow:weaver']||state.sideFacts['meadow:pods']?'<div class="quest-choice"><b>灯絮坡</b><p>'+(state.sideFacts['meadow:sight']?'在背风石座望见潮歌方向的草坡。':'')+'晨灯鹿在天然石门与老灯絮树之间迁行。'+(state.sideFacts['meadow:weaver']?'拾絮人的歇脚棚里，荞姨教了我灯絮绒灯的做法。':'')+(state.sideFacts['meadow:pods']?'从树下捡到风吹落的絮瓤。':'')+'</p></div>':'';
+- const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'拾到自然脱落的种籽；已能在家园种植月绒花。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+mistWeaveJournal(state)+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
++ const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moon-trail']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'在北侧背风树根的分枝间解下饱满种籽；已能在家园种植月绒花。':state.sideFacts['woodland:moon-trail']?'花下空壳与沿北侧高坡飘动的绒丝提示：枝穹门背风树根可能留着熟种。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+mistWeaveJournal(state)+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
+  let body;
+  if(section==='journey')body='<div class="journal-section-head"><b>故事旅程</b><span>此刻去哪里，由你决定。</span></div>'+(state.story.done?ch2JournalHtml()+main1:main1)+'<div class="journal-focus">'+travelFocusButtons()+'<small>切换只影响导航，不改变故事进度或解锁。</small></div><h3>旅途见闻</h3>'+arrivalJournal(state.arrival,state.story,libraryExtraNote(state))+keepsakeJournal(state.story,state.arrival)+narrativeArcJournal(state.story)+(optionalCareAvailable(state.story)&&state.story.care>0?'<div class="quest-choice"><small>地方见闻 · 星灯疗养所</small><h3>桑辰的两盏灯</h3><p>'+(state.story.care===5?'两只幼兽都找到了熟悉的光。':state.story.care===4?'两只幼兽已安静下来，回前厅时可以告诉桑辰。':'有空时去护理室看看，两盏灯可以自由调整。')+'</p></div>':'')+libraryJournal(state)+roadJournal(state)+nestSurveyJournal(state.story)+farewellJournal(state.story)+(state.story.featherSeen?'<div class="quest-choice"><small>地方见闻 · 钟苔林</small><h3>褪色的羽毛</h3><p>羽毛从根部泛白；林道上有什么改变了钟翅鸟的羽色。</p></div>':'')+((state.story.chimeHeard&3)?'<div class="quest-choice"><small>地方见闻 · 断鸣台</small><h3>林中的两种铃声</h3><p>'+((state.story.chimeHeard&1)?'沉木铃是林站传消息的铃。 ':'')+((state.story.chimeHeard&2)?'铜叶铃是巡林路标，钟翅鸟沿它的北面飞向树巢。':'')+'</p></div>':'')+(state.story.yard?'<div class="quest-choice"><small>地方见闻 · 北门候行地 · '+(state.story.yard.phase==='done'?'已完成':'随时可回去')+'</small><h3>没听见钟的青团</h3><p>'+(state.story.yard.phase==='done'?YARD_ROUTES[state.story.yard.choice].after+' 芒芒看见林中两次白光，这也许和迟杳查出的信号异常有关。':state.story.yard.phase==='intro'?'芒芒正在北门照看受惊的青团，有空可以去问问。':state.story.yard.phase==='guide'?'青团会在走到一半的地方等着你。回北门后继续引它去安静的地方。':'青团已经抵达安静的地方，回去和芒芒道别。')+'</p></div>':'')+'<h3>地方委托</h3>'+(qs||'<div class="journal-empty">和居民交谈，认识各地区的小故事。委托不强制完成。</div>');
+  else if(section==='explore')body='<div class="journal-section-head"><b>附近的旅行提议</b><span>按距离排列；标记只帮助找路，不会自动传送。</span></div><div class="journal-focus">'+travelFocusButtons()+'</div>'+(cards||'<div class="journal-empty">附近没有新的旅行提议。沿道路前往另一个地区，或打开地图选择散步方向。</div>')+(known?'<h3>已发现的地标</h3>'+known:'<div class="journal-empty subtle">还没有地标记录。到达新的地点并亲自观察后，手记会更新。</div>');
+@@ -3386,7 +3393,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(state&&time-evolutionBurst>=0&&time-evolutionBurst<2.4){const u=time-evolutionBurst;for(let i=0;i<14;i++){const a=i*Math.PI/7+u*3.7,r=.35+u*.65;box(items,companion.x+Math.cos(a)*r,companion.y+.7+u*.7+Math.sin(i)*.5,companion.z+Math.sin(a)*r,.13,.16,.13,ELEM[lead()?.element]||'#ffe3a1',a,.9);}}
+  if(fieldAssist){const fx=fieldAssistFrame(fieldAssist,time,fieldAssist.deck?(x,z)=>supportHeight(world,x,z,CANOPY.deck+.12):ground,fieldAssistReplacesFollower(fieldAssist,lead(),time)&&Math.hypot(companion.x-fieldAssist.x,companion.z-fieldAssist.z)<5?companion:null);if(fx){animal(items,fx.pet,time,fx.walk);shadow(fx.pet.x,fx.pet.z,.84,.72,fx.pet.y,.75);for(const v of fx.particles)box(items,v.x,v.y,v.z,v.size,v.size,v.size,v.color,Math.PI/4,v.glow);}else fieldAssist=null;}
+  if(phase==='world'){footContacts=keepFootContacts(footContacts,[],time);drawFootContacts(items,footContacts,time,box);}
+- const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonSeeds(items,state,time,player,ground,box);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
++ const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+diff --git a/src/moon-ridge.mjs b/src/moon-ridge.mjs
+new file mode 100644
+index 0000000..58d2624
+--- /dev/null
++++ b/src/moon-ridge.mjs
+@@ -0,0 +1,98 @@
++// The real woodland north ridge is almost three metres above the bloom
++// hollow. Seed wings drift out of the glade and settle in an old root
++// snag near the branch gate. The low flowers remain living habitat.
++import {hash} from './math.mjs';
++import {MAT} from './render-lighting.mjs';
++import {facetTag,hullTag,sailTag} from './faceted-geometry.mjs';
++import {packRotation} from './pose.mjs';
++export const MOON_HOLLOW=Object.freeze({x:-112.65,z:94.35});
++export const MOON_RIDGE_SEED=Object.freeze({id:'woodland-moon-ridge',kind:'woodlandMoonRidge',n:'解下月绒花籽',x:-113.35,z:82.05});
++export const MOON_SEED_TAKEN='woodland:moonfleece';
++export const moonRidgeSite=ground=>({...MOON_RIDGE_SEED,y:ground(MOON_RIDGE_SEED.x,MOON_RIDGE_SEED.z)+.70});
++export const MOON_WINDS=Object.freeze([
++ // Windblown pieces at the edges of both already-authored routes;
++ // nothing is painted onto the trail or presented as an arrow.
++ [-112.45,92.0,.18],[-114.8,89.5,.22],[-116.3,85.2,.17],[-115.3,81.6,.23],
++ [-104.65,90.3,.17],[-104.35,85.7,.20],[-106.9,79.9,.25],[-111.0,79.55,.23]
++]);
++const fork=Object.freeze([[-.24,.08,-.18],[-.12,.38,-.10],[.01,.66,.00]]);
++export const moonRidgeTaken=s=>!!s?.sideFacts?.[MOON_SEED_TAKEN];
++export const moonTrailHint='花下只剩轻飘的空壳。种翼沿北侧谷风上了高坡，枝穹门的背风树根间挂着几缕月白的绒丝。';
++function branch(B,a,b,w,d,c,tag=facetTag(MAT.WOOD)){
++ if(b[1]<a[1])return branch(B,b,a,w,d,c,tag);
++ const [X,Y,Z]=a,[U,V,W]=b,dx=U-X,dy=V-Y,dz=W-Z,L=Math.hypot(dx,dy,dz);
++ B((X+U)*.5,(Y+V)*.5,(Z+W)*.5,w,L+.018,d,c,packRotation(Math.atan2(-dx,dz),Math.atan2(Math.hypot(dx,dz),dy),0),tag);
++}
++// Natural ivory chaff drifting with the local wind, found along both
++// entrances to the high path. A player may skip the lower observation.
++export function moonWindModels(out,state,time,player,ground,box){
++ if(!state||Math.hypot(player.x-MOON_HOLLOW.x,player.z-MOON_HOLLOW.z)>65)return;
++ const B=(x,y,z,w,h,d,c,r=0,tag=facetTag(MAT.LEAF))=>box(out,x,y,z,w,h,d,c,r,tag);
++ const s=MOON_HOLLOW,Y=ground(s.x,s.z),taken=moonRidgeTaken(state);
++ // Lower plant has empty curled hulls, not harvestable mature seeds.
++ for(const [i,X,Z] of [[0,-.14,-.12],[1,.13,-.045],[2,.045,.17]]){
++  const a=i*1.65+.33;
++  B(s.x+X,Y+.045,s.z+Z,.20,.038,.13,'#b4c1b5',a,sailTag(MAT.LEAF));
++  B(s.x+X+.018,Y+.074,s.z+Z+.025,.074,.044,.12,'#8b9b8d',packRotation(a,.15,.26),hullTag(MAT.LEAF));
++ }
++ // A few anchored threads gathered at the path's windward rocks and
++ // ferns imply direction without glowing navigation decals.
++ for(let j=0;j<MOON_WINDS.length;j++){
++  const [x,z,h]=MOON_WINDS[j];if(Math.hypot(x-player.x,z-player.z)>28)continue;
++  const y=ground(x,z),a=.45+hash(j,x)*.35;
++  B(x,y+.07,z,.25,.15,.22,'#6f8a8d',a,hullTag(MAT.STONE));
++  B(x+.02,y+h-.04,z,.042,h,.048,'#647f76',a,facetTag(MAT.LEAF));
++  for(let k=0;k<3;k++){
++   const swing=Math.sin(time*2.2+j*.92+k*.4)*.035;
++   B(x+.025+k*.043+swing,y+h+.025+k*.015,z-.035-k*.065,.08,.025,.21-k*.025,k%2?'#c5d5c8':'#e0dcbe',packRotation(a+.22,.12,.10+swing*3),sailTag(.035));
++  }
++ }
++ if(!taken){
++  // Short, sparse seed-wing motions bend north with the air. These are
++  // visual habitat cues, not the collectible or a timed pickup.
++  for(let j=0;j<6;j++){
++   const [x,z,h]=MOON_WINDS[j];if(Math.hypot(x-player.x,z-player.z)>16)continue;
++   const u=((time*.23+j*.17)%1+1)%1,v=Math.sin(u*Math.PI);
++   if(v<.13)continue;const X=x+.08*Math.sin(time*.9+j)+.22*u,Z=z-.43*u;
++   B(X,ground(X,Z)+h+.14+v*.32,Z,.048*v,.026*v,.125*v,'#cbded0',packRotation(.45+u,.20,.25),sailTag(.05));
++  }
++ }
++ const p=MOON_RIDGE_SEED;if(Math.hypot(player.x-p.x,player.z-p.z)>35)return;
++ const y=ground(p.x,p.z),q=(v)=>[p.x+v[0],y+v[1],p.z+v[2]];
++ // Root tendril enters the hillside, with a genuinely low split fork
++ // beside rather than across the path. Its open V holds the seed wings.
++ const bark='#64777a',old='#85928c',heart='#b1b0a0';
++ for(const [a,b,w,d,c] of [
++  [[-.82,-.08,-.43],[-.42,.11,-.27],.30,.27,bark],
++  [[-.42,.11,-.27],fork[0],.25,.24,old],
++  [fork[0],fork[1],.18,.17,bark],[fork[1],fork[2],.14,.135,old],
++  [fork[1],[.23,.55,.17],.11,.11,bark],[fork[2],[.15,.78,-.13],.10,.09,heart],
++  [[.23,.55,.17],[.43,.71,.14],.085,.08,old],
++  [[-.42,.11,-.27],[-.32,.20,.25],.12,.13,old],
++  [[-.32,.20,.25],[-.43,.39,.39],.085,.08,bark]
++ ])branch(B,q(a),q(b),w,d,c);
++ // Wet lichen and weathering at the contact with actual slope.
++ for(const [i,X,Z] of [[0,-.56,-.38],[1,-.34,-.21],[2,-.32,.18],[3,-.76,-.15]]){
++  const X1=p.x+X,Z1=p.z+Z,gy=ground(X1,Z1);
++  B(X1,gy+.065,Z1,.23,.10,.19,i%2?'#93aaa1':'#7d998e',i*.58,hullTag(MAT.LEAF));
++ }
++ // A sparse, pale wind comb below the seed fork, not a floating chest.
++ for(const [i,X,H,Z] of [[0,-.17,.44,-.03],[1,.19,.50,.16],[2,.08,.67,-.07]]){
++  const a=i*.8+.25;
++  B(p.x+X,y+H,p.z+Z,.19,.03,.085,'#b7c5b6',packRotation(a,.22,.44),sailTag(MAT.LEAF));
++  B(p.x+X+.035,y+H+.015,p.z+Z-.08,.055,.027,.16,'#c5d1c4',a,sailTag(.05));
++ }
++}
++// Real seed heads are nestled in the branch V. They disappear only after
++// one genuine player collection and are not the old empty lower husks.
++export function moonRidgeSeedModels(out,state,time,player,ground,box){
++ const p=MOON_RIDGE_SEED;
++ if(!state||moonRidgeTaken(state)||Math.hypot(player.x-p.x,player.z-p.z)>35)return;
++ const y=ground(p.x,p.z),B=(x,Y,z,w,h,d,c,r=0,tag=hullTag(MAT.LEAF))=>box(out,p.x+x,y+Y,p.z+z,w,h,d,c,r,tag);
++ for(const [i,X,H,Z] of [[0,.025,.655,.025],[1,.18,.605,.13],[2,-.04,.56,-.06]]){
++  const a=.55+i*.68,v=Math.sin(time*2.3+i*.8)*.015;
++  B(X,H,Z,.15,.15,.19,'#ddd8ae',a,hullTag(.06));
++  B(X+.025,H+.08,Z-.025,.18,.07,.22,'#c2d7c9',a,hullTag(.10));
++  for(let j=0;j<3;j++)B(X+(j-1)*.062+v,H+.15+j*.02,Z-.06-j*.035,.045,.05,.19,'#ede7c9',packRotation(a,.25,.20+j*.13),sailTag(.12));
++ }
++}
+diff --git a/src/moonfleece.mjs b/src/moonfleece.mjs
+index 26f0008..9a46ab2 100644
+--- a/src/moonfleece.mjs
++++ b/src/moonfleece.mjs
+@@ -1,4 +1,5 @@
+ import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
++import {MOON_RIDGE_SEED,moonRidgeSeedModels} from './moon-ridge.mjs';
+ // The woodland moth's real nectar flowers. The wild mature plant and the
+ // cultivated garden variety share an original, jointed funnel-shaped bloom.
+ import {MAT} from './render-lighting.mjs';
+@@ -50,15 +51,10 @@ export function buildMoonFleece({B,ground,sites}){
+  sites.push({...s,y:ground(s.x,s.z)});
+ }
+ export function moonSeeds(out,state,time,player,ground,box){
+- const s=MOON_FLEECE_SEED;if(!state||state.sideFacts?.['woodland:moonfleece']||Math.hypot(player.x-s.x,player.z-s.z)>55)return;
+- const y=ground(s.x,s.z);
+- for(const [i,dx,dz] of [[0,-.14,-.12],[1,.13,-.045],[2,.045,.17]]){
+-  const a=i*1.65+.33;box(out,s.x+dx,y+.09,s.z+dz,.22,.12,.15,'#b5c7aa',a,facetTag(MAT.LEAF));
+-  box(out,s.x+dx,y+.145,s.z+dz,.11,.09,.10,'#ece4bd',a,hullTag(.12));
+- }
++ moonRidgeSeedModels(out,state,time,player,ground,box);
+ }
+-export function gatherMoonFleece(state){
+- if(!state?.home||state.sideFacts?.['woodland:moonfleece'])return false;
++export function gatherMoonFleece(state,location){
++ if(!state?.home||location!==MOON_RIDGE_SEED.id||state.sideFacts?.['woodland:moonfleece'])return false;
+  state.sideFacts??={};state.sideFacts['woodland:moonfleece']=1;state.home.unlocks??={};state.home.unlocks.moonFleece=true;
+  grantCultivarSeed(state.home,'moon');return true;
+ }
+diff --git a/src/resource-art.mjs b/src/resource-art.mjs
+index 50e303e..6f5059b 100644
+--- a/src/resource-art.mjs
++++ b/src/resource-art.mjs
+@@ -67,13 +67,14 @@ export function resourceModel(box,out,n,y,t,available=true){
+  }
+ }
+ // Position where the collectible sits before being handed to the player.
+-export function resourcePickY(type){return type==='wood'?.20:type==='stone'?.25:type==='berry'?.60:.80;}
++export function resourcePickY(type){return type==='wood'?.20:type==='stone'?.25:type==='berry'?.60:type==='moonSeed'?.68:.80;}
+ // Item-only shape used for a moving pickup in the world. It matches the
+ // fruit/seed/mineral/branch color family instead of a generic glow orb.
+ export function resourceToken(box,out,type,x,y,z,scale=1,yaw=0){
+  const B=(X,Y,Z,w,h,d,c,tag=0,r=0)=>box(out,x+X*scale,y+Y*scale,z+Z*scale,w*scale,h*scale,d*scale,c,packRotation(yaw+r,0,0),tag);
+  if(type==='berry'){B(0,0,0,.23,.24,.22,'#eda775',hullTag(.05));B(0,.12,0,.11,.06,.11,'#769b75',facetTag(MAT.LEAF));}
+  else if(type==='seed'){B(0,0,0,.19,.25,.18,'#d4bd82',hullTag(.10));B(0,.12,0,.085,.067,.08,'#efe1a9',facetTag(.08));}
++ else if(type==='moonSeed'){B(0,0,0,.15,.15,.19,'#ddd8ae',hullTag(.06));B(.025,.08,-.025,.18,.07,.22,'#c2d7c9',hullTag(.10));for(let j=0;j<3;j++)B((j-1)*.062,.15+j*.02,-.06-j*.035,.045,.05,.19,'#ede7c9',sailTag(.12),j*.18);}
+  else if(type==='wood'){B(0,0,0,.15,.16,.43,'#987856',hullTag(MAT.WOOD));B(0,0,-.20,.11,.10,.05,'#d1b083',facetTag(MAT.WOOD));}
+  else if(type==='dew'){B(0,0,0,.23,.24,.22,'#83ccdf',hullTag(.12));B(0,.12,0,.11,.06,.11,'#a7cfc3',facetTag(MAT.LEAF));}
+  else if(type==='fiber'){B(0,0,0,.24,.20,.22,'#e4cc92',hullTag(.06));B(0,.10,0,.15,.10,.15,'#f4e1bd',hullTag(.08));}
