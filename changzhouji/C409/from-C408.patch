@@ -1,0 +1,378 @@
+diff --git a/design/c409-travel-lamp.md b/design/c409-travel-lamp.md
+new file mode 100644
+index 0000000..56918e5
+--- /dev/null
++++ b/design/c409-travel-lamp.md
+@@ -0,0 +1,9 @@
++# C409：荫铃旅灯
++不把生活特产都变成战斗数值；两种稀有植物跨区域栽培后，制成可长久使用的远行器具。
++- 荫铃花露1、月绒纤丝1、木材1，实际工作台或协作工棚制作一盏耐用灯，必须先获得两种植物知识。没有普通战斗掉落途径，不重复消耗燃料；制作保留原种，不强制重复劳动。
++- 行囊提供开关，使用后面板退出，直接看到现场。实际角色背包左侧原生21部件青铜小灯，灯火跟随上身关节变换计算其原生坐标；第一人称由角色本地旋转求位置。着色器实际局部光源，洞窟/夜路比日光更明显，不改战斗数值、不影响剧情门槛、不加HUD。
++- 配方用既有紧凑切换界面；原生图鉴物品造型与佩戴一致；旧存档默认不拥有且熄灯，新存档恢复拥有及开关；只能制一盏。
++- 实际桌面浏览器：分离的QA存档由原业务种源、栽培、收获、工作台建造创建；实际选配方及制作，花露1→0、纤丝1→0、木材7→6，灯0→1，两种原种1、普通种2、捕捉器5均不变，已拥有按钮禁用。行囊模型清晰，点灯后退出面板。钟苔回廊实际关灯/点亮第三人称看到物品灯芯发亮、附近地砖暖光变化；第一人称切换、刷新继续、行囊显示已点亮，再熄灯时近地光照恢复，灯仍持有。另一个独立绒灯西林夜间真实场景，点灯后近处地面、伙伴与背包可见较温暖的光，远景保留冷色；真实步行到长夜驿站，光源随身体，没有明显过曝。此版光照较克制，未来可结合更沉浸夜景进一步打磨。未做实体移动设备性能验证。
++- 靶向实验：48个真实步行姿态套件灯芯/socket关联、昼夜光强及灯光保留、21部件和21种原生库存图、成本、旧存档、持久开关、上限、工作台要求。独立浏览器测试注入仅在临时dist，已重新生产构建排除。
++
++最终完整回归 425/425，全部零退出。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index b183925..ce87eb8 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -425,7 +425,7 @@
+ 
+ /* Compact life-craft selector: the workbench displays only one technique
+    at a time, with shared art, costs and confirmation. */
+-.facility-recipe-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
++.facility-recipe-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+ #panelBody .facility-recipe-tabs button{display:flex;align-items:center;justify-content:flex-start;min-width:0;gap:5px;padding:5px 8px;border:1px solid #a5b8a87d;background:#24434a;color:#cce0d3;border-radius:4px;text-align:left}
+ #panelBody .facility-recipe-tabs button[aria-pressed="true"]{background:linear-gradient(130deg,#4d6251,#334b48);border-color:#e4c788;color:#f2d9a5;box-shadow:inset 0 0 0 1px #e4c78848}
+ .facility-recipe-tabs button>span{display:block;width:35px;height:30px;overflow:hidden;flex:none}.facility-recipe-tabs button>span canvas{width:100%;height:100%;object-fit:contain}.facility-recipe-tabs button b{font-size:12px;line-height:1.25}
+diff --git a/lab/travel-lamp-check.mjs b/lab/travel-lamp-check.mjs
+new file mode 100644
+index 0000000..0b84802
+--- /dev/null
++++ b/lab/travel-lamp-check.mjs
+@@ -0,0 +1,43 @@
++import assert from 'node:assert/strict';
++import {newHome,restoreHome,claim,plant,harvest,tickHome,build} from '../src/home.mjs';
++import {gatherShadeBloom} from '../src/shade-court.mjs';
++import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {travelLampKnown,travelLampPreview,craftTravelLamp,toggleTravelLamp} from '../src/life-craft.mjs';
++import {withTravelLampLight,travelLampLight,drawTravelLamp} from '../src/travel-lamp-art.mjs';
++import {human} from '../src/creatures.mjs';
++import {makePet} from '../src/battle.mjs';
++import {facilityUseView,renderFacilityUse} from '../src/facility-view.mjs';
++import {renderInventory,inventoryItems} from '../src/inventory-view.mjs';
++import {itemPreviewBoxes} from '../src/item-models.mjs';
++import {inventoryArtBoxes} from '../src/inventory-art.mjs';
++const old=restoreHome({claimed:true,seed:7,unlocks:{}});assert.equal(old.fieldLamp,0);assert.equal(old.fieldLampLit,false);
++let s={home:newHome(),sideFacts:{},capture:5,party:[makePet('ember',3,'p')]};const h=s.home;
++assert(!travelLampKnown(s)&&!toggleTravelLamp(s).ok);assert(!inventoryItems(s).find(i=>i.key==='fieldLamp'));
++assert(claim(h));h.wood=10;h.stone=8;assert(gatherShadeBloom(s)&&gatherMoonFleece(s));
++assert(plant(h,'plot-1','shade')&&plant(h,'plot-2','moon'));tickHome(h,201);assert(harvest(h,'plot-1')&&harvest(h,'plot-2'));
++assert.deepEqual([h.shadeNectar,h.moonLint,h.shadeSeed,h.moonSeed],[1,1,1,1]);assert(travelLampPreview(s).can);assert(!craftTravelLamp(s),'no actual worktable');
++assert(build(h,'build-1','table'));const v=facilityUseView(s,'table',{recipe:'lamp'});assert(v.lamp.known&&v.lifeRecipe==='lamp');
++assert(renderFacilityUse(v).includes('lifeLampCraft')&&renderFacilityUse(v).includes('荫铃花露'));
++const before=h.wood;assert(craftTravelLamp(s));assert.deepEqual([h.shadeNectar,h.moonLint,h.wood,h.fieldLamp,h.fieldLampLit],[0,0,before-1,1,false]);assert(!craftTravelLamp(s));
++const a=renderInventory(s,'all','fieldLamp');assert(a.detail.key==='fieldLamp'&&a.html.includes('点亮旅灯'));
++assert(renderInventory(s,'materials','shadeNectar').html.includes('在手作台与月绒纤丝制成荫铃旅灯'));
++assert(itemPreviewBoxes('fieldLamp').length>130&&inventoryArtBoxes('fieldLamp').length>130);
++const actor={x:5,y:3,z:-4,yaw:Math.PI*.72,bodyYaw:Math.PI*.72,pack:true};
++const env={night:1,localLights:[{x:0,y:4,z:0,power:.3,color:[1,1,1]},{x:1,y:4,z:1,power:.3,color:[1,1,1]},{x:2,y:4,z:2,power:.3,color:[1,1,1]},{x:3,y:4,z:3,power:.3,color:[1,1,1]}]};
++assert.equal(travelLampLight(s,actor,env),null);assert.equal(withTravelLampLight(env,null),env);
++const toggle=toggleTravelLamp(s);assert(toggle.ok&&toggle.lit);assert(renderInventory(s,'all','fieldLamp').html.includes('收起旅灯'));
++assert.equal(travelLampLight(s,actor,env,{active:false}),null);
++const base=[],off=[];human(base,actor,0,0);human(off,{...actor,travelLamp:true,travelLampLit:false},0,0);
++assert(off.length>base.length);const kitParts=off.length-base.length;let samples=0,core=[];
++for(let i=0;i<48;i++){
++ const yaw=i*Math.PI/24,a={...actor,yaw,bodyYaw:yaw,gait:i*.45},socket={},mesh=[];human(mesh,{...a,travelLamp:true,travelLampLit:true,travelLampSocket:socket},i*.13,i%2?.8:0);
++ assert(Object.values(socket).every(Number.isFinite)&&Object.keys(socket).length===3);assert(mesh.length>base.length);
++ assert(Math.hypot(socket.x-actor.x,socket.z-actor.z)<.75&&socket.y-actor.y>.7&&socket.y-actor.y<1.6);
++ const l=travelLampLight(s,a,env,{socket});assert.deepEqual([l.x,l.y,l.z],[socket.x,socket.y,socket.z]);assert(l.power>1);
++ const f=travelLampLight(s,a,env);assert(Math.hypot(f.x-l.x,f.z-l.z)<.40);
++ const e=withTravelLampLight(env,l);assert.equal(e.localLights.length,4);assert.deepEqual(e.localLights[0],l);assert.equal(env.localLights.length,4);core.push(socket);samples++;
++}
++assert(travelLampLight(s,actor,{night:0}).power<travelLampLight(s,actor,env).power);
++s=JSON.parse(JSON.stringify(s));s.home=restoreHome(s.home);assert(s.home.fieldLampLit);assert(!toggleTravelLamp(s).lit);assert.equal(s.home.fieldLamp,1);assert(!travelLampLight(s,actor,env));
++assert(!restoreHome({fieldLamp:0,fieldLampLit:true}).fieldLampLit);
++console.log({samples,rigAttachedParts:kitParts/11,exactSocketLight:true,dayNightScale:true,worldOnly:true,oneTimeCraft:true,persistence:true,freeToggle:true});
+diff --git a/src/creatures.mjs b/src/creatures.mjs
+index b1db1e7..f344c36 100644
+--- a/src/creatures.mjs
++++ b/src/creatures.mjs
+@@ -1,4 +1,5 @@
+ import {drawSandback} from './sandback-art.mjs';
++import {drawTravelLamp} from './travel-lamp-art.mjs';
+ import {flightBeat} from './flight-motion.mjs';
+ import {upperMotion,actorMotionSeed,wristMotion,airArms} from './natural-motion.mjs';
+ import {drawMoonBat,drawCrystalMole} from './night-fauna-art.mjs';
+@@ -623,6 +624,13 @@ export function human(out,e,t=0,move=0){
+   f(-.355,1.37+bob,.38,.18,.038,.21,'#cbbf99',0,hullTag(0),0,Math.PI/2);
+   f(.355,1.37+bob,.38,.18,.038,.21,'#cbbf99',0,hullTag(0),0,Math.PI/2);
+   for(const q of [-1,1]){f(q*.245,1.05+bob,-.27,.094,.45,.055,'#b8a487');f(q*.17,1.20+bob,.51,.08,.10,.06,'#d4b58b');}
++  if(e.travelLamp){
++   // A small belt hook just below the canvas left pouch; the attached
++   // light follows the exact posed pack, and hands remain entirely free.
++   const scale=.47,L=(-.43),Y=.61+bob,Z=.445;
++   f(L,Y+.32,Z,.074,.12,.073,'#8f7456',0,facetTag(0));
++   drawTravelLamp((x,y,z,w,h,d,c,a=0,m=0,core=false)=>{const at=out.length;f(L+x*scale,Y+y*scale,Z+z*scale,w*scale,h*scale,d*scale,c,a,m);if(core&&e.travelLampSocket)Object.assign(e.travelLampSocket,{x:out[at],y:out[at+1],z:out[at+2]});},!!e.travelLampLit);
++  }
+  }else if(e.pack){f(0,1.04+bob,.322,.57,.61,.29,'#a18462');f(0,1.27+bob,.46,.64,.14,.24,'#c4a47c');f(0,.99+bob,.48,.48,.27,.09,'#886e53');f(0,1.04+bob,.51,.055,.27,.05,'#d5b578');
+  f(-.315,1.01+bob,.34,.18,.43,.22,'#957751');f(.31,.83+bob,.33,.14,.33,.24,'#527d83');f(.31,1.06+bob,.33,.18,.12,.25,'#d2bf99');for(const s of [-1,1]){f(s*.26,1.03+bob,-.258,.10,.50,.045,'#9f865f');f(s*.18,1.29+bob,.58,.08,.14,.07,'#d0af76');}}
+ }
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+index f4f0d82..1d256fe 100644
+--- a/src/facility-view.mjs
++++ b/src/facility-view.mjs
+@@ -1,4 +1,4 @@
+-import {lifeCraftPreview,bridgeKitPreview} from './life-craft.mjs';
++import {lifeCraftPreview,bridgeKitPreview,travelLampPreview} from './life-craft.mjs';
+ // One physical-facility presentation shared by the fixed stone pads and
+ // player-arranged terrace. This is a read-only forecast; build(), remove()
+ // and craftCapture() remain the state mutation authority.
+@@ -22,8 +22,8 @@ export function facilityUseView(state,kind,{rot=0,slot=null,petNames={},recipe='
+  const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
+  const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
+  const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
+- const bridge=work?bridgeKitPreview(state):null,lifeRecipe=recipe==='bridge'&&bridge?.known?'bridge':'care';
+- return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
++ const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,lifeRecipe=recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':'care';
++ return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lamp:lamp?.known?lamp:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
+ }
+ function materialRows(cost,{refund=false}={}){
+  return '<div class="facility-materials">'+cost.map(r=>'<div class="facility-material '+(!refund&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+r.name+' '+(refund?'+':'×')+r.need+'</b><small>'+(refund?'现有 '+r.amount+' → '+(r.amount+r.need):'现有 '+r.amount+(r.after>=0?' → '+r.after:' · 还差 '+(-r.after)))+'</small></div></div>').join('')+'</div>';
+@@ -36,9 +36,15 @@ export function renderBuildSlot(v){
+ export function renderFacilityUse(v){
+  const rest=v.hasRest?'<section class="facility-operation"><div class="facility-section-head"><h3>让伙伴歇息</h3><span>免费 · '+(v.rest===Infinity?'完全恢复':'最多恢复 '+v.rest+' 生命')+'</span></div><div class="facility-pet-list">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></section>':'';
+  const work=v.work?'<section class="facility-operation"><div class="facility-section-head"><h3>制作捕捉器</h3><span class="facility-state '+(!v.canCraft?'blocked':'')+'">'+esc(v.craftReason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="capture" aria-hidden="true"></span><div><b>捕捉器 +1</b><small>持有 '+v.capture+(v.canCraft?' → '+(v.capture+1):'')+' · 制作上限 12</small></div></div>'+materialRows(v.craftCost)+'<button class="home-primary" id="parcelCraft" data-use-build="craft" '+(!v.canCraft?'disabled':'')+'>确认制作 1 枚</button></section>':'';
+- const bridge=v.lifeRecipe==='bridge'&&v.bridge,lifeSelected=bridge||v.lifeCraft,recipeName=bridge?'绒纹桥绳套件':'林野护理包',recipeKey=bridge?'mistWeaveKit':'wildCareKit',recipeUse=bridge?'一次架设 · 溪雾谷永久联络桥':'非战斗恢复 42 生命';
+- const choices=v.bridge?'<div class="facility-recipe-tabs" role="group" aria-label="生活特产配方"><button type="button" data-life-recipe="care" aria-pressed="'+(!bridge)+'"><span data-home-item-art="wildCareKit" aria-hidden="true"></span><b>林野护理包</b></button><button type="button" data-life-recipe="bridge" aria-pressed="'+!!bridge+'"><span data-home-item-art="mistWeaveKit" aria-hidden="true"></span><b>绒纹桥绳套件</b></button></div>':'';
+- const life=lifeSelected?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · '+recipeName+'</h3><span class="facility-state '+(!lifeSelected.can?'blocked':'')+'">'+esc(lifeSelected.reason)+'</span></div>'+choices+'<div class="facility-craft-product"><span data-home-item-art="'+recipeKey+'" aria-hidden="true"></span><div><b>'+(lifeSelected.built?'联络桥已架设':bridge&&lifeSelected.amount>=1?'桥绳套件已备好':recipeName+' +1')+'</b><small>'+recipeUse+' · 持有 '+lifeSelected.amount+'</small></div></div>'+(lifeSelected.built?'<p class="home-note">联络桥已经架好，无需任何追加材料。</p>':bridge&&lifeSelected.amount>=1?'<p class="home-note">套件已在行囊，可以出发去溪雾谷。</p>':'<div class="facility-materials">'+lifeSelected.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div>')+'<button class="home-primary" id="'+(bridge?'lifeBridgeCraft':'lifeCareCraft')+'" '+(lifeSelected.can?'':'disabled')+'>'+(lifeSelected.built?'联络桥已架设':bridge&&lifeSelected.amount>=1?'套件已备好':bridge?'制作桥绳套件':'制作护理包')+'</button><p class="home-note">'+(bridge?'持有套件到溪雾谷桥桩安装。无需重复制造，普通战斗不掉落两种特产。':'两种材料来自种植与牧作，不是普通战斗掉落。')+'</p></section>':'';
++ const bridge=v.lifeRecipe==='bridge'&&v.bridge,lamp=v.lifeRecipe==='lamp'&&v.lamp,lifeSelected=bridge||lamp||v.lifeCraft;
++ const recipeName=bridge?'绒纹桥绳套件':lamp?'荫铃旅灯':'林野护理包',recipeKey=bridge?'mistWeaveKit':lamp?'fieldLamp':'wildCareKit',recipeUse=bridge?'一次架设 · 溪雾谷永久联络桥':lamp?'耐用照明 · 夜路和洞窟':'非战斗恢复 42 生命';
++ const known=[['care','wildCareKit','林野护理包'],...(v.bridge?[['bridge','mistWeaveKit','绒纹桥绳']]:[]),...(v.lamp?[['lamp','fieldLamp','荫铃旅灯']]:[])];
++ const choices=known.length>1?'<div class="facility-recipe-tabs" role="group" aria-label="生活特产配方">'+known.map(([key,art,name])=>'<button type="button" data-life-recipe="'+key+'" aria-pressed="'+(v.lifeRecipe===key)+'"><span data-home-item-art="'+art+'" aria-hidden="true"></span><b>'+name+'</b></button>').join('')+'</div>':'';
++ const singleton=!!(bridge||lamp),owned=singleton&&lifeSelected?.amount>=1,complete=!!lifeSelected?.built;
++ const resultLabel=complete?'联络桥已架设':owned?recipeName+'已备好':recipeName+' +1';
++ const buttonLabel=complete?'联络桥已架设':owned?(lamp?'已拥有旅灯':'套件已备好'):bridge?'制作桥绳套件':lamp?'制作荫铃旅灯':'制作护理包';
++ const hint=bridge?'持有套件到溪雾谷桥桩安装。无需重复制造，普通战斗不掉落两种特产。':lamp?'在行囊里点亮或收起旅灯。无消耗燃料，不影响战斗数值。':'两种材料来自种植与牧作，不是普通战斗掉落。';
++ const life=lifeSelected?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · '+recipeName+'</h3><span class="facility-state '+(!lifeSelected.can?'blocked':'')+'">'+esc(lifeSelected.reason)+'</span></div>'+choices+'<div class="facility-craft-product"><span data-home-item-art="'+recipeKey+'" aria-hidden="true"></span><div><b>'+resultLabel+'</b><small>'+recipeUse+' · 持有 '+lifeSelected.amount+'</small></div></div>'+(complete?'<p class="home-note">联络桥已经架好，无需任何追加材料。</p>':owned?'<p class="home-note">'+(lamp?'旅灯已在行囊，可以随时点亮。':'套件已在行囊，可以出发去溪雾谷。')+'</p>':'<div class="facility-materials">'+lifeSelected.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div>')+'<button class="home-primary" id="'+(bridge?'lifeBridgeCraft':lamp?'lifeLampCraft':'lifeCareCraft')+'" '+(lifeSelected.can?'':'disabled')+'>'+buttonLabel+'</button><p class="home-note">'+hint+'</p></section>':'';
+ 
+  const observe=!rest&&!work?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
+  const maintenance=v.slot?'<section class="facility-maintenance"><div><h3>拆除设施</h3><p>空出当前石板，返还全部建造材料。</p></div>'+materialRows(v.refund,{refund:true})+'<button data-remove-build>拆除并返还材料</button></section>':'<p class="home-note">如需移动、转向或拆除，请回到庭院规划台。</p>';
+diff --git a/src/home.mjs b/src/home.mjs
+index 3a94d93..f052612 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -35,14 +35,14 @@ export const GOODS={
+  waystation:{n:'旅人协作工棚',parcelOnly:true,footprint:[2,2],need:{wood:6,stone:3,fiber:2},desc:'开放式旅伴工棚，既能让整个队伍歇息，也可制作捕捉器。占四格拓建庭院，使用牧栏纤绒。',size:[5.3,5.1]},
+  table:{n:'手作工作台',need:{wood:3,stone:1},desc:'用少量木材和矿石制作捕捉器。',size:[1.7,1.1]}
+ };
+-export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,mistWeaveKit:0,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
++export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,mistWeaveKit:0,fieldLamp:0,fieldLampLit:false,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
+ // Preserve valid older save content and provide missing legacy collections.
+ export function restoreHome(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return newHome();
+  const defaults=newHome(),h={...defaults,...raw};
+- for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit','mistWeaveKit'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
++ for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit','mistWeaveKit','fieldLamp'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
+  for(const k of ['plots','plotKinds','plotCare','harvestCounts','builds','nodes','unlocks'])if(!h[k]||typeof h[k]!=='object'||Array.isArray(h[k]))h[k]={};
+- restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
++ restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.fieldLamp=Math.min(1,Math.floor(h.fieldLamp));h.fieldLampLit=h.fieldLamp===1&&h.fieldLampLit===true;h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
+ }
+ export function claim(h){if(h.claimed)return false;h.claimed=true;return true;}
+ export function gather(h,node){let prev=h.nodes[node.id];if(prev!==undefined&&h.clock-prev<100)return false;h.nodes[node.id]=h.clock;h[node.type]+=nodeAmount(node.type);return true;}
+diff --git a/src/inventory-art.mjs b/src/inventory-art.mjs
+index ef2c3c8..b752f01 100644
+--- a/src/inventory-art.mjs
++++ b/src/inventory-art.mjs
+@@ -4,6 +4,7 @@
+ import {box} from './render.mjs';
+ import {itemPreviewBoxes} from './item-models.mjs';
+ import {LIFE_MATERIALS} from './cultivar-economy.mjs';
++import {drawTravelLamp} from './travel-lamp-art.mjs';
+ import {facetTag,hullTag} from './faceted-geometry.mjs';
+ const F=facetTag(0),H=hullTag(0);
+ export function inventoryArtBoxes(kind){
+@@ -96,6 +97,7 @@ export function inventoryArtBoxes(kind){
+    const a=i*Math.PI/4;B(cx+Math.cos(a)*.101,cy,cz+Math.sin(a)*.101,.11,.078,.12,i%2?'#bdbf9a':'#d8d2ad',a,F);
+   }
+   B(.23,.347,.025,.095,.055,.23,'#839780',.15,F);B(.32,.27,.11,.085,.055,.11,'#ddce9a',.5,F);
++ }else if(kind==='fieldLamp'){drawTravelLamp((...a)=>B(...a.slice(0,9)),true);
+  }else return itemPreviewBoxes(kind);
+  return p;
+ }
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index 7d82dd0..a89c96c 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,9 +1,10 @@
+ import {LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
+-import {bridgeKitKnown,MIST_WEAVE_BUILT} from './life-craft.mjs';
++import {bridgeKitKnown,MIST_WEAVE_BUILT,travelLampKnown,travelLampPreview} from './life-craft.mjs';
+ 
+ const tabs=[['all','全部'],['supplies','旅途补给'],['materials','家园材料']];
+ const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
++const lifeUse={rootGel:'在手作台与暖绒纤芯制成林野护理包。',shadeNectar:'在手作台与月绒纤丝制成荫铃旅灯。',moonLint:'可织成绒纹桥绳套件或荫铃旅灯。',sunLint:'在手作台与月绒纤丝、木材制成绒纹桥绳套件。'};
+ const uses={
+  capture:{label:'野外结伴',where:'战斗 · 收服',note:'在战斗里选择收服；先削弱目标更容易结伴。此处不会消耗捕捉器。'},
+  berry:{label:'补充体力',where:'喂养 · 陪伴',note:'离开战斗后给自己的伙伴喂食；也可在野外对温和生灵友好使用。'},
+@@ -13,12 +14,13 @@ const uses={
+  stone:{label:'建筑资源',where:'家园 · 工坊',note:'在家园建设和制作时与其他材料一并消耗。'},
+  fiber:{label:'牧作资源',where:'家园 · 牧栏',note:'收取牧栏产品后用于纤绒休憩亭建造，不在行囊直接使用。'},
+  warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'拥有合适温绒伙伴后在牧栏整理纤芯，可用于生活制造。'},
++ fieldLamp:{label:'远行器具',where:'旅行 · 挂在旅包边',note:'从行囊点亮或收起。光线照在真实夜路和附近物体上，不改变战斗数值与剧情门槛。'},
+  mistWeaveKit:{label:'远行器具',where:'溪雾谷 · 西岸或旧渡石桥桩',note:'持有套件后到桥桩按 E，确认架设。联络桥永久保留，无需重复制造。原岸路和渡石仍可通行。'},
+  wildCareKit:{label:'生活专属护理',where:'喂养 · 工作台',note:'苔铃菌髓和暖绒纤芯由家园种养取得，普通战斗不掉落成品。'},
+- ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{label:(k.endsWith('Seed')||k==='rootSpore')?'稀有种源':'生活特产',where:(k.endsWith('Seed')||k==='rootSpore')?'家园 · 专属作物':'家园 · 生活制造',note:q.desc}])),
++ ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{label:(k.endsWith('Seed')||k==='rootSpore')?'稀有种源':'生活特产',where:(k.endsWith('Seed')||k==='rootSpore')?'家园 · 专属作物':'家园 · 生活制造',note:lifeUse?.[k]||(k.endsWith('Seed')||k==='rootSpore'?'成熟后可保留一份原种，普通种包不可替代。':q.desc)}])),
+ };
+ export function inventoryItems(state){
+- const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[])];
++ const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[]),...(travelLampKnown(state)?['fieldLamp']:[])];
+  return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:uses[key]}));
+ }
+ export function resolveInventory(state,category='all',selected=''){
+@@ -46,9 +48,9 @@ function itemTile(i,selected){
+  return '<button type="button" class="kit-tile" data-kit-item="'+i.key+'" aria-pressed="'+(i.key===selected)+'" aria-label="'+e(i.n+'，持有 '+i.amount)+'" style="--kit-item:'+i.color+'" data-empty="'+(i.amount===0)+'"><span class="kit-mark">'+(i.group==='supplies'?'补给':'材料')+'</span>'+art(i.key)+'<span class="kit-qty">×'+i.amount+'</span><b>'+e(i.n)+'</b></button>';
+ }
+ export function renderInventory(state,category,selected){
+- const v=resolveInventory(state,category,selected),d=v.detail,coins=itemAmount(state,'coins'),wishes=Math.max(0,Math.floor(Number(state?.contracts?.wishes)||0));
++ const v=resolveInventory(state,category,selected),d=v.detail,lamp=travelLampPreview(state),coins=itemAmount(state,'coins'),wishes=Math.max(0,Math.floor(Number(state?.contracts?.wishes)||0));
+  const nav=tabs.map(([k,n])=>'<button type="button" data-kit-tab="'+k+'" aria-pressed="'+(v.category===k)+'">'+ico(k)+'<span>'+n+'</span><small>'+(k==='all'?v.items.length:v.items.filter(i=>i.group===k).length)+'</small></button>').join('');
+- const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+groupLabel(d.group)+' · '+d.usage.label+'</span><b>持有 '+d.amount+'</b></div><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p><div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>')+'</div></section>':'<div class="kit-detail">此分类暂无物品。</div>';
++ const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+groupLabel(d.group)+' · '+d.usage.label+'</span><b>持有 '+d.amount+'</b></div><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p><div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':d.key==='fieldLamp'?'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>':'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>')+'</div></section>':'<div class="kit-detail">此分类暂无物品。</div>';
+  const html='<div class="travel-kit"><header class="kit-top"><div><span class="kit-kicker">旅途备给 · 物资册</span><p>持有 '+v.owned+' 种物资 <small>· 共 '+v.items.length+' 种已知</small></p></div><div class="kit-wallet">'+art('coins','kit-coin','coin')+'<div><small>路银</small><b>'+coins+'</b></div></div><button type="button" id="bagContract" class="kit-link">契物 <span>契愿 '+wishes+' ›</span></button><button type="button" id="bagResearch" class="kit-link">伙伴档案 <span>›</span></button></header><div class="kit-tabs" aria-label="物资分类">'+nav+'</div><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>物资</span><small>选择只查看，不会使用</small></div><div class="kit-grid" aria-label="物品">'+v.visible.map(i=>itemTile(i,v.selected)).join('')+'</div><div class="kit-footnote">采集、购买与家园产出共用同一份行囊。</div></div>'+detail+'</div></div>';
+  return {...v,html};
+ }
+diff --git a/src/item-models.mjs b/src/item-models.mjs
+index 382af97..89cc210 100644
+--- a/src/item-models.mjs
++++ b/src/item-models.mjs
+@@ -3,6 +3,7 @@ import {LIFE_WORK_ITEMS} from './life-craft.mjs';
+ // Original voxel item geometry used by both physical shop shelves and
+ // UI thumbnails. Shared shapes provide immediate recognition.
+ import {box} from './render.mjs';
++import {drawTravelLamp} from './travel-lamp-art.mjs';
+ export const ITEMS={
+  ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{n:q.name,group:q.group,desc:q.desc,color:q.color}])),...LIFE_WORK_ITEMS,
+  capture:{n:'捕捉器',group:'supplies',desc:'在战斗中弱化野生生灵或施加状态后使用。温和伙伴也可以不用捕捉器，友好结伴。',color:'#d8c191'},
+@@ -65,6 +66,7 @@ export function makeItem(B,k){
+   B(-.07,.18,0,.42,.07,.38,'#6e9586');B(-.07,.26,0,.45,.055,.37,'#d2c498');
+   for(let i=0;i<3;i++)B(.19,.13+i*.075,.02,.19,.095,.25,i%2?'#afc0a3':'#d0c9a3',i*.13);
+   B(.19,.455-.08,.02,.13,.07,.10,'#b38e60');B(-.07,.27,.19,.10,.055,.037,'#d9b47b');
++ }else if(k==='fieldLamp'){drawTravelLamp((...a)=>B(...a.slice(0,9)),true);
+  }else if(k==='wood'){
+   for(const [x,y,z] of [[-.14,.11,.03],[.16,.11,.02],[0,.32,.025]]){
+    B(x,y,z,.24,.21,.62,'#9c7e60');
+diff --git a/src/life-craft.mjs b/src/life-craft.mjs
+index 6aa55e2..8a3aa0d 100644
+--- a/src/life-craft.mjs
++++ b/src/life-craft.mjs
+@@ -5,7 +5,8 @@ export const CARE_KIT=Object.freeze({key:'wildCareKit',name:'林野护理包',he
+ export const LIFE_WORK_ITEMS=Object.freeze({
+  warmDown:{n:'暖绒纤芯',group:'materials',color:'#d8a67a',desc:'暖绒型伙伴在暖草牧栏休憩时留下的柔软纤芯。来自实际牧作，与普通纤料不同。'},
+  wildCareKit:{n:CARE_KIT.name,group:'supplies',color:'#dabf91',heal:CARE_KIT.heal,desc:CARE_KIT.desc},
+- mistWeaveKit:{n:'绒纹桥绳套件',group:'materials',color:'#bdd0aa',desc:'月绒纤丝缠合晴绒细纤，配上折叠桥板。可在溪雾谷的旧桥桩架设一处永久联络桥。'}
++ mistWeaveKit:{n:'绒纹桥绳套件',group:'materials',color:'#bdd0aa',desc:'月绒纤丝缠合晴绒细纤，配上折叠桥板。可在溪雾谷的旧桥桩架设一处永久联络桥。'},
++ fieldLamp:{n:'荫铃旅灯',group:'materials',color:'#d7ca91',desc:'荫铃花露的微光浸润月绒纤芯，封在青铜小灯里。挂在旅包边，照亮夜路。可随时点亮或收起，不消耗重复燃料。'}
+ });
+ export function lifeCraftPreview(state){
+  const h=state?.home||{},amount=Math.max(0,Math.floor(Number(h.wildCareKit)||0)),cost=Object.entries(CARE_KIT.need).map(([key,need])=>({key,name:key==='rootGel'?'苔铃菌髓':'暖绒纤芯',need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:key==='rootGel'?'种下伏根林径的苔铃菌孢囊':'暖草牧栏安排合适的暖绒伙伴'}));
+@@ -34,3 +35,23 @@ export function craftBridgeKit(state){
+  const v=bridgeKitPreview(state),h=state?.home,work=Object.values(h?.builds||{}).includes('table')||h?.parcel?.placements?.some(p=>p.kind==='waystation');
+  if(!v.can||!work)return false;for(const c of v.cost)h[c.key]-=c.need;h.mistWeaveKit=1;return true;
+ }
++
++// Durable travel tool: a flower-nectar glow cell held by moonfleece wick.
++// It is optional visibility, not a combat modifier or a daily fuel chore.
++export const TRAVEL_LAMP=Object.freeze({key:'fieldLamp',name:'荫铃旅灯',need:{shadeNectar:1,moonLint:1,wood:1},limit:1});
++export function travelLampKnown(s){const h=s?.home;return !!(h?.fieldLamp>0||h?.unlocks?.shadeBloom&&h?.unlocks?.moonFleece);}
++export function travelLampPreview(s){
++ const h=s?.home||{},amount=h.fieldLamp>=1?1:0,known=travelLampKnown(s),names={shadeNectar:'荫铃花露',moonLint:'月绒纤丝',wood:'木材'},sources={shadeNectar:'背光石庭荫铃花培育',moonLint:'绒灯西林月绒花培育',wood:'采集落枝或种养拾材'};
++ const cost=Object.entries(TRAVEL_LAMP.need).map(([key,need])=>({key,name:names[key],need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:sources[key]}));
++ const reason=!known?'尚未学会配方':!h.claimed?'先领取家园':amount?'已拥有旅灯':cost.some(x=>x.amount<x.need)?'缺少生活特产':'可制作';
++ return {known,amount,lit:amount>0&&h.fieldLampLit===true,cost,reason,can:reason==='可制作',limit:1};
++}
++export function craftTravelLamp(s){
++ const v=travelLampPreview(s),h=s?.home,work=Object.values(h?.builds||{}).includes('table')||h?.parcel?.placements?.some(p=>p.kind==='waystation');
++ if(!v.can||!work)return false;
++ for(const q of v.cost)h[q.key]-=q.need;h.fieldLamp=1;h.fieldLampLit=false;return true;
++}
++export function toggleTravelLamp(s){
++ const h=s?.home;if(!h||h.fieldLamp!==1)return {ok:false,lit:false};
++ h.fieldLampLit=!h.fieldLampLit;return {ok:true,lit:h.fieldLampLit};
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 49bc987..45fd4c6 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,4 +1,5 @@
+-import {craftCareKit,craftBridgeKit} from './life-craft.mjs';
++import {craftCareKit,craftBridgeKit,craftTravelLamp,toggleTravelLamp} from './life-craft.mjs';
++import {travelLampLight,withTravelLampLight} from './travel-lamp-art.mjs';
+ import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from './mist-weave.mjs';
+ import {renderMistWeave} from './mist-weave-view.mjs';
+ import {dispositionHabitatModels} from './disposition-habitat.mjs';
+@@ -2419,6 +2420,7 @@ function bagPanel(category=kitCategory,selected=kitSelected,focus=''){
+   if(tab){let k=tab.dataset.kitTab;if(k!==kitCategory)sound.commandFeedback('select');bagPanel(k,kitSelected,'[data-kit-tab="'+k+'"]');return;}
+   if(tile){let k=tile.dataset.kitItem;if(k!==kitSelected)sound.commandFeedback('select');bagPanel(kitCategory,k,'[data-kit-item="'+k+'"]');return;}
+   if(feed&&!feed.disabled){sound.commandFeedback('tactic');bagFeedPanel(feed.dataset.bagFeed);return;}
++  if(e.target.closest('[data-lamp-toggle]')){const q=toggleTravelLamp(state);if(q.ok){save();sound.commandFeedback('confirm');closePanel();toast(q.lit?'荫铃旅灯已点亮。':'已收起荫铃旅灯。');}return;}
+   if(e.target.closest('#bagResearch')){team();return;}
+   if(e.target.closest('#bagContract'))showContracts(lead()?.id,'bag');
+  };
+@@ -2608,6 +2610,7 @@ function facilityPanel(kind,{slot=null,rot=0,parcelId=null,recipe='care'}={}){
+   if(b.dataset.lifeRecipe&&v.work){sound.commandFeedback('select');facilityPanel(kind,{slot,rot,parcelId,recipe:b.dataset.lifeRecipe});return;}
+   if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
+   if(b.id==='lifeBridgeCraft'&&v.work){if(craftBridgeKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'bridge'});toast('绒纹桥绳套件 +1 · 可在溪雾谷桥桩架设。');}return;}
++  if(b.id==='lifeLampCraft'&&v.work){if(craftTravelLamp(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'lamp'});toast('荫铃旅灯 +1 · 可在行囊点亮。');}return;}
+   if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
+   if(b.id==='parcelObserve'&&!v.hasRest&&!v.work){if(kind==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else {closePanel();toast(v.desc);}return;}
+   if(slot&&b.hasAttribute('data-remove-build')&&remove(state.home,slot.id)){syncBuilds();save();sound.commandFeedback('confirm');closePanel();gatherFx=beginBuildWork(slot,player,time,ground,'remove',finishingMaterial(kind));toast('设施已拆除，材料全部返还。');}
+@@ -3200,7 +3203,7 @@ if(state){
+  if(child&&v){child.x=v.x;child.z=v.z;child.y=v.y;if(!v.done)child.yaw=v.yaw;child.animWalk=v.animWalk;child.storyProp=v.storyProp;}
+  else if(child&&!lakeEscortEnabled(state.story))child.storyProp='lamp';
+ }
+-navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(ambience(player.x,player.z)),actorRange=renderer.viewBudget?.actors||(renderer.tier===0?72:renderer.tier===1?104:144),
++navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket={};const sun=sunDirection(ambience(player.x,player.z)),actorRange=renderer.viewBudget?.actors||(renderer.tier===0?72:renderer.tier===1?104:144),
+  camFx=Math.sin(cam.yaw),camFz=-Math.cos(cam.yaw),camCos=Math.cos(Math.atan(Math.tan((cam.fov??66)*Math.PI/360)*canvas.clientWidth/Math.max(1,canvas.clientHeight))+.18),
+  actorNear=(x,z)=>{const dx=x-cam.eye[0],dz=z-cam.eye[2],d=Math.hypot(dx,dz);return d<actorRange&&(d<17||(dx*camFx+dz*camFz)/d>camCos-5/d);},shadow=(x,z,w,d=w,ref=Infinity,height=1.0)=>{
+   if(!actorNear(x,z))return;const Y=supportHeight(world,x,z,ref+.10);
+@@ -3335,7 +3338,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+    box(shadows,x,y+.014,z,.62,.014,.67,'#24312d',w.yaw,-3);
+   }
+  }else if(w.species==='heron'&&w.field?.shore){for(const p of w.field.shore.worldFeet)if(!shoreWater(p.x,p.z))shadow(p.x,p.z,.23,.31,ground(p.x,p.z),.15);}else if(w.species!=='reedfin'||!shoreWater(w.x,w.z))shadow(w.x,w.z,1.35,1.1,w.y,.95);}
+- if(phase!=='start'&&state){const picking=gatherFrame(gatherFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying,camera:cam,clear:(x,y,z)=>cameraClear(world,x,y,z,.07)})||contractCacheReachPose(contractCacheFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying});const ringPose=clockReachPose(clockReach,player,time),openingRun=arrivalContact||arrivalInspect||arrivalOfferView,openingPose=arrivalContactPose(openingRun),openingSockets=openingRun?{}:null;if(picking)drawGatherToken(box,items,picking);if(cam.showPlayer||camMode==='third'&&!cam.conversation&&!cam.hidePlayer){const authoredTraveler=phase==='dialog'&&(['traveler-two','traveler-gift','border-three'].includes(cam.storyShot)||cam.showPlayer&&dialog?.beat?.borderScene)&&!!dialog?.beat,engaged=authoredTraveler?{...travelerStoryPose(player,dialog.beat,dialog.facing?.traveler,(performance.now()-dialog.lineStart)/1000,dialog.previousBeat),...(cam.storyShot==='traveler-gift'&&dialog.giftTrack?.settled?{lookPitch:-.11*Math.min(1,dialog.giftTrack.reactionAge/.35)}:{})}:cam.showPlayer&&dialog?.focus?{yaw:Math.atan2(dialog.focus.x-player.x,-(dialog.focus.z-player.z)),...friendGesture(friendFx,time,player,dialog.focus)}:{},poseYaw=arrivalRepair?player.bodyYaw:(openingPose?.yaw??engaged.yaw??ringPose?.yaw??picking?.yaw??player.bodyYaw);human(items,{...player,yaw:player.bodyYaw,idleBlend:phase==='world'&&!picking&&!arrivalRepair&&!borderCarrying(state.story)&&!roostState(state).carrying?player.idleBlend||0:0,lookYaw:phase==='world'&&!picking&&!arrivalRepair?(player.headLook||0):0,lookPitch:phase==='world'&&!picking&&!arrivalRepair?(player.headPitch||0):0,footTerrain:playerFootTerrain(poseYaw),pack:true,storyProp:borderCarrying(state.story)?'parcel':roostState(state).carrying?'seedtray':null,signal:borderCarrying(state.story)||roostState(state).carrying?-.72:null,...(picking?{yaw:picking.yaw,gatherCrouch:picking.gatherCrouch,signal:picking.signal,armRoll:picking.armRoll,offhandSignal:picking.offhandSignal,storyProp:picking.storyProp,...(picking.lookPitch!=null?{lookPitch:picking.lookPitch}:{})}:{}),...engaged,...(ringPose||{}),...(arrivalRepair?{yaw:player.bodyYaw,...markerRepairPose(arrivalRepair)}:{}),...(openingPose?{...openingPose,handSockets:openingSockets}:{} )},time,ringPose||authoredTraveler||phase==='dialog'&&friendFx||openingRun&&openingRun.stage!=='walk'&&!openingRun.retreating?0:player.walk);if(openingRun&&openingSockets?.[1]){const prop=arrivalHandProp(openingRun,openingSockets[1]);if(prop?.kind==='watch')drawArrivalWatch(items,prop);else if(prop?.kind==='offer')drawArrivalBowl(items,prop,time);}}if(arrivalBonded(state.arrival)){if((!cam.conversation||cam.showFollower)&&!companion.hideGeometry&&!fieldAssistReplacesFollower(fieldAssist,lead(),time)){const at=items.length,curious=cam.showFollower&&dialog?.giftTrack?ownedGiftVisual(companion,dialog.giftTrack.reactionAge,dialog.giftTrack.settled):curiosityVisual(companionCuriosity,companion,time);drawAnimal({...curious.actor,ownedFollower:true},time,curious.motion);
++ if(phase!=='start'&&state){const picking=gatherFrame(gatherFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying,camera:cam,clear:(x,y,z)=>cameraClear(world,x,y,z,.07)})||contractCacheReachPose(contractCacheFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying});const ringPose=clockReachPose(clockReach,player,time),openingRun=arrivalContact||arrivalInspect||arrivalOfferView,openingPose=arrivalContactPose(openingRun),openingSockets=openingRun?{}:null;if(picking)drawGatherToken(box,items,picking);if(cam.showPlayer||camMode==='third'&&!cam.conversation&&!cam.hidePlayer){const authoredTraveler=phase==='dialog'&&(['traveler-two','traveler-gift','border-three'].includes(cam.storyShot)||cam.showPlayer&&dialog?.beat?.borderScene)&&!!dialog?.beat,engaged=authoredTraveler?{...travelerStoryPose(player,dialog.beat,dialog.facing?.traveler,(performance.now()-dialog.lineStart)/1000,dialog.previousBeat),...(cam.storyShot==='traveler-gift'&&dialog.giftTrack?.settled?{lookPitch:-.11*Math.min(1,dialog.giftTrack.reactionAge/.35)}:{})}:cam.showPlayer&&dialog?.focus?{yaw:Math.atan2(dialog.focus.x-player.x,-(dialog.focus.z-player.z)),...friendGesture(friendFx,time,player,dialog.focus)}:{},poseYaw=arrivalRepair?player.bodyYaw:(openingPose?.yaw??engaged.yaw??ringPose?.yaw??picking?.yaw??player.bodyYaw);human(items,{...player,yaw:player.bodyYaw,idleBlend:phase==='world'&&!picking&&!arrivalRepair&&!borderCarrying(state.story)&&!roostState(state).carrying?player.idleBlend||0:0,lookYaw:phase==='world'&&!picking&&!arrivalRepair?(player.headLook||0):0,lookPitch:phase==='world'&&!picking&&!arrivalRepair?(player.headPitch||0):0,footTerrain:playerFootTerrain(poseYaw),pack:true,travelLamp:phase==='world'&&state.home.fieldLamp===1,travelLampLit:state.home.fieldLampLit===true,travelLampSocket,storyProp:borderCarrying(state.story)?'parcel':roostState(state).carrying?'seedtray':null,signal:borderCarrying(state.story)||roostState(state).carrying?-.72:null,...(picking?{yaw:picking.yaw,gatherCrouch:picking.gatherCrouch,signal:picking.signal,armRoll:picking.armRoll,offhandSignal:picking.offhandSignal,storyProp:picking.storyProp,...(picking.lookPitch!=null?{lookPitch:picking.lookPitch}:{})}:{}),...engaged,...(ringPose||{}),...(arrivalRepair?{yaw:player.bodyYaw,...markerRepairPose(arrivalRepair)}:{}),...(openingPose?{...openingPose,handSockets:openingSockets}:{} )},time,ringPose||authoredTraveler||phase==='dialog'&&friendFx||openingRun&&openingRun.stage!=='walk'&&!openingRun.retreating?0:player.walk);if(openingRun&&openingSockets?.[1]){const prop=arrivalHandProp(openingRun,openingSockets[1]);if(prop?.kind==='watch')drawArrivalWatch(items,prop);else if(prop?.kind==='offer')drawArrivalBowl(items,prop,time);}}if(arrivalBonded(state.arrival)){if((!cam.conversation||cam.showFollower)&&!companion.hideGeometry&&!fieldAssistReplacesFollower(fieldAssist,lead(),time)){const at=items.length,curious=cam.showFollower&&dialog?.giftTrack?ownedGiftVisual(companion,dialog.giftTrack.reactionAge,dialog.giftTrack.settled):curiosityVisual(companionCuriosity,companion,time);drawAnimal({...curious.actor,ownedFollower:true},time,curious.motion);
+   const nearBuilding=world.rooms.some(a=>Math.abs(a.x-companion.x)<a.w*.5+1.3&&Math.abs(a.z-companion.z)<a.d*.5+1.3),touch=nearBuilding&&modelTouchesGeometry(items,at,companion.y,(x,y,z,r)=>cameraClear(world,x,y,z,r));companion.hideGeometry=touch;
+   if(touch||Math.hypot(companion.x-cam.eye[0],companion.z-cam.eye[2])<3&&actorBlocksLens(items,at,cam.eye))items.length=at;if(!touch)shadow(companion.x,companion.z,1.03,.89,companion.y,1.0);}
+   if(phase==='world'&&travelWing.visible&&!cam.conversation&&travelWing.id===travelWingPet(state.party,lead())?.id&&actorNear(travelWing.x,travelWing.z)){
+@@ -3404,6 +3407,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  if(phase==='world')renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;
+  const nestLight=state&&nestPulseLight(state.story,phase==='dialog'&&dialog?.beat?.shot==='nest-pulse'?(performance.now()-dialog.lineStart)/1000:time,actorNear);
+  if(nestLight)a={...a,nestLight};
++ a=withTravelLampLight(a,travelLampLight(state,player,a,{active:phase==='world',socket:travelLampSocket}));
+  renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));
+  if(t-uiAt>115){uiAt=t;updateHud();updateSettingsMetrics();}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
+ }
+diff --git a/src/travel-lamp-art.mjs b/src/travel-lamp-art.mjs
+new file mode 100644
+index 0000000..9d77c56
+--- /dev/null
++++ b/src/travel-lamp-art.mjs
+@@ -0,0 +1,34 @@
++// Original portable brass/teal lantern with a warm flower-nectar core and
++// perforated collar. Artwork is shared by inventory and physical rig.
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {clamp} from './math.mjs';
++const F=facetTag(0),H=hullTag(0);
++export function drawTravelLamp(B,lit=true){
++ const brass='#b99a65',warm='#e4c894',dark='#455e5e',green='#70988a',glass=lit?'#e9d993':'#9ba78a';
++ B(0,.050,0,.36,.10,.35,dark,0,F);
++ B(0,.109,0,.39,.070,.38,brass,0,F);
++ B(0,.271,0,.28,.27,.27,lit?'#ecdca3':'#879f88',0,facetTag(lit?.51:0),true);
++ B(0,.225,0,.325,.23,.325,glass,0,lit?hullTag(.24):H);
++ for(const x of [-.155,.155])for(const z of [-.151,.151]){
++  B(x,.265,z,.048,.30,.048,dark,0,F);B(x,.35,z,.062,.062,.062,brass,0,F);
++ }
++ B(0,.414,0,.385,.086,.375,green,0,F);B(0,.476,0,.29,.066,.285,brass,0,F);
++ B(0,.529,0,.20,.068,.20,dark,0,F);
++ for(const x of [-.072,.072])B(x,.595,0,.043,.10,.05,brass,0,F);
++ B(0,.647,0,.17,.041,.05,warm,0,F);
++ B(0,.112,.195,.11,.062,.024,warm,0,F);B(0,.12,.21,.048,.038,.016,green,0,F);
++}
++// Reserve one actual shader light for the carried gear. In daylight its
++// low warm reflection is subtle; darkness/cave has a more useful reach.
++// The optional rig socket is the exact rendered core in third person.
++export function travelLampLight(s,player,environment,{active=true,socket=null}={}){
++ if(!active||s?.home?.fieldLamp!==1||s.home.fieldLampLit!==true||!player)return null;
++ const yaw=player.bodyYaw??player.yaw??0,c=Math.cos(yaw),v=Math.sin(yaw);
++ const side=-.36,back=.365,pos=socket&&[socket.x,socket.y,socket.z].every(Number.isFinite)?socket:{x:player.x+c*side-v*back,y:player.y+1.16,z:player.z+v*side+c*back};
++ const night=clamp(environment?.night||0,0,1),inside=environment?.interior?1:0;
++ return {x:pos.x,y:pos.y,z:pos.z,color:[1,.87,.60],power:inside?Math.max(.85,.38+.84*night):.20+.92*night,travelLamp:true};
++}
++export function withTravelLampLight(environment,light){
++ if(!light)return environment;
++ return {...environment,localLights:[light,...(environment.localLights||[]).slice(0,3)]};
++}
