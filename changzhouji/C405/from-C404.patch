@@ -1,0 +1,527 @@
+diff --git a/design/c405-field-dispositions.md b/design/c405-field-dispositions.md
+new file mode 100644
+index 0000000..1e9ed6c
+--- /dev/null
++++ b/design/c405-field-dispositions.md
+@@ -0,0 +1,20 @@
++# C405：野外个体性格与结伴资格
++
++玩家的探索发现不应该天然意味着拥有。不同个体即使属于同一物种，也可以有不同性格和选择；生态观察、交战和收服不是同一件事。
++
++- 62 个常规真实野外刷新点包括亲近 22、勇敢 20、谨慎 6、恋巢 8、守域 6；同种不必同性格。每种依然至少有可结伴的来源。已有伙伴和剧情赠予不突然丢失。
++- 亲近和勇敢个体可进入正常捕捉流程；谨慎个体必须先完成适合它的接近动作，才可喂食或交战收服。已保存的合规信任保留。
++- 恋巢与守域个体不是玩家财产。实际战斗解析与捕捉概率都拒绝不合格目标，不消耗捕捉器，不调用捕捉随机数；混合敌群仅允许选择合格目标。
++- 野外交谈、伙伴册和真实收服后详情一致记录个体性格。专门为恋巢钟翅鸟搭建可见的细枝巢，鸟会真实飞回并停歇，不靠传送；谨慎个体注意玩家的真实距离也不同。
++- 不新增付费、随机掉落、剧情硬门槛或强迫刷取。性格属于野外个体的生态特征，不是永久数值优劣。
++
++## 验证
++隔离的实际浏览器：
++1. w1 恋巢钟翅鸟与可见巢一致。交战后的捕捉按钮禁止；快捷键 5 不起草，撤退后捕捉器 5、灯果 2 均未消耗。
++2. 同一物种 w0 亲近钟翅鸟显示可收服与友好接近。
++3. w4 谨慎芽灵初始果实按钮禁用；真正按 Enter 放低手掌后信任 1/2、果实仍 2；Enter 喂食后成功获得伙伴，果实 1，捕捉器仍 5。伙伴册显示「草属性 · 谨慎 · 随身伙伴」。
++4. w17 混合敌队实际显示守域电针团与暮雾狐，快捷键 5 仅起草收服暮雾狐而非电针团。
++5. 自动测试包括全部稳定刷新点、每种有合法来源、旧信任迁移、越权动作拒绝不消耗、混合目标、37 部件真实巢及 60 秒生态运动（距巢 0.056 m，294 停歇帧）。键盘操作真实验证后修正的焦点按键回归也包含在本次。
++测试存档和 dist 注入仅用于隔离验证，不进入源文件或备份；未替换已发布试玩。
++
++最终 421 项完整回归全部通过。
+diff --git a/design/ecology-life-economy-v1.md b/design/ecology-life-economy-v1.md
+new file mode 100644
+index 0000000..56e1269
+--- /dev/null
++++ b/design/ecology-life-economy-v1.md
+@@ -0,0 +1,26 @@
++# 生灵性格、野外物产与生活制造（2026-12-27）
++
++用户明确要求：不是所有生灵都适合捕捉，只有一些性格可以收服；植物等资源不能轻易得到，种植、牧作、生活制造须产出正常战斗得不到的好东西。与此前“不做肝帝米游、探索奖励要珍贵”“初始三选一任一属性可推进主线”“随身最多8、初期双宠”同时成立。
++
++## 设计原则
++一份旅行奖励不应是把普通战斗打更多次。探索发现的是一个真实的生态地点或一种独一无二的素材；生活的价值来自对生态的理解、种养和处理，从而做出别的道路得不到的成品。普通补给保持可及，重要物产有明确来源与使用理由。不要用盲猜、无限重掷性格、反复每日机械劳动解决稀有度。
++
++## 第一阶段：生灵作为个体，不是所有野怪都是战利品
++同种也有性格差异，按真实个体的稳定 ID 划分，不随刷新、玩家等级或输赢重掷：
++- 亲近：愿意直接交流，维持已有友好相处及战斗收服。
++- 好胜：愿意在交战中选择新旅伴，不是看到人就能赠走；正常收服规则。
++- 谨慎：必须先完成一次它能接受的免费招呼（观察其线索，留出空间或回应），而不是把捕捉器扔在惊慌生灵身上；之后可交战收服或果实结伴。
++- 恋巢/守域：不愿离开熟悉的巢地或族群，该个体无法捕捉、也不会被喂果变成可捕捉。可观察，记录其独特习性；守域遭遇允许挑战并离开，但不可收服。一个种族的同类可以具有别的性格，不剥夺已捕获伙伴及唯一剧情/特殊奖励生灵。
++将性格反馈到真实观察行为、对话、战斗选择/目标、计算及结算；战斗系统硬性阻止对不合格对象耗球，混合群居能够选择其他合格个体，保留原来的捕捉率、技能、生命资源规则。捕捉、友好结伴都受8位上限约束。性格记录随已经加入的伙伴，不影响伤害或PVP公平，未来可有合理的生活偏好，暂不加难理解的数值词条。
++
++## 第二阶段：植物分为普通补给与特色种源
++现有多数稀有植物只需解锁一个布尔状态，然后所有花种都是同一种库存，100秒重复采集，稀少感不足。保留常见灯芯花种和基本补给，使新玩家能顺利理解田地。对苔铃菌孢囊、月绒花落籽、荫铃花、晴绒穗、凝露果等逐步引入各自真正的种源库存/种植条件（遮光、潮湿、区域生态、温室）。先实际走到相应自然地点，观察并在成熟/适当时刻采集少量种源；非所有地点高价值，不能只挖掘随机刷新的普通物件。特色种源不可由普通战斗掉落。优先生态一次发现、放回田园培育，合理留种避免永久断种；稀有材料随游历逐渐成熟，不要强制每次回家浇水。旧存档已解锁或在种的品种须保有可用进展，不凭空替换。
++具体配方从真实生产体系出发，例如：
++- 苔铃菌的成熟孢囊/菌丝：以林下真实菌群的观察获种，打印/提取成伙伴培育用材料（不是战斗可掉的泛用花种）。
++- 荫铃花和昼纹蜂/萤灯蛾照料：花蜜或染料，与织造成涂层、精良护理/装饰，生态关联而非单纯产量+10%。
++- 晴绒穗、月绒花和住养伙伴：不同织造物质，再制作独有高品质休息设施、远行服饰/器具。照料加快或提升可选产物，基础产出不用天天工作。
++- 凝露果可制精良恢复用品或环境协作道具，但原先单属性主线不依赖这些；普通战斗不能直接掉落生活特产和最终制造品。
++要求成品至少有一项明确可验证的机制收益或独到外观/环境作用；避免全部成为同样恢复+5的家具，也不做PVP强迫种地或无限数值膨胀。
++
++## 验收
++先实现触手可及的区域案例：钟苔森林两只钟翅鸟性格不同、同种一只愿意捕捉/另一只不离巢，另一个谨慎个体先招呼再结伴；混合敌群只允许合格目标。实际操作和刷新检查、没有浪费球或食物、首章可用单初始属性；固定遇见可读线索。再逐块把种源/生态/制造贯通：先探索、有限采种、归家播种、实际成品、可回到探索的独立收益、并复核战斗普通掉落为经验与通用补给外不发特色材料。玩法设计需继续实测而非一次加入大量新UI。
+diff --git a/lab/field-collaboration-check.mjs b/lab/field-collaboration-check.mjs
+index 95d5eca..50feb3b 100644
+--- a/lab/field-collaboration-check.mjs
++++ b/lab/field-collaboration-check.mjs
+@@ -40,3 +40,10 @@ assert(!focusedDialogAction(' ',{...button,disabled:true},true));
+ assert(!focusedDialogAction('enter',{...button,hidden:true},true));
+ assert(focusedDialogAction('enter',{...button,id:'dialogNext'},true));
+ console.log('Focused dialog decisions honor Enter/Space instead of the global continue action.');
++
++// Actual friendship gesture buttons likewise should behave as buttons, not
++// be swallowed by the dialogue's global Enter/E continue shortcut.
++const greeting={dataset:{friend:'still'},disabled:false,hidden:false};
++assert(focusedDialogAction('enter',greeting,true)&&focusedDialogAction(' ',greeting,true));
++assert(!focusedDialogAction('enter',{dataset:{friend:'fruit'},disabled:true},true));
++assert(!focusedDialogAction('enter',greeting,false));
+diff --git a/lab/field-disposition-check.mjs b/lab/field-disposition-check.mjs
+new file mode 100644
+index 0000000..58ea166
+--- /dev/null
++++ b/lab/field-disposition-check.mjs
+@@ -0,0 +1,58 @@
++import assert from 'node:assert/strict';
++import {FIELD_SPAWNS,fieldActivity} from '../src/field-life.mjs';
++import {SPECIES} from '../src/creatures.mjs';
++import {fieldDisposition,fieldCaptureState,authoredDispositions,canCaptureTarget,starterPersonality,ownedDisposition} from '../src/field-disposition.mjs';
++import {friendshipStatus,offerFriendship} from '../src/field-friendship.mjs';
++import {buildFieldEnemy,fieldRisk} from '../src/field-risk.mjs';
++import {makePet,makeBattle,legal,captureChance,resolveOne,active,lockRound,lockTimelineTurn} from '../src/battle.mjs';
++const W=FIELD_SPAWNS.map(([species,x,z],i)=>({id:'w'+i,species,x,hx:x,z,hz:z,y:0,yaw:0,phase:i}));
++const w=i=>W[i],fresh=()=>({party:[makePet('brook',1,'ally')],home:{berry:2},sideFacts:{},trust:{},caughtWorld:[]});
++for(const [id,[species]] of Object.entries(authoredDispositions))assert.equal(W.find(q=>q.id===id)?.species,species);
++const counts={};for(const q of W){const d=fieldDisposition(q);counts[d.id]=(counts[d.id]||0)+1;}
++assert(counts.nesting+counts.territorial>=12&&counts.cautious>=5&&counts.friendly+counts.bold>25);
++for(const species of new Set(W.map(q=>q.species)))assert(W.some(q=>q.species===species&&fieldCaptureState(q,fresh()).mode!=='never'),species+' should have a recruitable individual');
++const s=fresh(),before=JSON.stringify(s),willing=w(0),nest=w(1);
++assert.equal(willing.species,nest.species);assert(fieldCaptureState(willing,s).allowed);assert(!fieldCaptureState(nest,s).allowed);assert.equal(fieldCaptureState(nest,s).mode,'never');
++assert(!friendshipStatus(s,nest).available);assert.equal(offerFriendship(s,nest,'fruit').kind,'unavailable');assert.equal(JSON.stringify(s),before);
++assert.equal(fieldActivity(nest,1,{x:nest.x+1,z:nest.z}).note,fieldDisposition(nest).note);
++const cautious=w(4);assert.equal(fieldCaptureState(cautious,s).mode,'greeting');assert(!fieldCaptureState(cautious,s).allowed);assert.equal(offerFriendship(s,cautious,'fruit').kind,'cautious');assert.equal(JSON.stringify(s),before);
++assert.equal(offerFriendship(s,cautious,'call').kind,'mismatch');assert.equal(JSON.stringify(s),before);
++assert.equal(offerFriendship(s,cautious,'still').kind,'trust');assert.equal(s.home.berry,2);const saved=JSON.parse(JSON.stringify(s));
++assert(fieldCaptureState(cautious,saved).allowed);assert.equal(offerFriendship(saved,cautious,'fruit').kind,'bond');assert.equal(saved.home.berry,1);
++const old=fresh();old.trust[cautious.id]=1;assert(fieldCaptureState(cautious,old).allowed);assert.equal(offerFriendship(old,cautious,'still').kind,'bond');
++assert.equal(starterPersonality('ember'),'bold');assert.equal(starterPersonality('brook'),'cautious');assert.equal(starterPersonality('bud'),'friendly');assert.equal(ownedDisposition({species:'bud',personality:'cautious'}).id,'cautious');
++const party=[makePet('brook',5,'a'),makePet('bud',5,'b')];
++const risk=fieldRisk(w(17),'forest'),enemy=buildFieldEnemy(w(17),risk,fresh());
++assert.equal(enemy.length,2);assert(!canCaptureTarget(enemy[0]));assert(canCaptureTarget(enemy[1]));
++for(const timeline of [false,true]){
++ const g=makeBattle(party,enemy,{capture:5,captureSlots:6,limit:2,timeline,seed:13});g.firstPractice=true;g.tutorialCatchMisses=2;
++ // If the timeline starts with the other side, set the actual test turn
++ // to an available allied actor; legality is also independently checked
++ // with ordinary turn battle and runtime resolver.
++ const actor=active(g,0)[0],e=active(g,1),blocked={type:'capture',user:actor.id,target:e[0].id},allowed={type:'capture',user:actor.id,target:e[1].id};
++ assert.equal(captureChance(g,e[0]),0);assert(captureChance(g,e[1])>0);
++ assert(!legal(g,0,blocked));if(!timeline)assert(legal(g,0,allowed));
++ const initial=g.capture;g.phase='resolve';g.pending=[{...blocked,s:0}];const r=resolveOne(g);assert.equal(r.k,'skip');assert.equal(g.capture,initial);assert(!g.caught.length);assert.equal(g.seed,13);
++ g.pending=[{...allowed,s:0}];g.phase='resolve';const r2=resolveOne(g);assert.equal(r2.k,'capture');assert.equal(g.capture,initial-1);
++}
++const one=buildFieldEnemy(nest,fieldRisk(nest,'forest'),fresh());assert(!canCaptureTarget(one[0]));
++const greeted=buildFieldEnemy(cautious,fieldRisk(cautious,'forest'),saved);assert(canCaptureTarget(greeted[0]));assert.equal(greeted[0].personality,'cautious');
++const boss=makeBattle(party,[makePet('warden',5,'guardian')],{boss:true,capture:5});assert(!legal(boss,0,{type:'capture',user:'a',target:'guardian'}));
++console.log('Stable authored personalities across field individuals',counts,'; same species distinct, no consumption on unavailable capture/greeting, persisted cautious trust, mixed battle targets, starter and boss rules intact.');
++import {FIRST_NEST,dispositionHabitatModels} from '../src/disposition-habitat.mjs';
++import {createWorld,ground,canWalk} from '../src/world.mjs';
++import {fieldStep,fieldActorRadius,fieldProfile} from '../src/field-life.mjs';
++const world=createWorld(),models=[],culled=[];
++dispositionHabitatModels(models,ground,()=>true);dispositionHabitatModels(culled,ground,()=>false);
++assert(models.length/11===37&&models.every(Number.isFinite));assert.equal(culled.length,0);
++const animal={...w(1),y:ground(w(1).x,w(1).z),scale:.9},outside={x:100,z:100};
++let close=Infinity,perched=0,smooth=true;
++for(let t=0;t<60;t+=.04){
++ const before={x:animal.x,z:animal.z};
++ const q=fieldStep(animal,t,.04,outside,{valid:(x,z,a)=>canWalk(world,x,z,ground(x,z),fieldActorRadius(a),1.42),height:(x,z)=>ground(x,z),water:()=>null});
++ const d=Math.hypot(animal.x-FIRST_NEST.x,animal.z-FIRST_NEST.z);close=Math.min(close,d);
++ if(d<.27&&q.key==='listen')perched++;
++ if(Math.hypot(animal.x-before.x,animal.z-before.z)>.12)smooth=false;
++}
++assert(close<.28&&perched>20&&smooth,'resident must approach its actual low nest via physically walkable local path');
++console.log('37-piece tangible nest and local branch route: closest',close.toFixed(3),'settled frames',perched);
+diff --git a/src/battle-ui.mjs b/src/battle-ui.mjs
+index ee54c7d..3731fc5 100644
+--- a/src/battle-ui.mjs
++++ b/src/battle-ui.mjs
+@@ -1,3 +1,4 @@
++import {canCaptureTarget,captureBlockedReason,DISPOSITIONS} from './field-disposition.mjs';
+ import {contactSoundResponse} from './combat-audio-mix.mjs';
+ import {capturedRoom,CARRY_FULL_TEXT} from './companion-storage.mjs';
+ import {ECHO_CALL,ECHO_ANSWER,ECHO_ADVANCE,echoLink,echoWindow} from './cooperation.mjs';
+@@ -114,7 +115,7 @@ export class BattleUI{
+     const narrated=side===1?(this.g.storyEncounter?.target===p.id?storyIntent(this.g):coastTimelineIntent(this.g,p)):null;const intent=side===1?(narrated||intents.find(a=>a.user===p.id)):null;
+     const state=plan?.current===p.id?' is-current':plan?.targets.includes(p.id)?' is-target':'',style=' style="--pet-color:'+elementColor(p.element)+'"';
+     const echo=echoLink(this.g,side),rawLink=this.g.cover?.[side],link=rawLink&&list.some(v=>v.id===rawLink.from)&&list.some(v=>v.id===rawLink.target)?rawLink:null,tags=[link?.target===p.id?'<small class="pet-state cover">受援护</small>':'',link?.from===p.id?'<small class="pet-state cover">援护中</small>':'',echo?.ally===p.id?'<small class="pet-state echo" title="单体直接命中后，若原目标仍在场，会触发应鸣追击">待应鸣</small>':'',echo?.from===p.id?'<small class="pet-state echo" title="应鸣保留至自身下一次行动或首次触发">应鸣待发</small>':'',p.temporary?'<small class="pet-state temporary">临时 · '+p.loanOwner+'</small>':'',p.shield?'<small class="pet-state guard">盾 '+p.shield+'</small>':'',p.status?'<small class="pet-state status">'+(statusName[p.status.k]||'')+'</small>':'',p.charge?'<small class="pet-state charge">蓄热</small>':'',p.haste?'<small class="pet-state haste">'+(this.g.timeline?'加速 '+p.haste:'提速')+'</small>':'',p.counterReady?'<small class="pet-state counter" title="精准格挡带来的下一次攻击增伤15%，不可叠加">蓄势</small>':'',side===1&&intents.some(a=>a.role==='cover'&&a.target===p.id)?'<small class="pet-state cover" title="对方计划援护；第一下单体直击可能被拦截">预计受援护</small>':'',side===0&&targeted(p)>1?'<small class="pet-state danger" title="当前态势中多只对手倾向攻击这位伙伴">可能双重威胁</small>':''].join('');
+-    return '<div class="unit-status'+state+'" data-unit-id="'+p.id+'" data-unit-side="'+side+'"'+style+'><div class="unit-art">'+petArt(p)+'</div><span class="action-role"></span><div class="unit-info"><div class="unit-name"><b>'+this.petName(side,p)+'</b><span>'+elementIcon(p.element,12)+' Lv.'+p.level+' · '+p.element+'</span></div><div class="health'+(side===1&&mistCanCalm(this.g,p)?' calm-health':'')+'"><i style="width:'+Math.round(p.hp/p.maxHp*100)+'%"></i>'+(side===1&&mistCanCalm(this.g,p)?'<em class="calm-mark" style="left:'+MIST_CALM_RATIO*100+'%" title="退让后到达此处便可安抚" aria-label="退让后安抚线"></em>':'')+'</div>'+poiseStatusHtml(this.g,side,p)+'<div class="unit-bottom"><small>'+p.hp+'/'+p.maxHp+'</small><div class="unit-tags">'+tags+'</div></div>'+(intent?'<div class="enemy-intent'+(this.g.firstPractice&&this.g.round===1&&!this.drafts.size?' beginner-intent':'')+'" data-intent="'+intent.id+'" title="'+intent.detail+'">'+(narrated?(this.g.timeline?'下一行动 · ':'意图 · '):intent.tentative?'倾向 · ':'预计 · ')+intent.label+'</div>':'')+'</div></div>';
++    return '<div class="unit-status'+state+'" data-unit-id="'+p.id+'" data-unit-side="'+side+'"'+style+'><div class="unit-art">'+petArt(p)+'</div><span class="action-role"></span><div class="unit-info"><div class="unit-name"><b>'+this.petName(side,p)+'</b><span>'+elementIcon(p.element,12)+' Lv.'+p.level+' · '+p.element+(side===1&&p.personality&&p.fieldCaptureAllowed===false?' · '+(DISPOSITIONS[p.personality]?.name||'不宜收服'):'')+'</span></div><div class="health'+(side===1&&mistCanCalm(this.g,p)?' calm-health':'')+'"><i style="width:'+Math.round(p.hp/p.maxHp*100)+'%"></i>'+(side===1&&mistCanCalm(this.g,p)?'<em class="calm-mark" style="left:'+MIST_CALM_RATIO*100+'%" title="退让后到达此处便可安抚" aria-label="退让后安抚线"></em>':'')+'</div>'+poiseStatusHtml(this.g,side,p)+'<div class="unit-bottom"><small>'+p.hp+'/'+p.maxHp+'</small><div class="unit-tags">'+tags+'</div></div>'+(intent?'<div class="enemy-intent'+(this.g.firstPractice&&this.g.round===1&&!this.drafts.size?' beginner-intent':'')+'" data-intent="'+intent.id+'" title="'+intent.detail+'">'+(narrated?(this.g.timeline?'下一行动 · ':'意图 · '):intent.tentative?'倾向 · ':'预计 · ')+intent.label+'</div>':'')+'</div></div>';
+    }).join('');
+   }
+   this.paintActionCue();
+@@ -124,7 +125,7 @@ export class BattleUI{
+  pickSkill(k){let p=unit(this.g,0,this.current),m=MOVES[k];if(!options(this.g,0,p.id).includes(k))return;let t=m.ally?(m.otherAlly?(active(this.g,0).filter(v=>v.id!==p.id).find(v=>echoWindow(this.g,0,p.id,v.id)?.readyInWindow)||active(this.g,0).find(v=>v.id!==p.id))?.id:m.kind==='heal'?defaultHealTarget(m,p,active(this.g,0)).id:p.id):m.kind?p.id:active(this.g,1)[0]?.id;const a={type:'skill',user:p.id,move:k,target:t};if(!legal(this.g,0,a)){return}this.drafts.set(p.id,a);this.log('');sound.commandFeedback('select');this.refresh();}
+  pickTarget(k){let a=this.drafts.get(this.current);if(!a||a.target===k)return;let next={...a,target:k};if(legal(this.g,0,next)){this.drafts.set(this.current,next);this.log('');sound.commandFeedback('target');this.refresh();}}
+  pickFocus(){if(this.working||!this.g.timeline||this.g.timeline.points[0]>=MAX_ACTION_POINTS)return;const a={type:'focus',user:this.current,target:this.current};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
+- pickCatch(){if(this.working||this.g.boss||this.g.capture<=0||!capturedRoom(this.g))return;let target=active(this.g,1)[0]?.id;if(!target||unit(this.g,0,this.current)?.temporary)return;for(const [id,a] of this.drafts)if(a.type==='capture'&&id!==this.current)this.drafts.delete(id);let a={type:'capture',user:this.current,target};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
++ pickCatch(){if(this.working||this.g.boss||this.g.capture<=0||!capturedRoom(this.g))return;let target=active(this.g,1).find(canCaptureTarget)?.id;if(!target||unit(this.g,0,this.current)?.temporary)return;for(const [id,a] of this.drafts)if(a.type==='capture'&&id!==this.current)this.drafts.delete(id);let a={type:'capture',user:this.current,target};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
+  pickSwitch(){if(this.working)return;let reserves=this.g.teams[0].pets.filter(x=>living(x)&&!this.g.teams[0].active.includes(x.id));if(!reserves.length){this.log('没有可换上的伙伴。');return}let a={type:'switch',user:this.current,target:reserves[0].id};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
+  pickCover(){if(this.working)return;const ally=active(this.g,0).find(v=>v.id!==this.current);if(!ally)return;
+   const other=[...this.drafts.values()].find(a=>a.type==='cover'&&a.user!==this.current);
+@@ -160,7 +161,7 @@ export class BattleUI{
+   const label=element+(ready?'':' · '+(echoBlocked||copy.blockedDetail))+' '+m.n+' '+(m.p?'威力 '+m.p+' · ':'')+desc+(copy.detail?' · '+copy.detail:'')+(forecast?' · '+forecast.detail:'')+(support?' · '+support.detail:'');
+   return skillCardView({key:k,move:m,slot:i+1,ready,selected:a?.move===k,label,element,role,point,pointCopy:commandPointReadout(point,timed?this.g.timeline.points[0]:0,MAX_ACTION_POINTS,timed),timed,forecast:forecast||support,number,reason,description:desc});
+  }).join('');
+- let targets=[];if(a?.type==='capture')targets=active(this.g,1);else if(a?.type==='cover')targets=allies.filter(v=>v.id!==p.id);else if(a?.type==='switch')targets=this.g.teams[0].pets.filter(v=>living(v)&&!this.g.teams[0].active.includes(v.id));else if(a?.move){let m=MOVES[a.move];targets=m.ally?allies.filter(v=>!m.otherAlly||v.id!==p.id):m.kind?[p]:active(this.g,1)}
++ let targets=[];if(a?.type==='capture')targets=active(this.g,1).filter(canCaptureTarget);else if(a?.type==='cover')targets=allies.filter(v=>v.id!==p.id);else if(a?.type==='switch')targets=this.g.teams[0].pets.filter(v=>living(v)&&!this.g.teams[0].active.includes(v.id));else if(a?.move){let m=MOVES[a.move];targets=m.ally?allies.filter(v=>!m.otherAlly||v.id!==p.id):m.kind?[p]:active(this.g,1)}
+  $('targetCaption').textContent=a?.type==='switch'?'换上哪位伙伴？':a?.type==='cover'?'要保护谁？':a?.type==='capture'?'要收服谁？':MOVES[a?.move]?.ally?(MOVES[a?.move]?.kind==='heal'?'要治疗谁？':MOVES[a?.move]?.kind==='echo'?'为谁应鸣？':'要帮助谁？'):'选择目标';
+  const targetSide=battleTargetSide(a,MOVES[a?.move]);
+  const hideTarget=!targetTrayNeeded(a,targets,MOVES[a?.move]),targetZone=$('targetCaption').parentElement;
+@@ -189,14 +190,14 @@ export class BattleUI{
+   const single=targets.length===1,content=petArt(t)+'<span><b>'+this.petName(targetSide,t)+'</b><small>'+t.hp+'/'+t.maxHp+' '+(mult>1?'克制':mult<1?'抵抗':'')+(combo?' · 导电':'')+(estimate?.steam?' · 蒸腾':estimate?.extinguished?' · 熄焰':'')+poiseForecastLabel(estimate)+shadowForecastLabel(estimate)+(estimate?.pointDrain?' · 对方-'+estimate.pointDrain+'点':'')+(estimate?' · '+(estimate.redirected?'援护后 -':estimate.guarded?'格挡后 -':'预计 -')+estimate.hp+(estimate.shield?' 盾-'+estimate.shield:''):healing?healing.text:'') +echoForecastLabel(estimate)+(!single&&relic?' · 契物':'')+'</small></span><span class="target-mark" aria-hidden="true">'+(a.target===t.id?'✓':'○')+'</span>';
+   return single?'<span role="status" aria-label="'+label+'" class="target-pill fixed-target" style="--pet-color:'+elementColor(t.element)+'">'+content+'</span>':'<button data-target="'+t.id+'" aria-label="'+label+'" aria-pressed="'+(a.target===t.id)+'" class="target-pill" style="--pet-color:'+elementColor(t.element)+'">'+content+'</button>';
+  }).join(''):'<span class="target-empty">'+(a?.type==='focus'?'本次不攻击 · 恢复行动点':'选择招式后确认目标')+'</span>';
+- const carryFull=!capturedRoom(this.g),catchLabel=carryFull?{text:'随身已满 8/8',aria:CARRY_FULL_TEXT}:captureDeckLabel(this.g.capture,a?.type==='capture',a?.type==='capture'?captureChance(this.g,unit(this.g,1,a.target)):null);$('tryCatch').innerHTML='<span>'+catchLabel.text+'</span>'+shortcut(5);$('tryCatch').setAttribute('aria-label',catchLabel.aria);$('tryCatch').title=catchLabel.aria+(carryFull||a?.type==='capture'?'':'，选择后查看预计成功率');$('tryCatch').hidden=this.g.boss||!!p.temporary;$('tryCatch').disabled=this.g.capture<=0||carryFull||this.g.boss||!!p.temporary;$('tryCatch').classList.toggle('mode-selected',a?.type==='capture');
++ const carryFull=!capturedRoom(this.g),eligible=active(this.g,1).filter(canCaptureTarget),noEligible=eligible.length===0,catchReason=noEligible?active(this.g,1).map(captureBlockedReason).join('；'):'',catchLabel=carryFull?{text:'随身已满 8/8',aria:CARRY_FULL_TEXT}:noEligible?{text:'不可收服',aria:catchReason}:captureDeckLabel(this.g.capture,a?.type==='capture',a?.type==='capture'?captureChance(this.g,unit(this.g,1,a.target)):null);$('tryCatch').innerHTML='<span>'+catchLabel.text+'</span>'+shortcut(5);$('tryCatch').setAttribute('aria-label',catchLabel.aria);$('tryCatch').title=catchLabel.aria+(carryFull||noEligible||a?.type==='capture'?'':'，选择后查看预计成功率');$('tryCatch').hidden=this.g.boss||!!p.temporary;$('tryCatch').disabled=this.g.capture<=0||carryFull||noEligible||this.g.boss||!!p.temporary;$('tryCatch').classList.toggle('mode-selected',a?.type==='capture');
+  $('switchPet').innerHTML='<span>换宠</span>'+shortcut(6);$('switchPet').disabled=!this.g.teams[0].pets.some(v=>living(v)&&!this.g.teams[0].active.includes(v.id));$('switchPet').hidden=$('switchPet').disabled;$('switchPet').classList.toggle('mode-selected',a?.type==='switch');$('coverPet').hidden=allies.length<2;$('coverPet').innerHTML='<span>援护</span>'+shortcut(7);$('coverPet').classList.toggle('mode-selected',a?.type==='cover');$('coverPet').disabled=timed?!!this.g.cover[0]:[...this.drafts.values()].some(v=>v.type==='cover'&&v.user!==p.id);if($('focusPet')){$('focusPet').hidden=!timed;$('focusPet').disabled=timed&&this.g.timeline.points[0]>=MAX_ACTION_POINTS;if(timed){const focusCopy=focusPointRow(this.g.timeline.points[0],MAX_ACTION_POINTS,actionPointDelta({type:'focus'}));$('focusPet').innerHTML='<span>'+focusCopy.text+'</span>'+shortcut(8);$('focusPet').setAttribute('aria-label',focusCopy.detail);$('focusPet').title=focusCopy.detail;}$('focusPet').classList.toggle('mode-selected',a?.type==='focus');}
+  const extras=$('commitRound').parentElement;extras.style.setProperty('--extra-count',Math.max(1,['tryCatch','switchPet','coverPet','focusPet'].filter(id=>!$(id).hidden).length));
+  $('commitRound').disabled=!count.ready;$('commitRound').setAttribute('aria-label',count.ready?(timed?'确认行动 · '+this.draftLabel(a)+' → '+(a.type==='focus'?'恢复行动点':this.draftTarget(a)||'自身'):'确认本轮'):'先选择行动');$('commitRound').innerHTML='<span>'+(count.ready?(timed?'确认行动':'确认本轮'):solo?'先选择行动':'待安排 '+count.remaining+' 位')+'</span>'+(count.ready?shortcut('↵'):'');
+  if(count.ready&&timed)$('commitRound').querySelector('span').textContent='确认 · '+this.draftLabel(a)+(a.type==='focus'?'':' → '+(this.draftTarget(a)||'自身'));
+  let hint=!a?(solo?'选择一项技能或其它行动。':'先点技能，为当前伙伴安排动作。'):a?.type==='capture'?'预计收服成功率 '+Math.round(captureChance(this.g,unit(this.g,1,a.target))*100)+'%；'+(captureChance(this.g,unit(this.g,1,a.target))===1?'消耗1个捕捉器，占用本轮行动。':'占用本轮行动，低生命或状态提高成功率。'):a?.type==='cover'?'援护：本轮替目标承受第一击单体攻击。群攻与连锁不拦截。':a?.type==='switch'?'换宠优先结算，占用当前伙伴本轮行动。':count.ready?'指令已齐，按优先度与速度执行。':'已安排，选择另一位伙伴。';
+  if(timed)hint=!a?'速度决定行动顺序；基础技能回点，强力技能耗点。':a.type==='focus'?'不攻击，恢复最多2点团队行动点。':a.type==='switch'?'换上新伙伴，占用当前行动；新伙伴从零积累行动值。':a.type==='cover'?'援护持续到首次拦截或援护者下一次行动。':a.type==='capture'?'占用当前行动，消耗一个捕捉器。':((typeof matchMedia==='function'&&matchMedia('(max-width:650px) and (max-height:650px)').matches)?timelineSkillDescription(a.move,MOVES[a.move])+' · ':MOVES[a.move].kind==='haste'?'行动顺序已预览 · ':MOVES[a.move].e==='雷'&&attackAim(this.g,{...a,s:0})?.target.status?.k==='wet'?'预计触发导电 · ':'')+actionPointLabel(a)+'。';
+- const beginner=timed?null:beginnerBattlePrompt(this.g,a,count.ready);if(beginner)hint=beginner;if(carryFull&&!this.g.boss&&!p.temporary&&!a)hint=CARRY_FULL_TEXT+'仍可正常战斗。';
++ const beginner=timed?null:beginnerBattlePrompt(this.g,a,count.ready);if(beginner)hint=beginner;if(carryFull&&!this.g.boss&&!p.temporary&&!a)hint=CARRY_FULL_TEXT+'仍可正常战斗。';else if(noEligible&&!this.g.boss&&!p.temporary&&!a)hint=catchReason+'仍可战斗或撤离。';
+  if(!timed&&a?.move&&typeof matchMedia==='function'&&matchMedia('(max-width:650px) and (max-height:650px)').matches)hint=MOVES[a.move].n+'：'+MOVES[a.move].desc;
+  const intent=storyIntent(this.g),coastHint=coastBattleHint(this.g);if(a?.type!=='cover'){if(intent)hint=intent.detail;else if(coastHint)hint=coastHint;}
+  if(a&&hideTarget&&targets.length===1){const single=targets[0],forecast=supportForecast(MOVES[a.move],single,p);if(forecast)hint=this.petName(targetSide,single)+'：'+forecast.detail+'。';else if(a.type==='capture')hint=this.petName(targetSide,single)+' · '+hint;else if(a.type==='cover')hint='援护 '+single.n+'：替其承受下一次单体攻击。群攻与连锁不拦截。';else if(a.type==='switch')hint='换上 '+single.n+'。'+hint;}
+diff --git a/src/battle.mjs b/src/battle.mjs
+index bfddefe..3fc8358 100644
+--- a/src/battle.mjs
++++ b/src/battle.mjs
+@@ -1,3 +1,4 @@
++import {canCaptureTarget,captureBlockedReason} from './field-disposition.mjs';
+ import {battleContractSnapshot,contractPower,contractSupport} from './contracts.mjs';
+ import {capturedRoom,CARRY_FULL_TEXT,CARRY_CAPACITY} from './companion-storage.mjs';
+ import {ECHO_CALL,ECHO_ANSWER,echoLink,canEchoCall,armEcho,takeEcho,pruneEchoLinks,echoWindow} from './cooperation.mjs';
+@@ -184,7 +185,7 @@ export function legal(g,s,a){
+  if(g.timeline){const turn=currentActor(g);if(!turn||turn.side!==s||turn.id!==p.id||!canPayAction(g,s,a))return false;if(a.type==='focus')return true;}
+  if(a.type==='cover')return (!g.timeline||!g.cover[s])&&a.move==='cover'&&p.id!==a.target&&active(g,s).some(v=>v.id===a.target);
+  if(a.type==='switch')return living(unit(g,s,a.target))&&!g.teams[s].active.includes(a.target);
+- if(a.type==='capture')return s===0&&!p.temporary&&!g.boss&&g.capture>0&&capturedRoom(g)>0&&active(g,1).some(p=>p.id===a.target);
++ if(a.type==='capture')return s===0&&!p.temporary&&!g.boss&&g.capture>0&&capturedRoom(g)>0&&active(g,1).some(p=>p.id===a.target&&canCaptureTarget(p));
+  if(a.type==='skill'){const m=MOVES[a.move];if(!m||a.move==='cover'||!options(g,s,p.id).includes(a.move))return false;
+   if(a.move===ECHO_CALL)return canEchoCall(g,s,p.id,a.target);
+   if(m.ally)return active(g,s).some(v=>v.id===a.target&&(!m.otherAlly||v.id!==p.id));
+@@ -196,8 +197,9 @@ export function chance(p){return clamp(.10+(1-p.hp/p.maxHp)*.70+((p.status?.k===
+ // The first tutorial capture is not automatically won: weaken the target
+ // properly and spend a ball. A rare unlucky failure at genuinely high odds
+ // earns one transparent guaranteed retry in that same tutorial encounter.
+-export const tutorialRetryEligible=(g,p)=>!!(g?.firstPractice&&!g.boss&&!g.caught.length&&p&&chance(p)>=.68);
++export const tutorialRetryEligible=(g,p)=>!!(g?.firstPractice&&!g.boss&&!g.caught.length&&canCaptureTarget(p)&&chance(p)>=.68);
+ export function captureChance(g,p){
++ if(!canCaptureTarget(p))return 0;
+  const natural=chance(p);
+  return tutorialRetryEligible(g,p)&&g.tutorialCatchMisses>0?1:natural;
+ }
+@@ -728,7 +730,7 @@ export function resolveOne(g,reaction=null){if(g.phase!=='resolve'||!g.pending.l
+   g.cover??=[null,null];if(g.cover[a.s])return event(g,'skip',{...a,why:'援护已安排'});
+   g.cover[a.s]={from:p.id,target:t.id};return event(g,'cover',{...a,name:'援护',hits:[{target:t.id,coverBy:p.id}]});
+  }
+- if(a.type==='capture'){const t=unit(g,1,a.target);if(a.s!==0||p.temporary||g.boss||!capturedRoom(g))return event(g,'skip',{...a,why:!capturedRoom(g)?CARRY_FULL_TEXT:'不可收服'});if(!living(t)||!g.capture)return event(g,'skip',a);g.capture--;let odds=captureChance(g,t),success=rng(g)<odds;if(!success&&tutorialRetryEligible(g,t))g.tutorialCatchMisses=(g.tutorialCatchMisses||0)+1;if(success){t.captured=true;g.caught.push({...structuredClone(t),moves:t.moves.filter(k=>!['mistwithdraw','mistflurry','mistclaw','mistsweep'].includes(k)),hp:Math.max(1,t.hp),captured:false,status:null,shield:0,cd:{}})}let ev=event(g,'capture',{...a,n:t.n,success,odds});if(checkEnd(g)&&success)g.result='captured';return ev;}
++ if(a.type==='capture'){const t=unit(g,1,a.target);if(a.s!==0||p.temporary||g.boss||!capturedRoom(g))return event(g,'skip',{...a,why:!capturedRoom(g)?CARRY_FULL_TEXT:'不可收服'});if(!living(t)||!g.capture)return event(g,'skip',a);if(!canCaptureTarget(t))return event(g,'skip',{...a,why:captureBlockedReason(t)});g.capture--;let odds=captureChance(g,t),success=rng(g)<odds;if(!success&&tutorialRetryEligible(g,t))g.tutorialCatchMisses=(g.tutorialCatchMisses||0)+1;if(success){t.captured=true;g.caught.push({...structuredClone(t),moves:t.moves.filter(k=>!['mistwithdraw','mistflurry','mistclaw','mistsweep'].includes(k)),hp:Math.max(1,t.hp),captured:false,status:null,shield:0,cd:{}})}let ev=event(g,'capture',{...a,n:t.n,success,odds});if(checkEnd(g)&&success)g.result='captured';return ev;}
+  const m=MOVES[a.move];if(m?.internal&&(!a.followup||a.move!==ECHO_ANSWER||!g.timeline||!active(g,1-a.s).some(v=>v.id===a.target)))return event(g,'skip',{...a,why:'追击目标已离场'});
+  const side=m.ally||m.kind?a.s:1-a.s,targets=m.all?active(g,side):[unit(g,side,a.target)].filter(v=>living(v)&&g.teams[side].active.includes(v.id));
+  if(!a.followup&&(!a.parentMove||a.contact===1))p.cd[a.parentMove||a.move]=actorTurns(g,a.s,p.id)+((MOVES[a.parentMove]||m).cd||0)+1;
+diff --git a/src/disposition-habitat.mjs b/src/disposition-habitat.mjs
+new file mode 100644
+index 0000000..98d5741
+--- /dev/null
++++ b/src/disposition-habitat.mjs
+@@ -0,0 +1,28 @@
++// One authored nest links the early pair of identical species to specific
++// ecology. It is physical scenery, not a gatherable quest icon or loot.
++import {box} from './render.mjs';
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {MAT} from './render-lighting.mjs';
++import {packRotation} from './pose.mjs';
++export const FIRST_NEST=Object.freeze({id:'w1',x:-6.55,z:-36.30});
++export function dispositionHabitatModels(out,ground,near){
++ const {x,z}=FIRST_NEST;if(!near(x,z))return;
++ const Y=ground(x,z),B=(dx,h,dz,w,H,d,c,r=0,tag=facetTag(MAT.WOOD))=>box(out,x+dx,Y+h,z+dz,w,H,d,c,r,tag);
++ // A nesting hollow amid fallen twigs, with layered woven edge and the
++ // shed feathers the resident leaves behind. Low groundcover only.
++ B(0,.045,0,.85,.09,.76,'#66523d',0,hullTag(MAT.WOOD));
++ for(let i=0;i<12;i++){
++  const a=i*Math.PI/6,dx=Math.cos(a)*.43,dz=Math.sin(a)*.37;
++  B(dx,.12+(i%3)*.018,dz,.44,.075,.09,i%3===0?'#9d7a50':'#806047',-a+Math.PI/2);
++  B(dx*.90,.15,dz*.9,.28,.045,.085,i%2?'#ba9665':'#8f734d',-a+Math.PI/2+.29);
++ }
++ for(const [a,b,y,r] of [[-.12,-.07,.12,.5],[.16,.04,.13,-.8],[-.27,.12,.12,.1]]){
++  B(a,y,b,.12,.055,.26,'#ddd8b0',packRotation(r,.05,.12),hullTag(MAT.LEAF));
++  B(a+.015,y+.04,b,.045,.025,.17,'#a9b9aa',r,facetTag(MAT.LEAF));
++ }
++ for(const [dx,dz] of [[-.65,.1],[.55,-.21],[.18,.53]]){
++  const X=x+dx,Z=z+dz,H=ground(X,Z),tag=facetTag(MAT.LEAF);
++  box(out,X,H+.095,Z,.055,.19,.055,'#4f7756',0,tag);
++  box(out,X+.065,H+.145,Z,.15,.07,.21,'#86a66f',.4,hullTag(MAT.LEAF));
++ }
++}
+diff --git a/src/field-collaboration-view.mjs b/src/field-collaboration-view.mjs
+index bd60268..d1ef99c 100644
+--- a/src/field-collaboration-view.mjs
++++ b/src/field-collaboration-view.mjs
+@@ -27,5 +27,5 @@ export function renderStarterContext(starters,species,selected){
+ // Global movement/dialog shortcuts should not swallow Enter/Space on a
+ // focused confirmation button. A disabled reveal button is never actionable.
+ export function focusedDialogAction(key,target,active){
+- return !!active&&['enter',' '].includes(key)&&['dialogAction','dialogAction2','dialogNext'].includes(target?.id)&&!target.hidden&&!target.disabled;
++ return !!active&&['enter',' '].includes(key)&&(['dialogAction','dialogAction2','dialogNext'].includes(target?.id)||['still','space','call','fruit'].includes(target?.dataset?.friend))&&!target.hidden&&!target.disabled;
+ }
+diff --git a/src/field-disposition.mjs b/src/field-disposition.mjs
+new file mode 100644
+index 0000000..93d7645
+--- /dev/null
++++ b/src/field-disposition.mjs
+@@ -0,0 +1,57 @@
++// Authored stable individual dispositions. The same species is not always
++// recruitable. A named individual keeps its disposition after refresh,
++// without changing previously owned companions or changing combat stats.
++export const DISPOSITIONS=Object.freeze({
++ friendly:Object.freeze({id:'friendly',name:'亲近',detail:'愿意和旅人交流，也可能在交战后结伴。',mode:'open'}),
++ bold:Object.freeze({id:'bold',name:'好胜',detail:'喜欢正面对练，愿意认可合拍的旅伴。',mode:'open'}),
++ cautious:Object.freeze({id:'cautious',name:'谨慎',detail:'先用它能接受的方式打招呼，等它放下警戒再尝试结伴或收服。',mode:'greeting'}),
++ nesting:Object.freeze({id:'nesting',name:'恋巢',detail:'它依赖这处栖息地，不愿离巢。无论交战还是喂果，都不能收服这一个体。',mode:'never'}),
++ territorial:Object.freeze({id:'territorial',name:'守域',detail:'它会守着熟悉的领地。可以交战，但它不会离开这里成为旅伴。',mode:'never'})
++});
++const gentle=new Set(['fanflight','windkite','lichenback','brook','bud','chimebird','gloam','reedfin','parasol','heron','glowdeer','sandear','honeybee','wavewarden','sailheron','tideeel','sailtort','rillisk','mirrorfin']);
++export const authoredDispositions=Object.freeze({
++ // Pairs occur across different ecological niches rather than a random
++ // roll on every visit. The original first practice bird w0 is willing.
++ w1:['chimebird','nesting','它的翅尖一直朝向林边落枝围成的小巢，离开又会返回。它在等待同伴。'],
++ w4:['bud','cautious','它把枝芽向后缩了缩，先停在草丛边确认你的动作。'],
++ w7:['sandback','territorial','它伏在石隙入口，厚甲对着外面，反复护住自己熟悉的藏身处。'],
++ w13:['mistcub','territorial','它沿灌木边缘嗅过地面，又返回自己的小径，对路过的生灵保持警觉。'],
++ w14:['gloam','cautious','它收拢灯翅，把通往夜花的那条飞路留在身后。'],
++ w15:['brook','cautious','它把泡囊藏到背后，先等你停下，不肯突然靠近。'],
++ w17:['pulse','territorial','它挡在草窝前，绒毛微微竖起。旁边的另一只生灵未必有相同的性格。'],
++ w20:['reedfin','nesting','它来回游过浅水，偶尔转身回到水草之间，始终没有离开这一小段岸线。'],
++ w24:['parasol','nesting','它把伞盖停在湿润的苔地上，一直照看这里的小菌丛。'],
++ w25:['glowdeer','nesting','它不时回头望向夜色里的鹿群，角上的灯光引着同伴。'],
++ w27:['moonbat','nesting','它在自己的岩廊附近低飞，收翼时总回到同一处石壁。'],
++ w30:['kilncrab','territorial','它用温热厚钳护住岩缝，即便后退也不离开自己的藏身处。'],
++ w34:['heron','cautious','它的长翅朝开阔浅水一侧转动，先确认自己还能自在飞起。'],
++ w37:['honeybee','nesting','它反复在花序附近停靠，身上的花粉要带回蜂巢。'],
++ w39:['crystalmole','territorial','它在石土上留下成列的刨痕，抬起前爪时一直护着入口。'],
++ w43:['sailtort','nesting','它沿岸来回缓行，海风中停在熟悉的岩影下。'],
++ w45:['saltcat','territorial','它把尾花朝向海草间的小径，像在看守一片固定的觅食地。'],
++ w47:['reedfin','cautious','它缩紧透明的鳍，先给岸边留出一段安全距离。'],
++ w50:['parasol','cautious','它低下伞盖，脚还停在树根的潮土上。'],
++ w51:['chimebird','nesting','它沿同一排枝头鸣叫，似乎正循着固定的林间迁徙路线。']
++});
++const authoredProfiles=Object.fromEntries(Object.entries(authoredDispositions).map(([id,[species,kind,note]])=>[id,Object.freeze({...DISPOSITIONS[kind],species,note,authored:true})]));
++const fallback=Object.freeze({friendly:Object.freeze({...DISPOSITIONS.friendly,note:null,authored:false}),bold:Object.freeze({...DISPOSITIONS.bold,note:null,authored:false})});
++export function fieldDisposition(w){
++ const row=authoredProfiles[w?.id];
++ return row&&row.species===w?.species?row:fallback[gentle.has(w?.species)?'friendly':'bold'];
++}
++export function starterPersonality(species){return species==='ember'?'bold':species==='brook'?'cautious':'friendly';}
++export function ownedDisposition(p){return DISPOSITIONS[p?.personality]||DISPOSITIONS[gentle.has(p?.species)?'friendly':'bold'];}
++export function fieldCaptureState(w,state){
++ const d=fieldDisposition(w),greeted=!!state?.sideFacts?.['greeting:'+w?.id];
++ // An old save that already earned friendship before this system can
++ // still finish the interaction; never remove an existing owned pet.
++ const befriended=Number(state?.trust?.[w?.id])>=1;
++ const allowed=d.mode==='open'||d.mode==='greeting'&&(greeted||befriended);
++ return {...d,allowed,greeted,friendAllowed:d.mode!=='never'&&gentle.has(w?.species),reason:d.mode==='never'?d.detail:allowed?'这只个体可收服。':d.detail,status:d.mode==='never'?'不会离开栖地':allowed?'可收服':'先友好接近'};
++}
++export function captureTraits(w,state){
++ const q=fieldCaptureState(w,state);
++ return {personality:q.id,fieldCaptureAllowed:q.allowed,fieldCaptureReason:q.allowed?'可收服':q.id==='cautious'?'谨慎：先友好接近后再收服。':q.id==='nesting'?'恋巢：不会离开栖地。':'守域：不愿成为旅伴。'};
++}
++export const canCaptureTarget=p=>!!p&&p.fieldCaptureAllowed!==false;
++export const captureBlockedReason=p=>p?.fieldCaptureReason||'这只生灵现在不适合收服。';
+diff --git a/src/field-friendship.mjs b/src/field-friendship.mjs
+index f8bce41..c45fa92 100644
+--- a/src/field-friendship.mjs
++++ b/src/field-friendship.mjs
+@@ -1,3 +1,4 @@
++import {fieldCaptureState} from './field-disposition.mjs';
+ import {carryRoom,CARRY_FULL_TEXT} from './companion-storage.mjs';
+ // A gentle animal can become a friend with an attentive introduction and one
+ // fruit, or with two fruit offerings as before. Each creature has its own cue.
+@@ -34,10 +35,10 @@ const T={
+ };
+ export function friendshipProfile(k){const v=T[k];return v?{gesture:v[0],clue:v[1],response:v[2]}:null;}
+ export function friendshipStatus(state,w){
+- const available=!!(w?.id&&SPECIES[w.species]?.gentle&&!w.story&&!w.story2&&!state.caughtWorld?.includes(w.id));
++ const disposition=fieldCaptureState(w,state),available=!!(w?.id&&SPECIES[w.species]?.gentle&&disposition.friendAllowed&&!w.story&&!w.story2&&!state.caughtWorld?.includes(w.id));
+  const trust=clamp(Math.floor(Number(state.trust?.[w?.id])||0),0,2);
+  const greeted=!!state.sideFacts?.['greeting:'+w?.id];
+- return {available,trust,greeted,profile:friendshipProfile(w?.species),fruit:Math.max(0,Math.floor(Number(state.home?.berry)||0))};
++ return {available,trust,greeted,disposition,fruitAllowed:disposition.mode!=='greeting'||disposition.allowed,profile:friendshipProfile(w?.species),fruit:Math.max(0,Math.floor(Number(state.home?.berry)||0))};
+ }
+ export function offerFriendship(state,w,action){
+  const s=friendshipStatus(state,w);
+@@ -45,6 +46,7 @@ export function offerFriendship(state,w,action){
+  if(!carryRoom(state))return {kind:'full',text:CARRY_FULL_TEXT};
+  let text;
+  if(action==='fruit'){
++  if(!s.fruitAllowed)return {kind:'cautious',text:s.disposition.detail};
+   if(s.fruit<1)return {kind:'empty'};
+   state.home.berry--;text='它小心地吃下你放在面前的灯果，抬起头来。';
+  }else{
+diff --git a/src/field-life.mjs b/src/field-life.mjs
+index 2f202a9..612a793 100644
+--- a/src/field-life.mjs
++++ b/src/field-life.mjs
+@@ -1,3 +1,5 @@
++import {FIRST_NEST} from './disposition-habitat.mjs';
++import {fieldDisposition} from './field-disposition.mjs';
+ import {SURVEY_FOX_ID,SURVEY_FOX_STOPS,surveyFoxTravelNote} from './survey-fox.mjs';
+ import {RAVINE_MOLE_HOME} from './ravine-route.mjs';
+ import {RIM_BAT_HOME} from './canopy-rim-route.mjs';
+@@ -60,9 +62,17 @@ export function fieldActivity(w,time,player){
+  const d=Math.hypot(player.x-w.x,player.z-w.z);
+  // Once a player can almost interact, a creature stops its path and turns.
+  // No flee-chasing requirement. The outer leg of its path is still visible.
+- const close=d<4.4,guarded=!!(w.story||w.story2||w.story2Friend);
+- if(close||guarded)return {key:'notice',moving:false,face:d>.04?Math.atan2(player.x-w.x,-(player.z-w.z)):w.yaw,
+-  note:guarded?'它注视着靠近的旅人。':'它停下原本的动作，转过来留意你。',family,p};
++ const disposition=fieldDisposition(w),close=d<(disposition.mode==='greeting'?5.0:4.4),guarded=!!(w.story||w.story2||w.story2Friend);
++ if(close||guarded){
++  const home=w.id===FIRST_NEST.id?FIRST_NEST:{x:w.hx,z:w.hz};
++  const target=disposition.mode==='never'&&disposition.id==='nesting'&&Math.hypot(home.x-w.x,home.z-w.z)>.25?Math.atan2(home.x-w.x,-(home.z-w.z)):d>.04?Math.atan2(player.x-w.x,-(player.z-w.z)):w.yaw;
++  return {key:'notice',moving:false,face:target,
++   note:guarded?'它注视着靠近的旅人。':disposition.note||'它停下原本的动作，转过来留意你。',family,p};
++ }
++ if(w.id===FIRST_NEST.id&&u>=.50&&u<.79){
++  const distance=Math.hypot(FIRST_NEST.x-w.x,FIRST_NEST.z-w.z);
++  return {key:distance>.18?'flight':'listen',moving:distance>.18,targetX:FIRST_NEST.x,targetZ:FIRST_NEST.z,note:distance>.18?'它收拢翅尖，慢慢绕向落枝围成的小巢。':'它在落枝小巢旁停下，向林间发出等候的短鸣。',family,p};
++ }
+  const segment=u<.5?u/.5:u<.79?(u-.5)/.29:(u-.79)/.21;
+  const start=(cycle*.93+(w.phase||0)*.79),a=start+(u<.5?ease(segment)*1.8:u<.79?1.8:1.8+ease(segment)*.9);
+  const targetX=w.hx+Math.cos(a)*p.radius,targetZ=w.hz+Math.sin(a)*p.radius*.79;
+diff --git a/src/field-risk.mjs b/src/field-risk.mjs
+index 2ba2054..9dcb2aa 100644
+--- a/src/field-risk.mjs
++++ b/src/field-risk.mjs
+@@ -1,3 +1,4 @@
++import {captureTraits} from './field-disposition.mjs';
+ // Authored encounter ladder: level and grouping depend on geography, not on
+ // how many companions the player brings or whether they have been losing.
+ // Story and league encounters deliberately retain their own authored rules.
+@@ -50,9 +51,10 @@ export function fieldRiskLine(r,party=[]){
+  const tip=['w0','w1'].includes(r.id)&&alive[0]?.species==='bud'?'风会克制草，但藤缠能降低对手攻击；先缠绕再撞击比只撞击更加稳妥。':r.id==='w60'?'星耳蝠出手很快，影幕会削弱你的下一次攻击；精准闪避可避免附带状态，藤缠能够降低它的攻击和速度。':r.id==='w61'?'棱晶鼹擅长破砂与岩击，攻击会侵蚀护盾。它在裂岩边觅食，可以观察、绕开或稍后结伴。':r.hint;
+  return r.label+'遭遇 · '+r.list.map(p=>SPECIES[p.species].n+' Lv.'+p.level).join(' / ')+'。'+(group?'建议两位伙伴 Lv.'+r.rec+' 左右。 ':'')+(risk?risk+' ':'')+tip+stance;
+ }
+-export function buildFieldEnemy(w,r){
++export function buildFieldEnemy(w,r,state){
+  return r.list.map((d,i)=>{const p=makePet(d.species,d.level,i===0?'wild-'+w.id:'wild-extra-'+w.id);
+   if(d.moves){if(!equip(p,d.moves))throw Error('invalid authored field moves: '+w.id+' '+d.species);}
++  Object.assign(p,captureTraits(i===0?w:{id:extraId(w),species:d.species},state));
+   return p;
+  });
+ }
+diff --git a/src/main.mjs b/src/main.mjs
+index 8ae975d..76f72a0 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,5 @@
++import {dispositionHabitatModels} from './disposition-habitat.mjs';
++import {fieldCaptureState,fieldDisposition,ownedDisposition,starterPersonality,DISPOSITIONS} from './field-disposition.mjs';
+ import {createSaveJournal,saveWriterToken,acquireSaveLease} from './save-journal.mjs';
+ import {starterPortraitCamera,starterObservationFrame} from './starter-portrait-camera.mjs';
+ import {renderFieldContext,renderFieldRewards,renderStarterContext,focusedDialogAction} from './field-collaboration-view.mjs';
+@@ -489,7 +491,7 @@ function finishStarterBond(run){
+  const lastPet=arrivalPetFrame(a,id,ground,time,player,arrivalOfferAt,actualLoc);
+  if(a.starterChoice==='pending'){
+   if(!chooseArrivalStarter(a,id))return;
+-  state.starter=id;state.party=[makePet(id,1,'ally-1')];state.discovered=[id];state.box=[];
++  state.starter=id;state.party=[{...makePet(id,1,'ally-1'),personality:starterPersonality(id)}];state.discovered=[id];state.box=[];
+  }
+  if(arrivalAdvance(a,'bond')){if(lastPet)Object.assign(companion,{x:lastPet.x,z:lastPet.z,y:lastPet.y,species:id});arrivalTransition();toast(pet.n+' 跟了上来。');sound.cue('learn');}
+  arrivalCandidate=null;arrivalOfferAt=-Infinity;arrivalOfferView=null;
+@@ -2083,15 +2085,22 @@ function frameWildMeeting(w,card=false){
+  if(card)$('dialog').classList.add('wild-meeting');
+ }
+ function openWildMeeting(w,u,risk,gentle){
+- const info=wildMeetingInfo(w,u,risk,state.party,fieldNote(w));
+- openDialog(u.n,[info.line],null,()=>startBattle(w),w);frameWildMeeting(w,true);
+- $('chapterLabel').textContent=info.subtitle;
+- $('dialogAction').textContent=carryRoom(state)?'交战收服':'交战';
+- $('dialogNext').textContent='暂不打扰';
+- $('encounterInfo').hidden=false;$('encounterInfo').dataset.warning=String(info.warning);
+- $('encounterSummary').textContent=(carryRoom(state)?info.caution:'随身已满 8/8 · 先到暮铃饲养中心寄存（M 地图）')+' · 了解交战详情';
+- $('encounterRisk').textContent=info.detail;$('encounterDescription').textContent=info.description+(carryRoom(state)?'':' '+CARRY_FULL_TEXT+' M 地图可标记中心。');
+- if(gentle){$('dialogAction2').hidden=false;$('dialogAction2').disabled=!carryRoom(state);$('dialogAction2').textContent=carryRoom(state)?'友好接近 · '+friendshipStatus(state,w).trust+'/2':'随身已满';$('dialogAction2').onclick=()=>friendshipPanel(w);}
++ const info=wildMeetingInfo(w,u,risk,state.party,fieldNote(w)),disposition=fieldCaptureState(w,state),friend=friendshipStatus(state,w);
++ const peer=risk?.list?.[1]&&fieldCaptureState({id:fieldSecondaryRecord(w),species:risk.list[1].species},state),anyCapture=disposition.allowed||!!peer?.allowed;
++ const primaryDescription=disposition.note||info.line;
++ openDialog(u.n,[primaryDescription],null,()=>startBattle(w),w);frameWildMeeting(w,true);
++ $('chapterLabel').textContent=info.subtitle+' · '+disposition.name;
++ $('dialogAction').textContent=carryRoom(state)&&anyCapture?'交战收服':'发起交战';
++ $('dialogNext').textContent=disposition.mode==='never'?'尊重它，离开':'暂不打扰';
++ const brief=disposition.mode==='never'?'不能收服这只个体':disposition.allowed?'可收服':'需要先友好接近';
++ $('encounterInfo').hidden=false;$('encounterInfo').dataset.warning=String(info.warning||!disposition.allowed);
++ $('encounterSummary').textContent=(carryRoom(state)?brief+(peer?.allowed&&!disposition.allowed?' · 同伴可收服':''):'随身已满 8/8 · 先寄存伙伴')+' · 了解交战详情';
++ $('encounterRisk').textContent=info.detail;
++ $('encounterDescription').textContent=disposition.detail+(peer?' 同行的'+SPECIES[risk.list[1].species].n+'性格：'+peer.name+'，'+peer.status+'。':'')+' '+info.description+(carryRoom(state)?'':' '+CARRY_FULL_TEXT+' M 地图可标记中心。');
++ if(gentle&&friend.available){$('dialogAction2').hidden=false;$('dialogAction2').disabled=!carryRoom(state);$('dialogAction2').textContent=carryRoom(state)?'友好接近'+(disposition.mode==='greeting'&&!disposition.allowed?' · 先打招呼':' · '+friend.trust+'/2'):'随身已满';$('dialogAction2').onclick=()=>friendshipPanel(w);}
++ // A previously unseen independent individual still gives a real
++ // observation record: never a capture quest or material drop.
++ if(disposition.mode==='never'&&ledgerOptional(state.journey,'observe:individual:'+w.id)){state.sideFacts['observe:individual:'+w.id]=disposition.id;save();}
+ }
+ function nextDialog(){if(!dialog||arrivalRepair||dialog.fieldReveal&&!dialog.fieldReveal.revealed)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+@@ -2214,7 +2223,7 @@ function team(jumpDetail=false){
+  }).join('')+'</div></div>';
+  const partyButtons=inParty?Array.from({length:EARLY_BATTLE_CAPACITY},(_,slot)=>'<button data-opening-slot="'+slot+'" '+(u.hp<=0||slot>=lineup.starters.length||lineup.starters[slot]===u.id?'disabled':'')+'>'+(lineup.starters[slot]===u.id?'当前首发 '+(slot+1):'设为首发 '+(slot+1))+'</button>').join(''):'<small>到饲养中心领回</small>';
+  const gearStats=contractStats(equippedContract(state.contracts,u.id)),statDisplay=k=>String(u[k])+(gearStats?.stat===k?'<small class="contract-stat-bonus"> +'+gearStats.bonus+'</small>':'');
+- const hero='<div class="profile-head companion-hero" style="--pet-color:'+ELEM[u.element]+'"><button type="button" id="sheetPortrait" data-turn-portrait aria-label="旋转查看 '+u.n+' 的外观"><span class="portrait-hint" aria-hidden="true">正面 · 点击旋转</span></button><div class="profile-title"><div class="profile-identity"><small>'+u.element+'属性 · '+(inParty?'随身伙伴':working.has(u.id)?'牧作中':'寄存中')+'</small><h2>'+name(u)+' <span>Lv.'+u.level+'</span></h2></div><div class="profile-vitals"><div><small>生命 <b>'+u.hp+'/'+u.maxHp+'</b></small><div class="health"><i style="width:'+healthPct(u)+'%"></i></div></div><div><small>成长经验 <b>'+u.xp+'/'+xpNeed(u)+'</b></small><div class="xp-track"><i style="width:'+Math.round(u.xp/xpNeed(u)*100)+'%"></i></div></div></div><p class="profile-desc">'+SPECIES[u.species].desc+'</p>'+talentLine+'<div class="stat-list"><div><small>攻击</small><b>'+statDisplay('atk')+'</b></div><div><small>防御</small><b>'+statDisplay('def')+'</b></div><div><small>速度</small><b>'+statDisplay('spd')+'</b></div></div><div class="party-buttons">'+partyButtons+'<button type="button" class="partner-feed-action" data-berry="'+u.id+'" '+(feed.enabled?'':'disabled')+' aria-label="'+(feed.enabled?'预览喂灯果，预计恢复 '+feed.delta+' 点生命':feed.reason==='full'?'生命已满':'行囊没有灯果')+'">'+(feed.enabled?'喂灯果 · '+feed.quantity:feed.reason==='full'?'生命已满':'暂无灯果')+'</button></div></div></div>';
++ const hero='<div class="profile-head companion-hero" style="--pet-color:'+ELEM[u.element]+'"><button type="button" id="sheetPortrait" data-turn-portrait aria-label="旋转查看 '+u.n+' 的外观"><span class="portrait-hint" aria-hidden="true">正面 · 点击旋转</span></button><div class="profile-title"><div class="profile-identity"><small>'+u.element+'属性 · '+ownedDisposition(u).name+' · '+(inParty?'随身伙伴':working.has(u.id)?'牧作中':'寄存中')+'</small><h2>'+name(u)+' <span>Lv.'+u.level+'</span></h2></div><div class="profile-vitals"><div><small>生命 <b>'+u.hp+'/'+u.maxHp+'</b></small><div class="health"><i style="width:'+healthPct(u)+'%"></i></div></div><div><small>成长经验 <b>'+u.xp+'/'+xpNeed(u)+'</b></small><div class="xp-track"><i style="width:'+Math.round(u.xp/xpNeed(u)*100)+'%"></i></div></div></div><p class="profile-desc">'+SPECIES[u.species].desc+'</p>'+talentLine+'<div class="stat-list"><div><small>攻击</small><b>'+statDisplay('atk')+'</b></div><div><small>防御</small><b>'+statDisplay('def')+'</b></div><div><small>速度</small><b>'+statDisplay('spd')+'</b></div></div><div class="party-buttons">'+partyButtons+'<button type="button" class="partner-feed-action" data-berry="'+u.id+'" '+(feed.enabled?'':'disabled')+' aria-label="'+(feed.enabled?'预览喂灯果，预计恢复 '+feed.delta+' 点生命':feed.reason==='full'?'生命已满':'行囊没有灯果')+'">'+(feed.enabled?'喂灯果 · '+feed.quantity:feed.reason==='full'?'生命已满':'暂无灯果')+'</button></div></div></div>';
+  const skillsSummary=renderSkillRibbon(u);
+  const tabs='<button type="button" class="team-return" data-team-return>↑ 返回伙伴列表</button><div class="team-nav" role="group" aria-label="档案页面"><button data-team-section="profile" aria-pressed="'+(teamSection==='profile')+'">伙伴资料</button><button data-team-section="skills" aria-pressed="'+(teamSection==='skills')+'">技能配置 <small>'+u.moves.length+'/4</small></button></div>';
+  const skillHead='<div class="loadout-heading" style="--pet-color:'+ELEM[u.element]+'"><span class="loadout-pet-art" data-roster-art="'+u.species+'" aria-hidden="true"></span><div><small>'+u.element+'属性 · Lv.'+u.level+'</small><h2>'+name(u)+'</h2><p>配置 1–4 个已学技能，不会遗忘。</p></div><span class="loadout-count">'+u.moves.length+'<small>/4 槽</small></span></div>';
+@@ -2585,17 +2594,17 @@ function friendshipPanel(w){
+  if(!carryRoom(state)){toast(CARRY_FULL_TEXT);return;}
+  const creature=SPECIES[w.species],cue=s.greeted?'它记住了你的招呼，安静地等在原地。':s.profile?.clue||'它静静地望着你。';
+  openDialog(creature.n,[cue],null,null,w);frameWildMeeting(w,true);
+- $('chapterLabel').textContent='亲近 '+s.trust+'/2 · 友好结伴 Lv.1';
++ $('chapterLabel').textContent=s.disposition.name+' · 亲近 '+s.trust+'/2 · 友好结伴';
+  $('dialogNext').textContent='暂不打扰';
+  const choices=$('friendChoices');choices.hidden=false;
+- choices.innerHTML=(s.profile&&!s.greeted?FRIEND_GESTURES.map(g=>'<button data-friend="'+g.id+'"><b>'+g.n+'</b></button>').join(''):'')+'<button data-friend="fruit" '+(s.fruit<1?'disabled':'')+'><b>放下一颗灯果</b><small>持有 '+s.fruit+' 颗</small></button>';
++ choices.innerHTML=(s.profile&&!s.greeted?FRIEND_GESTURES.map(g=>'<button data-friend="'+g.id+'"><b>'+g.n+'</b></button>').join(''):'')+'<button data-friend="fruit" '+(s.fruit<1||!s.fruitAllowed?'disabled':'')+'><b>放下一颗灯果</b><small>'+(!s.fruitAllowed?'先用合适的方式打招呼':'持有 '+s.fruit+' 颗')+'</small></button>';
+  choices.onclick=e=>{
+   const choice=e.target.closest('[data-friend]')?.dataset.friend;if(!choice)return;
+-  const r=offerFriendship(state,w,choice);if(!r.text)return;if(r.kind==='full'){toast(r.text);return;}
++  const r=offerFriendship(state,w,choice);if(!r.text)return;if(r.kind==='full'||r.kind==='cautious'){toast(r.text);return;}
+   if(choice==='space'){const d=Math.hypot(player.x-w.x,player.z-w.z);if(d>.1){const x=player.x+(player.x-w.x)/d*.42,z=player.z+(player.z-w.z)/d*.42,Y=stepSupportHeight(world,x,z,player.y);if(Math.abs(Y-player.y)<=.52&&canWalk(world,x,z,Y,.33,HUMAN_CLEARANCE)){player.x=x;player.z=z;player.y=Y;}}}
+   player.bodyYaw=Math.atan2(w.x-player.x,-(w.z-player.z));friendFx={id:w.id,start:time,kind:r.kind,action:choice,playerGiven:choice==='fruit',contact:friendContactPlan(w,player,choice,r.kind,{support:(x,z,y)=>supportHeight(world,x,z,y+.15),clear:(x,z,y,r)=>canWalk(world,x,z,y,r,.82)})};
+   if(r.kind==='bond'){
+-   const v=makePet(w.species,1,allocateOwnedId(state));if(!addCarried(state,v))return;ledgerBefriend(state.journey);earnCoins(state,2);state.caughtWorld.push(w.id);delete state.trust[w.id];setPartner();processSide('befriend:'+w.species);save();sound.cue('learn');
++   const v={...makePet(w.species,1,allocateOwnedId(state)),personality:fieldDisposition(w).id};if(!addCarried(state,v))return;ledgerBefriend(state.journey);earnCoins(state,2);state.caughtWorld.push(w.id);delete state.trust[w.id];setPartner();processSide('befriend:'+w.species);save();sound.cue('learn');
+    openDialog(v.n,[r.text,'它愿意与你同行，已加入随身伙伴。'],()=>{friendFx=null;toast(v.n+' 已加入伙伴。');},null,w);
+   }else{
+    if(r.kind==='trust'){save();sound.cue('learn');}
+@@ -2655,7 +2664,7 @@ function startBattle(w){
+  let lvl=battleRegion==='town'||battleRegion==='forest'?1+Math.floor(hash(Math.round(wx),Math.round(wz))*2):2+Math.floor(hash(Math.round(wx),Math.round(wz))*3);
+  lvl=earlyWildLevel(w,lvl);
+  if(w.landmark)lvl=w.landmark===CANOPY.id?6:w.landmark===LAKE.id?5:4;
+- let enemy=threat?buildFieldEnemy(w,threat):[makePet(w.species,lvl,'wild-'+w.id)];
++ let enemy=threat?buildFieldEnemy(w,threat,state):[makePet(w.species,lvl,'wild-'+w.id)];
+  if(contractTrial){enemy=[{...makePet('warden',4,'contract-echo-warden'),n:'石甲契影'}];if(state.party.filter(living).length>=2)enemy.push({...makePet('pulse',3,'contract-echo-pulse'),n:'雷纹契影'});}
+  if(w.trainer){const t=TRAINERS[w.trainer];enemy=t.team.slice(0,state.party.filter(living).length>=2?2:1).map((k,i)=>makePet(k,t.level,'trainer-'+i));}
+  const storyPlan=w.story?storyDuelPlan(state.party,w.story,!!w.storyLoan):null;
+@@ -2680,7 +2689,7 @@ function startBattle(w){
+     if(w.story){storyFx[w.story+'Calm']=time;if(w.story==='warden'&&wardenArcEnabled(state.story))state.story.arc.wardenTrip=0;lines.push(({mist:g.result==='calmed'?'暮雾狐垂下尾巴。幼鸟准备归巢。':g.result==='captured'?'暮雾狐已经加入伙伴。幼鸟准备归巢。':'通向旧巢的小路终于空了出来。',glimmer:lakeEscortEnabled(state.story)?'晨灯鹿停下冲撞，另一头幼鹿也向遮光棚靠近。':'晨灯鹿停下冲撞，最后一头幼鹿也能走到遮光棚。小澄把自己的灯留在了那里。',warden:wardenArcEnabled(state.story)?'守钟兽收住震荡，石甲不再聚拢。':'守钟兽退到旧石柱旁，低下额冠，露出了装置。'})[w.story]||'调查有了新进展。');}
+     else lines.push('调查有了新进展。');
+    }}
+-  for(const caught of g.caught){const q=makePet(caught.species,caught.level,allocateOwnedId(state));q.hp=Math.max(1,caught.hp);if(!addCarried(state,q))continue;earnCoins(state,2);if(!state.discovered.includes(q.species))state.discovered.push(q.species);lines.push(q.n+' 加入伙伴。');}
++  for(const caught of g.caught){const q=makePet(caught.species,caught.level,allocateOwnedId(state));q.personality=DISPOSITIONS[caught.personality]?.id||ownedDisposition(q).id;q.hp=Math.max(1,caught.hp);if(!addCarried(state,q))continue;earnCoins(state,2);if(!state.discovered.includes(q.species))state.discovered.push(q.species);lines.push(q.n+' 加入伙伴。');}
+   if(g.caught.some(v=>v.id==='wild-'+w.id)&&!state.caughtWorld.includes(w.id))state.caughtWorld.push(w.id);
+   if(threat?.list.length===2&&g.caught.some(v=>v.id==='wild-extra-'+w.id)&&!state.caughtWorld.includes(fieldSecondaryRecord(w)))state.caughtWorld.push(fieldSecondaryRecord(w));
+   for(const e of updates)lines.push(e.n+(e.type==='level'?' 升至 Lv.'+e.level:' 学会 '+MOVES[e.move].n));for(const p of state.party){const ev=evolutionOption(p);if(ev?.ready)lines.push(p.n+' 已达到进阶条件，可在伙伴档案查看。');}
+@@ -3337,7 +3346,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+- if(state){windStationModels(items,state,time,actorNear,box,ground,animal);mistBasinModels(items,state,time,actorNear,box,ground);rimRibbonModels(items,time,actorNear,box,ground);if(actorNear(YARD.x,YARD.z))yardModels(items,state.story,ground,time,yardMovedAt);arrivalModels(items,state.arrival,ground,time,actorNear,arrivalOfferAt,arrivalRepairAt,arrivalCandidate,!!arrivalInspect||!!(arrivalContact?.kind==='watch'&&arrivalContact.contact));lakeStoryModels(items,state.story,storyFx,time,ground,actorNear,cam.eye);clockWorkshopModels(items,state.story,ground,time,actorNear,storyFx.clockBench);chiyaNoticeModels(items,state.story,ground,actorNear);outcomeModels(items,state.story,world.lights,ground,actorNear,time,storyFx.outcome);storySetpieceModels(items,state.story,storyFx,time,ground,actorNear,cam.eye,drawAnimal,mistFloor);
++ if(state){dispositionHabitatModels(items,ground,actorNear);windStationModels(items,state,time,actorNear,box,ground,animal);mistBasinModels(items,state,time,actorNear,box,ground);rimRibbonModels(items,time,actorNear,box,ground);if(actorNear(YARD.x,YARD.z))yardModels(items,state.story,ground,time,yardMovedAt);arrivalModels(items,state.arrival,ground,time,actorNear,arrivalOfferAt,arrivalRepairAt,arrivalCandidate,!!arrivalInspect||!!(arrivalContact?.kind==='watch'&&arrivalContact.contact));lakeStoryModels(items,state.story,storyFx,time,ground,actorNear,cam.eye);clockWorkshopModels(items,state.story,ground,time,actorNear,storyFx.clockBench);chiyaNoticeModels(items,state.story,ground,actorNear);outcomeModels(items,state.story,world.lights,ground,actorNear,time,storyFx.outcome);storySetpieceModels(items,state.story,storyFx,time,ground,actorNear,cam.eye,drawAnimal,mistFloor);
+  if(isArcV3(state.story)&&state.story.step>=stageIndex('chimes')&&state.story.step<=stageIndex('nest')&&actorNear(10,-62)){
+   const chick=state.story.step===stageIndex('nest')?null:guardChick(storyFx.mistGuard,time,mistFloor);
+   if(chick&&chick.perched)shadow(chick.x,chick.z,.52,.47,chick.y,.6);
