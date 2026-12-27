@@ -1,0 +1,329 @@
+diff --git a/design/c398-parcel-planner-proposal.md b/design/c398-parcel-planner-proposal.md
+new file mode 100644
+index 0000000..31f086f
+--- /dev/null
++++ b/design/c398-parcel-planner-proposal.md
+@@ -0,0 +1,35 @@
++# C398 · 施工图与庭院规划（源代码验收完成）
++
++The existing physical plot is 4 × 4 cells of 3.25m and uses real
++parcelState / parcelCanPlace / parcelRelocate / parcelRemove. Retain
++coordinates, resource rules, safety checks and the four original separate
++stone pad facilities. No new construction economy.
++
++Improve the existing planner as a compact travel-folio architectural
++sheet, not a generic native select menu:
++- North arrow, distinct terrace boundary, real occupied footprint and
++  native model preview on its origin, with unobtrusive orientation
++  arrows; all cells retain real button labels and exact placement.
++- Clear modes: inspect existing / build preview / move preview. Show
++  actual selected model, dimensions, direction, materials owned→after
++  and precise disabled reason. Preview must not mutate anything.
++- Visual catalogue for only known facilities; maintain selection when
++  selecting tiles and rotating, filter by intuitive use if truly useful
++  without an unnecessary extra layer. Place actions require explicit
++  confirmation, move cancellation no cost; remove or rotate planted
++  greenhouse stays blocked. Existing parcelCells returns [] for
++  out-of-bounds; show *clipped* preview warning at edge without
++  pretending an invalid placement is available.
++- Retain actual material refund, collision safety and physical facility
++  usability, no remote reward/crafting added. Native art and the same
++  ink/jade/ivory/brass palette as home, not another game's layout.
++- Narrow 390×844 keep grid fixed width, no overlap; selected detail or
++  confirmation auto scroll only after meaningful explicit selection.
++- Actual browser test at physical board; build, rotate, move, overlap
++  rejection, greenhouse planted restriction (separate fixture), refund,
++  refresh, and real world visit. Full suite and remote readback after.
++
++## Verification — C398 implemented
++- Desktop at the actual board (QA copy of an existing save, not a fabricated natural progression): empty courtyard; rotation of a bench before explicit placement; wood 20→18; 2×2 waystation overlap and clipped one-cell edge refused; built at row 2 col 2 for wood 18→12, stone 12→9, fiber 6→4. Cancelled a rotation, then actually moved to row 3 col 3 and turned west without charge. Removed the bench, wood 12→14, leaving exactly four occupied cells. Reload restored moved west-facing waystation, empty bench slot and 14 wood. Walked from board up the continuous east stairs to the actual physical new building; E opened the live facility; rest brought 54/61 HP to 61/61.
++- 390×844 actual game iframe; separate fixture with planted greenhouse and bench: growing crop made all three move/turn/remove buttons disabled; choosing waystation showed four red occupied squares, precise reason and disabled commit; choosing row 3 col 3 showed four appropriate free squares, wood 13→7, stone 8→5, fiber 4→2; actual confirm left 9/16 cells occupied, three facilities. Added compact status near map and direct narrow detail/catalogue scroll, keeping detail below the sticky title. Desktop returns to top when making a selection, with both columns readable; no absent action promised.
++- 413 regression scripts all exited zero; affected view, physical parcel, greenhouse and interface identity checks rerun after final responsive polish. Test-only fixtures and iframe are not shipped. No external assets, no changes to game economy or deployed C102.
+diff --git a/homestead-ui.css b/homestead-ui.css
+index 7484efc..451cf52 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -294,3 +294,98 @@
+ /* Prevent the legacy blue dialog hover from leaking into the garden folio. */
+ #panelBody .garden-view .garden-view-candidate:hover:not([aria-pressed=true]):not(:disabled),#panelBody .garden-view .garden-view-theme:hover:not([aria-pressed=true]):not(:disabled),#panelBody .garden-view .garden-view-slot:hover:not(:disabled){background:#3b5b4e;border-color:#cfbe89;color:#f6e5c4}
+ #panelBody .garden-view .garden-view-candidate[aria-pressed=true],#panelBody .garden-view .garden-view-theme[aria-pressed=true]{background:#476451;border-color:#e6c78a}
++
++/* The physical terrace planner is an architectural sheet in the same
++   original field ledger: paper marks, actual footprint and native models. */
++#panel[data-panel-mode=parcel]:has(.parcel-planner) .panel-card{width:min(1110px,96vw);max-width:min(1110px,96vw);max-height:94vh;background:radial-gradient(ellipse at 18% 15%,#647f5942,transparent 58%),linear-gradient(145deg,#244344,#17343b 76%);border:1px solid #b8b68c95;border-radius:8px;box-shadow:0 24px 85px #071f27c5;color:#ecdfbd}
++#panel[data-panel-mode=parcel]:has(.parcel-planner) .panel-top{background:linear-gradient(110deg,#34534d,#203d43);border-bottom:1px solid #bcb98c5e;border-radius:8px 8px 0 0}
++#panel[data-panel-mode=parcel]:has(.parcel-planner) #panelBody{padding:13px 18px 17px}
++.parcel-planner{gap:10px}
++.parcel-plan-header{display:grid;grid-template-columns:1fr minmax(192px,.32fr);align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(120deg,#435e4d,#28484b);border:1px solid #b1bd9984;border-radius:5px}
++.parcel-plan-header h2{font-size:25px;letter-spacing:.045em;margin:3px 0!important}.parcel-plan-header p{font-size:12px}
++.parcel-plan-capacity{display:grid;gap:4px;padding:8px 10px;border:1px solid #b6bf9982;background:#213e41;border-radius:4px}
++.parcel-plan-capacity b{font-size:22px;color:#f0d59f;line-height:1}.parcel-plan-capacity span{font-size:11px;color:#c0d0b9}
++.parcel-plan-workspace{display:grid;grid-template-columns:minmax(320px,.98fr) minmax(0,1.02fr);gap:9px;align-items:start}
++.parcel-board,.parcel-plan-detail,.parcel-catalogue{padding:10px 11px;border:1px solid #b2c39c81;border-radius:5px;background:linear-gradient(155deg,#34534c,#1e3b42)}
++.parcel-plan-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
++.parcel-plan-section-head>div{display:grid;gap:3px;min-width:0}.parcel-plan-section-head h3{font-size:18px;color:#efe1bf}.parcel-plan-section-head>small{font-size:10px}
++.parcel-plan-north{display:grid;place-items:center;border:1px solid #c0ba8c9a;background:#264744;color:#f0d9a8;font-size:12px;border-radius:4px;padding:5px 8px}
++.parcel-board-frame{position:relative;padding:8px 8px 19px;background:linear-gradient(120deg,#253a39,#1a3338);border:1px solid #b0b58c8a;border-radius:5px;box-shadow:inset 0 0 0 3px #172d36aa}
++.parcel-board-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;isolation:isolate}
++#panelBody .parcel-planner [data-home-facility-art]{position:relative;display:block;overflow:hidden;min-width:0;min-height:0}
++.parcel-native{display:block;width:100%;height:100%;position:relative;overflow:hidden}
++#panelBody .parcel-planner .parcel-plan-cell{position:relative;min-width:0;aspect-ratio:1/1;display:grid;grid-template-rows:1fr auto;align-items:center;justify-items:center;gap:1px;padding:3px;background:radial-gradient(ellipse at 35% 20%,#8ca77b34,transparent 80%),linear-gradient(135deg,#45684f,#3b5d4c);border:1px solid #93ab85a5;border-radius:3px;color:#eddfbe;overflow:hidden;text-align:center;min-height:0}
++#panelBody .parcel-planner .parcel-plan-cell:hover{border-color:#f0cf8f;background:#527356}
++#panelBody .parcel-planner .parcel-plan-cell.has-facility{background:radial-gradient(ellipse at 50% 40%,#b3ad7850,transparent 78%),#41584e;border-color:#8b9d7d9f}
++#panelBody .parcel-planner .parcel-plan-cell.vacating{opacity:.7;border-style:dashed}
++#panelBody .parcel-planner .parcel-plan-cell.current{border-color:#e5c78b;background:linear-gradient(135deg,#586750,#415a4b)}
++#panelBody .parcel-planner .parcel-plan-cell.draft-valid{border-color:#cae1a2;background:radial-gradient(ellipse,#c6df9c4b,transparent 80%),repeating-linear-gradient(135deg,#507c57 0px,#507c57 8px,#58805b 9px,#507c57 10px)}
++#panelBody .parcel-planner .parcel-plan-cell.draft-invalid{border-color:#eab098;background:repeating-linear-gradient(135deg,#805e51 0px,#805e51 7px,#976957 8px,#805e51 10px)}
++#panelBody .parcel-planner .parcel-plan-cell.anchor{box-shadow:0 0 0 2px #edcb87 inset,0 0 9px #d1b06c36;z-index:1}
++.parcel-plan-cell .parcel-native{width:100%;height:100%;min-height:0}
++.parcel-cell-name{font-size:11px;line-height:1.15;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f5e5b9;text-shadow:0 1px 4px #102f30}
++.parcel-footprint-mark{font-size:22px;opacity:.46}.parcel-field-cross{font-weight:400;color:#aac4a198;font-size:15px;grid-row:1/3;align-self:center}
++.parcel-arrow{position:absolute;top:3px;right:4px;font-size:14px;line-height:1;color:#f4d6a2;text-shadow:0 1px 2px #10272d;transform-origin:center}
++.parcel-arrow[data-rot="0"]{transform:rotate(180deg)}.parcel-arrow[data-rot="1"]{transform:rotate(-90deg)}.parcel-arrow[data-rot="2"]{transform:rotate(0)}.parcel-arrow[data-rot="3"]{transform:rotate(90deg)}
++.parcel-anchor-marker{position:absolute;bottom:4px;left:5px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#173b3a9e;color:#f4d6a1;border:1px solid #e6c8849e}
++.parcel-anchor-marker .parcel-arrow{position:static;font-size:12px;line-height:1}
++.parcel-east-entry{position:absolute;right:11px;bottom:3px;font-size:10px;color:#b7c7a1}
++.parcel-plan-key{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:5px 10px;margin:8px 0}.parcel-plan-key>span{display:flex;align-items:center;gap:4px;font-size:10px;color:#cad6ba}.parcel-plan-key i{width:11px;height:11px;border:1px solid #cbd1a0;border-radius:2px;background:#49694c}.parcel-plan-key i.built{background:#817d57}.parcel-plan-key i.available{background:#799a69}.parcel-plan-key i.invalid{background:#a76e5b}
++.parcel-board p{font-size:11px;line-height:1.45!important}
++.parcel-plan-detail{display:grid;gap:8px}.parcel-plan-detail .parcel-plan-section-head{margin:0}
++.parcel-detail-tag{max-width:48%;font-size:11px;line-height:1.25;border:1px solid #b1c69b98;background:#315849;color:#d3e3ba;padding:5px 7px;border-radius:4px}
++.parcel-detail-tag.blocked{color:#f0b9a6;border-color:#cba285;background:#67494068}
++.parcel-plan-native-preview{height:156px;border:1px solid #b3c19b70;border-radius:5px;background:radial-gradient(ellipse at 50% 60%,#b1c28b36,transparent 72%),linear-gradient(135deg,#234b45,#213d43);overflow:hidden}
++.parcel-plan-native-preview .parcel-native{width:100%;height:100%}.parcel-plan-detail p{font-size:12px}
++.parcel-plan-detail .parcel-warning{border-left:2px solid #d29880;padding:6px 8px;background:#704b454d;color:#f5cbb3!important;font-size:11px}
++.parcel-measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.parcel-measures>span{display:grid;gap:3px;background:#18363ca8;border:1px solid #95ad9670;padding:6px 7px;border-radius:4px;min-width:0}.parcel-measures b{font-size:13px;color:#ebd6a4;line-height:1.3}
++.parcel-cost-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.parcel-material{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;align-items:center;background:#1a393f;border:1px solid #9db09877;border-radius:4px;padding:5px}
++.parcel-material.short{border-color:#c88f78;background:#61484061}.parcel-material>span{width:28px;height:27px}.parcel-material>div{display:grid;gap:2px}.parcel-material b{font-size:12px;color:#ebd4a5}.parcel-material small{font-size:10px;color:#bcc9ae}.parcel-material.short small{color:#e9b6a2}
++.parcel-cost-free{display:flex;gap:7px;align-items:center;justify-content:space-between;border-left:2px solid #abc78e;background:#1f4541;padding:7px 8px;font-size:12px;color:#e5dbb9}.parcel-cost-free span{font-size:11px;color:#c3d7bb}
++.parcel-plan-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
++#panelBody .parcel-planner .parcel-plan-actions button,#panelBody .parcel-planner .parcel-plan-back{border:1px solid #b7bc92a0;background:#3a584c;color:#eeddb7;min-height:34px;border-radius:4px;padding:7px 9px;font-size:12px;font-weight:650}
++#panelBody .parcel-planner .parcel-plan-actions .home-primary{background:linear-gradient(120deg,#f0d398,#bea16b);color:#193c3a;border-color:#f0d292}
++#panelBody .parcel-planner .parcel-plan-actions .parcel-remove,#panelBody .parcel-planner .parcel-plan-actions #parcelCancel{grid-column:1/3}
++#panelBody .parcel-planner .parcel-plan-actions .parcel-remove{background:#5d4d41;color:#efd7b4;border-color:#c8a086}
++#panelBody .parcel-planner .parcel-plan-actions button:disabled{background:#324644;color:#a3b2a2;border-color:#8ca18c61;opacity:.75}
++#panelBody .parcel-planner .parcel-plan-actions button:hover:not(:disabled),#panelBody .parcel-planner .parcel-plan-back:hover{border-color:#f3d38a}
++.parcel-catalogue-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
++#panelBody .parcel-planner .parcel-catalog-card{min-width:0;display:grid;grid-template-rows:65px auto auto 1fr;gap:3px;padding:6px;background:#25474a;border-radius:4px;border:1px solid #a4b69c75;text-align:left;color:#e9dfbd}
++#panelBody .parcel-planner .parcel-catalog-card:hover,#panelBody .parcel-planner .parcel-catalog-card[aria-pressed=true]{background:#435e4c;border-color:#e8c98d}
++.parcel-catalog-card .parcel-native{background:radial-gradient(ellipse,#b6ca902f,transparent 70%),#214348;border:1px solid #a2b99440;border-radius:3px}
++.parcel-catalog-card>b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.parcel-catalog-card>small{font-size:10px}.parcel-catalog-card>span:last-child{font-size:10px;line-height:1.3;color:#e6ce9d}.parcel-catalog-card>span.cost-short{color:#eab7a1}
++.parcel-plan-back{width:100%}
++@media(max-width:760px){
++ #panel[data-panel-mode=parcel]:has(.parcel-planner) #panelBody{padding:9px}
++ .parcel-plan-header{grid-template-columns:1fr 94px;align-items:center;padding:8px;gap:7px}.parcel-plan-header h2{font-size:20px}.parcel-plan-header p{font-size:10px}.parcel-plan-capacity{padding:6px;gap:3px}.parcel-plan-capacity b{font-size:17px}.parcel-plan-capacity span{font-size:9px}
++ .parcel-plan-workspace{grid-template-columns:1fr;gap:7px}.parcel-board,.parcel-plan-detail,.parcel-catalogue{padding:8px}
++ .parcel-plan-section-head h3{font-size:16px}.parcel-board-frame{padding:5px 5px 17px}.parcel-board-grid{gap:3px}
++ #panelBody .parcel-planner .parcel-plan-cell{padding:2px}.parcel-cell-name{font-size:9px}.parcel-arrow{font-size:11px;top:2px;right:2px}.parcel-anchor-marker{width:13px;height:13px;bottom:2px;left:2px}.parcel-anchor-marker .parcel-arrow{font-size:10px}
++ .parcel-plan-detail{gap:6px}.parcel-plan-native-preview{height:117px}.parcel-detail-tag{font-size:10px}.parcel-plan-detail p{font-size:11px}
++ .parcel-measures>span{padding:5px}.parcel-measures b{font-size:12px}.parcel-cost-list{gap:4px}.parcel-material{padding:4px}
++ .parcel-catalogue-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
++ #panelBody .parcel-planner .parcel-catalog-card{grid-template-rows:50px auto auto 1fr;padding:4px;gap:2px}
++ .parcel-catalog-card>b{font-size:11px}.parcel-catalog-card>span:last-child{font-size:9px;overflow-wrap:anywhere}
++}
++/* The live inspection showed that an oversized board pushed the entire
++   catalogue below the fold. Keep the plan readable, not oversized. */
++.parcel-plan-workspace{grid-template-columns:minmax(310px,.79fr) minmax(0,1.21fr)}
++.parcel-board-grid{max-width:370px;margin:auto}
++.parcel-board-frame{max-width:392px;margin:0 auto}
++.parcel-plan-detail .parcel-plan-native-preview{height:143px}
++#panelBody .parcel-planner .parcel-catalog-open{background:#213e42;border:1px solid #a3b79a84;color:#e3d6ad;border-radius:4px;padding:7px;font-size:12px}
++#panel[data-panel-mode=parcel] #panelBody .parcel-planner .parcel-plan-cell.empty:not(.draft-valid):not(.draft-invalid):hover{background:#55755b;border-color:#e3c98f}
++#panel[data-panel-mode=parcel] #panelBody .parcel-planner .parcel-plan-cell.draft-invalid:hover{background:repeating-linear-gradient(135deg,#805e51 0px,#805e51 7px,#976957 8px,#805e51 10px)}
++#panelBody .parcel-planner .parcel-plan-cell.anchor.empty .parcel-native{min-height:0;opacity:.9}
++.parcel-catalogue,.parcel-plan-detail{scroll-margin-top:8px}
++@media(max-width:760px){.parcel-plan-workspace{grid-template-columns:1fr}.parcel-board-grid,.parcel-board-frame{max-width:100%}.parcel-plan-detail .parcel-plan-native-preview{height:117px}}
++.parcel-board-mobile,.parcel-board-catalogue{display:none}
++.parcel-board,.parcel-catalogue,.parcel-plan-detail{scroll-margin-top:76px}
++@media(max-width:760px){
++ .parcel-board-mobile{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:7px;padding:7px 6px;border-top:1px solid #b2c39c6e}
++ .parcel-board-mobile>div{display:grid;gap:3px;min-width:0;color:#ebd6a4;font-size:12px}
++ .parcel-board-mobile>div span{color:#cbdcb0;font-size:11px;line-height:1.25}
++ .parcel-board-mobile>div span.blocked{color:#f0b9a6}
++ #panelBody .parcel-planner .parcel-board-mobile button,#panelBody .parcel-planner .parcel-board-catalogue{border:1px solid #a3b79a84;color:#e3d6ad;background:#213e42;border-radius:4px;padding:8px;font-size:11px;flex-shrink:0}
++ #panelBody .parcel-planner .parcel-board-catalogue{display:block;width:100%;margin-top:3px}
++}
+diff --git a/lab/parcel-view-check.mjs b/lab/parcel-view-check.mjs
+new file mode 100644
+index 0000000..bbbf65e
+--- /dev/null
++++ b/lab/parcel-view-check.mjs
+@@ -0,0 +1,25 @@
++import assert from 'node:assert/strict';
++import {newHome,claim,GOODS,plant} from '../src/home.mjs';
++import {PARCEL,parcelPlace,parcelPose,parcelRemove,parcelRelocate,parcelAtCell} from '../src/home-parcel.mjs';
++import {parcelDraftView,renderParcelPlanner,PARCEL_REASON} from '../src/parcel-view.mjs';
++const s={home:newHome(),coins:10};
++claim(s.home);s.home.wood=15;s.home.stone=10;s.home.fiber=5;s.home.seed=5;s.home.unlocks.dewCrop=true;
++const player={x:PARCEL.board.x+1,z:PARCEL.board.z};
++const read=(draft=null,p=player)=>{const before=JSON.stringify(s),v=parcelDraftView(s,draft,p);assert.equal(JSON.stringify(s),before);return v;};
++let v=read();assert.equal(v.mode,'build');assert.equal(v.why,'ok');assert.equal(v.kind,'bench');assert.equal(v.cells.filter(c=>c.selected).length,1);assert.equal(v.used,0);assert.equal(v.cost[0].after,13);
++v=read({kind:'waystation',col:3,row:3,rot:0});assert.equal(v.why,'outside');assert.equal(v.clippedCount,1);assert.equal(v.cells.find(c=>c.anchor).selected,true);assert(renderParcelPlanner(v).includes(PARCEL_REASON.outside));assert(renderParcelPlanner(v).includes('仅 1 格'));
++const bench=parcelPlace(s.home,'bench',0,0,0,GOODS);assert(bench.ok);
++v=read({col:0,row:0});assert(v.inspect);assert.equal(v.kind,'bench');assert.equal(v.used,1);assert.equal(v.count,1);assert(renderParcelPlanner(v).includes('拆除返还 2'));
++v=read({kind:'waystation',col:0,row:0,building:true});assert(!v.inspect);assert.equal(v.why,'occupied');assert.equal(v.cells.filter(c=>c.crossed).length,1);
++const a=parcelPlace(s.home,'waystation',1,1,0,GOODS);assert(a.ok);
++v=read({col:2,row:2});assert(v.inspect);assert.equal(v.current.id,a.p.id);assert.equal(v.cells.filter(c=>c.selected).length,4);assert(renderParcelPlanner(v).includes('第 2 行 2 列'));
++let before=JSON.stringify(s);v=read({col:2,row:2,rot:1,move:a.p.id});assert.equal(v.why,'ok');assert.equal(v.mode,'move');assert.equal(v.cells.filter(c=>c.moving).length,4);assert.equal(v.cells.filter(c=>c.selected).length,4);assert.equal(JSON.stringify(s),before);
++assert(parcelRelocate(s.home,a.p.id,2,2,1,GOODS).ok);assert.equal(parcelAtCell(s.home,3,3,GOODS).id,a.p.id);
++v=read({kind:'lantern',col:1,row:0},parcelPose({kind:'lantern',col:1,row:0,rot:0},GOODS));assert.equal(v.why,'player');
++const gh=parcelPlace(s.home,'greenhouse',0,1,0,GOODS);assert(gh.ok);assert(plant(s.home,gh.p.id+'-bed-1','lamp'));
++v=read({col:0,row:1});assert(v.inspect&&v.planted);assert(renderParcelPlanner(v).includes(PARCEL_REASON.planted));assert(!parcelRelocate(s.home,gh.p.id,0,1,1,GOODS).ok);assert(!parcelRemove(s.home,gh.p.id,GOODS));
++v=read({col:0,row:1,rot:1,move:gh.p.id});assert.equal(v.why,'planted');
++s.home.wood=0;v=read({kind:'lantern',col:1,row:0});assert.equal(v.why,'materials');assert.equal(v.cost.find(r=>r.key==='wood').after,-1);assert(renderParcelPlanner(v).includes('还差 1'));
++assert(parcelRemove(s.home,bench.p.id,GOODS));assert.equal(s.home.wood,2);
++const html=renderParcelPlanner(read({kind:'lantern',col:0,row:0}));assert.equal((html.match(/data-parcel-col=/g)||[]).length,16);assert(html.includes('data-art-rot='));
++console.log('Real 16-cell folio, clipped invalid outline, overlap/inside-player/short resources, actual cost/refund, free move, multi-cell origin and planted greenhouse protection passed.');
+diff --git a/src/main.mjs b/src/main.mjs
+index ed178b5..c784622 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {parcelDraftView,renderParcelPlanner,PARCEL_REASON} from './parcel-view.mjs';
+ import {companionGardenView,gardenSlotView,gardenCareView,renderGardenOverview,renderGardenSlot,renderGardenCare} from './garden-view.mjs';
+ import {ranchOverview,ranchStationView,renderRanchOverview,renderRanchStation} from './ranch-view.mjs';
+ import {homesteadResources,homeOverview,renderHomeResources,renderHomeOverview,renderCropPicker,renderPlantedCrop} from './homestead-view.mjs';
+@@ -2301,9 +2302,9 @@ function shopPanel(id,mode='buy',selected='',focus=''){
+ const homeArtCache=new Map();
+ function drawHomeLedgerArt(){
+  for(const el of $('panelBody').querySelectorAll('[data-home-item-art],[data-home-facility-art],[data-home-crop-art],[data-home-ranch-art],[data-home-pet-art]')){
+-  const {homeItemArt:item,homeFacilityArt:facility,homeCropArt:crop,homeRanchArt:ranch,homePetArt:pet,stage,hero}=el.dataset;
+-  const k=JSON.stringify([item,facility,crop,ranch,pet,stage,hero]);let a=homeArtCache.get(k);
+-  if(!a){const big=hero==='true',dims=item?[54,44]:big?[170,132]:[108,82];a=pet?portrait(pet,...dims):boxPortrait(item?inventoryArtBoxes(item):facility?facilityPreviewBoxes(facility):ranch?ranchPreviewBoxes(ranch):cropPreviewBoxes(crop,Number(stage)||3),...dims);homeArtCache.set(k,a);}
++  const {homeItemArt:item,homeFacilityArt:facility,homeCropArt:crop,homeRanchArt:ranch,homePetArt:pet,stage,hero,artRot}=el.dataset;
++  const k=JSON.stringify([item,facility,crop,ranch,pet,stage,hero,artRot]);let a=homeArtCache.get(k);
++  if(!a){const big=hero==='true',dims=item?[54,44]:big?[170,132]:[108,82];a=pet?portrait(pet,...dims):boxPortrait(item?inventoryArtBoxes(item):facility?facilityPreviewBoxes(facility,Number(artRot)||0):ranch?ranchPreviewBoxes(ranch):cropPreviewBoxes(crop,Number(stage)||3),...dims);homeArtCache.set(k,a);}
+   const c=a.cloneNode();c.getContext('2d').drawImage(a,0,0);el.append(c);
+  }
+ }
+@@ -2383,45 +2384,39 @@ function buildPanel(n){let h=state.home;if(!h.claimed){homePanel();return;}let p
+  if(e.target.closest('[data-remove-build]')){const k=h.builds[n.id];if(remove(h,n.id)){syncBuilds();save();closePanel();gatherFx=beginBuildWork(n,player,time,ground,'remove',finishingMaterial(k));toast('设施已拆除，材料返还。');}}
+  if(e.target.closest('[data-use-build]')){let good=h.builds[n.id];if(['shelter','bench','canopy','tileBench','waterJar','wovenNest'].includes(good)){for(const p of state.party)p.hp=good==='shelter'?p.maxHp:Math.min(p.maxHp,p.hp+(good==='wovenNest'?25:good==='canopy'?18:12));setPartner();save();closePanel();toast('伙伴体力已恢复。');}else if(good==='table'){const result=craftCapture(state);if(result==='ok'){save();toast('制作捕捉器 +1');buildPanel(n)}else toast(result==='full'?'捕捉器已经足够。':'需要1木材、1石料。');}else if(good==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else toast(good==='leagueBanner'?'六枚日廊竞技徽章的纪念旗。':good==='flowerBox'?'小花箱散发淡淡清香。':good==='meadowLamp'?'灯絮的暖光从疏松绒瓤里透出来。':'庭院提灯照亮了周围。');}
+  };}
+-const parcelWhy={locked:'尚未学会这项建造',outside:'占地超出庭院边界',occupied:'与其他设施重叠',materials:'缺少建造材料',player:'请先走到规划台旁，不要站在拟建位置上',missing:'设施不存在',planted:'棚内尚有作物，收获后方可移动或拆除'};
+-const parcelCost=g=>Object.entries(g.need).map(([k,n])=>({wood:'木材',stone:'石料',fiber:'纤料',seed:'花种'})[k]+' ×'+n).join('、');
+ function parcelPanel(draft=null){
+  const h=state.home;if(!h.claimed){homePanel();return;}
+- const q=parcelState(h,GOODS),choices=Object.entries(GOODS).filter(([k])=>availableGood(h,k)),first=choices[0]?.[0]||'bench';
+- draft??={col:0,row:0,kind:first,rot:0,move:null};
+- if(!choices.some(([k])=>k===draft.kind))draft.kind=first;
+- let current=parcelAtCell(h,draft.col,draft.row,GOODS),moving=draft.move?q.placements.find(p=>p.id===draft.move):null;
+- if(draft.move&&!moving)draft.move=null;
+- const selectedKind=moving?.kind||draft.kind,g=GOODS[selectedKind],preview={kind:selectedKind,col:draft.col,row:draft.row,rot:draft.rot};
+- const inspect=!!current&&!moving,occupancy=Array.from({length:PARCEL.rows*PARCEL.cols},(_,i)=>({col:i%PARCEL.cols,row:Math.floor(i/PARCEL.cols)}));
+- const result=parcelCanPlace(h,selectedKind,draft.col,draft.row,draft.rot,GOODS,{ignore:moving?.id||null,checkCost:!moving});
+- const why=result==='ok'&&!parcelClearForPlayer(preview,GOODS,player)?'player':result;
+- const marks=parcelCells(preview,GOODS),selected=p=>marks.some(z=>z.col===p.col&&z.row===p.row),areaCount=q.placements.reduce((n,p)=>n+parcelCells(p,GOODS).length,0);
+- const grid=occupancy.map(v=>{let item=parcelAtCell(h,v.col,v.row,GOODS),origin=item&&v.col===item.col&&v.row===item.row,sel=inspect?item?.id===current.id:selected(v);
+-  const text=item?(origin?GOODS[item.kind].n:'占地'):'草地',cls=(item?' occupied':'')+(sel?' drawn '+(inspect?'selected':why==='ok'?'placeable':'blocked'):'')+(draft.col===v.col&&draft.row===v.row?' cursor':'');
+-  return '<button class="parcel-cell'+cls+'" data-parcel-col="'+v.col+'" data-parcel-row="'+v.row+'" aria-label="第 '+(v.row+1)+' 行第 '+(v.col+1)+' 格，'+(item?GOODS[item.kind].n:'空地')+'" aria-pressed="'+(draft.col===v.col&&draft.row===v.row)+'"><span>'+text+'</span>'+(origin?'<small>'+['朝南','朝西','朝北','朝东'][item.rot]+'</small>':'')+'</button>';
+- }).join('');
+- const chosen=inspect?GOODS[current.kind]:g,[w,d]=parcelFootprint(chosen,inspect?current.rot:draft.rot),planted=inspect&&parcelHasPlants(h,current),disabled=planted?' disabled':'';
+- const controls=inspect?'<p class="parcel-desc">'+chosen.desc+'</p><div class="parcel-actions"><button id="parcelMove"'+disabled+'>移动设施</button><button id="parcelTurnPlaced"'+disabled+'>顺时针转向</button><button id="parcelRemove"'+disabled+'>拆除并返还材料</button></div><small>'+(planted?parcelWhy.planted:'选中已建造设施；移动与转向不消耗材料。')+'</small>':'<label for="parcelKind">选择要建造的设施</label><select id="parcelKind" '+(moving?'disabled':'')+'>'+choices.map(([id,gc])=>'<option value="'+id+'" '+(id===selectedKind?'selected':'')+'>'+gc.n+'</option>').join('')+'</select><p class="parcel-desc">'+g.desc+'</p><div class="parcel-actions"><button id="parcelRotate">转向 · '+['南','西','北','东'][draft.rot]+'</button><button class="primary" id="parcelCommit" '+(why==='ok'?'':'disabled')+'>'+(moving?'确认移动':'确认建造')+'</button>'+(moving?'<button id="parcelCancel">取消移动</button>':'')+'</div><small class="parcel-cost">'+(moving?'移动不消耗材料':parcelCost(g))+' · '+(why==='ok'?'位置可用':parcelWhy[why]||why)+'</small>';
+- panel('家园 · 庭院规划',materials()+'<div class="parcel-workspace"><div class="parcel-map"><div class="parcel-heading"><b>拓建庭院</b><small>北 ↑ · '+areaCount+' / 16 格已使用</small></div><div class="parcel-grid" role="group" aria-label="四乘四庭院布局">'+grid+'</div><div class="parcel-key"><span>◇ 空地</span><span>■ 已建</span><span>▧ 预览占地</span></div><p>西南侧的真实院落。选空地放置；选设施可移动、转向或拆除。独立于原来的四个石板位。</p></div><div class="parcel-detail"><small>'+(inspect?'已建造':moving?'移动预览':'建造预览')+' · 占地 '+w+' × '+d+'</small><h3>'+chosen.n+'</h3><div class="parcel-preview" id="parcelPreview"></div>'+controls+'</div></div><button id="parcelBack">返回家园</button>');
+- $('parcelPreview').append(boxPortrait(facilityPreviewBoxes(inspect?current.kind:selectedKind,inspect?current.rot:draft.rot),170,126));
+- const refresh=()=>parcelPanel(draft);
++ const v=parcelDraftView(state,draft,player);draft={...v.draft};
++ panel('家园 · 庭院规划',renderParcelPlanner(v));drawHomeLedgerArt();
++ const go=selector=>$('panelBody').querySelector(selector)?.scrollIntoView({block:'start',behavior:'auto'});
++ const refresh=(showBoard=false)=>{parcelPanel(draft);if(showBoard){if(window.matchMedia('(max-width:760px)').matches)go('.parcel-board');else $('panel').querySelector('.panel-card').scrollTop=0;}};
++ const fail=why=>toast(PARCEL_REASON[why]||'这处位置暂时不可用。');
+  $('panelBody').onclick=e=>{
+-  const cell=e.target.closest('[data-parcel-col]');if(cell){draft.col=Number(cell.dataset.parcelCol);draft.row=Number(cell.dataset.parcelRow);refresh();return;}
+   const b=e.target.closest('button');if(!b||b.disabled)return;
++  const cell=b.dataset.parcelCol;
++  if(cell!==undefined){draft.col=Number(cell);draft.row=Number(b.dataset.parcelRow);if(!draft.move)draft.building=false;sound.commandFeedback('select');refresh();return;}
++  if(b.dataset.parcelChoice){draft.kind=b.dataset.parcelChoice;draft.building=true;draft.rot=0;sound.commandFeedback('select');refresh(true);return;}
+   if(b.id==='parcelBack'){homePanel();return;}
+-  if(b.id==='parcelMove'&&current){if(parcelHasPlants(h,current)){toast(parcelWhy.planted);return;}draft.move=current.id;draft.kind=current.kind;draft.rot=current.rot;draft.col=current.col;draft.row=current.row;refresh();return;}
+-  if(b.id==='parcelCancel'){draft.move=null;refresh();return;}
+-  if(b.id==='parcelRotate'){draft.rot=(draft.rot+1)%4;refresh();return;}
+-  if(b.id==='parcelTurnPlaced'&&current){const rot=(current.rot+1)%4,p={...current,rot};if(!parcelClearForPlayer(p,GOODS,player)){toast(parcelWhy.player);return;}const r=parcelRelocate(h,current.id,current.col,current.row,rot,GOODS);if(!r.ok){toast(parcelWhy[r.why]);return;}syncBuilds();save();refresh();toast('设施已转向。');return;}
+-  if(b.id==='parcelRemove'&&current){if(parcelHasPlants(h,current)){toast(parcelWhy.planted);return;}if(parcelRemove(h,current.id,GOODS)){syncBuilds();save();refresh();toast('设施已拆除，材料全部返还。');}return;}
+-  if(b.id==='parcelCommit'){
+-   if(!parcelClearForPlayer(preview,GOODS,player)){toast(parcelWhy.player);return;}
+-   const r=moving?parcelRelocate(h,moving.id,draft.col,draft.row,draft.rot,GOODS):parcelPlace(h,selectedKind,draft.col,draft.row,draft.rot,GOODS);
+-   if(!r.ok){toast(parcelWhy[r.why]);return;}const wasMoving=!!moving;draft.move=null;syncBuilds();save();refresh();toast(wasMoving?'设施已移动。':'已建造 '+g.n+'，可以到庭院使用。');return;
++  if(b.id==='parcelOpenCatalogue'||b.id==='parcelBoardCatalogue'){go('.parcel-catalogue');return;}
++  if(b.id==='parcelGotoDetail'){go('.parcel-plan-detail');return;}
++  const q=parcelState(h,GOODS),current=v.current?q.placements.find(p=>p.id===v.current.id):null,moving=v.moving?q.placements.find(p=>p.id===v.moving.id):null;
++  if((b.id==='parcelMove'||b.id==='parcelTurnPlaced')&&v.inspect&&current){
++   if(parcelHasPlants(h,current)){fail('planted');return;}
++   Object.assign(draft,{move:current.id,kind:current.kind,rot:b.id==='parcelTurnPlaced'?(current.rot+1)%4:current.rot,col:current.col,row:current.row,building:true});
++   sound.commandFeedback('select');refresh(true);return;
++  }
++  if(b.id==='parcelCancel'){if(moving)Object.assign(draft,{col:moving.col,row:moving.row,rot:moving.rot});draft.move=null;draft.building=false;refresh();return;}
++  if(b.id==='parcelRotate'){draft.rot=(draft.rot+1)%4;sound.commandFeedback('select');refresh();return;}
++  if(b.id==='parcelRemove'&&v.inspect&&current){
++   if(parcelHasPlants(h,current)){fail('planted');return;}
++   if(parcelRemove(h,current.id,GOODS)){draft.building=false;syncBuilds();save();sound.commandFeedback('confirm');refresh();toast('设施已拆除，材料全部返还。');}return;
++  }
++  if(b.id==='parcelCommit'&&!v.inspect&&v.why==='ok'){
++   if(!parcelClearForPlayer(v.preview,GOODS,player)){fail('player');return;}
++   const r=moving?parcelRelocate(h,moving.id,draft.col,draft.row,draft.rot,GOODS):v.moving?{ok:false,why:'missing'}:parcelPlace(h,v.kind,draft.col,draft.row,draft.rot,GOODS);
++   if(!r.ok){fail(r.why);return;}const wasMoving=!!moving;draft.move=null;draft.building=false;syncBuilds();save();sound.commandFeedback('confirm');refresh();toast(wasMoving?'设施已移动或转向。':'已建造 '+v.name+'，可以到庭院使用。');
+   }
+  };
+- if($('parcelKind'))$('parcelKind').onchange=e=>{draft.kind=e.currentTarget.value;refresh();};
+ }
+ function parcelFacilityPanel(id){
+  const p=parcelState(state.home,GOODS).placements.find(v=>v.id===id);if(!p)return;
+diff --git a/src/parcel-view.mjs b/src/parcel-view.mjs
+new file mode 100644
+index 0000000..0fd22db
+--- /dev/null
++++ b/src/parcel-view.mjs
+@@ -0,0 +1,54 @@
++// The building folio is a read-only presentation of the existing physical
++// terrace. The single parcel model still owns cost, bounds, collision and
++// greenhouse occupancy. A clipped outline for an invalid edge placement
++// is only a visual warning, never a new available placement.
++import {GOODS,availableGood} from './home.mjs';
++import {PARCEL,parcelState,parcelCells,parcelAtCell,parcelFootprint,parcelCanPlace,parcelClearForPlayer,parcelHasPlants} from './home-parcel.mjs';
++import {homesteadResources,renderHomeResources} from './homestead-view.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const names={wood:'木材',stone:'石料',seed:'花种',fiber:'纤料'};
++const cap=(n,hi)=>Math.min(hi,Math.max(0,Number.isInteger(n)?n:0));
++export const PARCEL_DIR=['南','西','北','东'];
++export const PARCEL_REASON={locked:'尚未学会这项建造',outside:'占地超出庭院边界',occupied:'与已有设施重叠',materials:'建造材料不足',player:'玩家站在拟建占地内，请先移至规划台旁',missing:'设施已经不存在',planted:'育苗房内还有作物，收获之后才可移动、转向或拆除'};
++const cost=(h,g)=>Object.entries(g.need).map(([k,n])=>({key:k,name:names[k]||k,need:n,owned:Number(h[k])||0,after:(Number(h[k])||0)-n}));
++const summary=g=>Object.entries(g.need).map(([k,n])=>(names[k]||k)+' ×'+n).join(' · ');
++const role=k=>k==='greenhouse'?'种植':k==='table'||k==='waystation'?'手作':(['bench','shelter','wovenNest','canopy','waterJar','tileBench'].includes(k)?'休息':'景观');
++const art=(kind,rot=0,hero=false)=>'<span class="parcel-native" data-home-facility-art="'+esc(kind)+'" data-art-rot="'+rot+'" '+(hero?'data-hero="true"':'')+' aria-hidden="true"></span>';
++const compass=rot=>'<span class="parcel-arrow" data-rot="'+rot+'" aria-hidden="true">↑</span>';
++const clipped=(p,g)=>{const [w,d]=parcelFootprint(g,p.rot);return Array.from({length:w*d},(_,i)=>({col:p.col+i%w,row:p.row+Math.floor(i/w)})).filter(c=>c.col>=0&&c.col<PARCEL.cols&&c.row>=0&&c.row<PARCEL.rows)};
++const same=(a,b)=>a.col===b.col&&a.row===b.row;
++export function parcelDraftView(state,input=null,player=null){
++ const h=structuredClone(state?.home||{}),q=parcelState(h,GOODS);
++ const choices=Object.entries(GOODS).filter(([k])=>availableGood(h,k)).map(([kind,g])=>({kind,name:g.n,desc:g.desc,role:role(kind),foot:parcelFootprint(g),cost:summary(g),affordable:cost(h,g).every(r=>r.after>=0)}));
++ const draft={col:cap(input?.col,PARCEL.cols-1),row:cap(input?.row,PARCEL.rows-1),kind:choices.some(c=>c.kind===input?.kind)?input.kind:choices[0]?.kind||'bench',rot:cap(input?.rot,3),move:null,building:!!input?.building};
++ const moving=q.placements.find(p=>p.id===input?.move)||null;
++ if(moving){draft.move=moving.id;draft.kind=moving.kind;draft.building=true;}
++ const current=parcelAtCell(h,draft.col,draft.row,GOODS),inspect=!!current&&!moving&&!draft.building;
++ const kind=inspect?current.kind:draft.kind,g=GOODS[kind],rot=inspect?current.rot:draft.rot,preview={kind,col:draft.col,row:draft.row,rot:draft.rot};
++ const check=parcelCanPlace(h,draft.kind,draft.col,draft.row,draft.rot,GOODS,{ignore:moving?.id||null,checkCost:!moving});
++ const why=moving&&parcelHasPlants(h,moving)?'planted':check==='ok'&&!parcelClearForPlayer(preview,GOODS,player)?'player':check;
++ const footprints=inspect?parcelCells(current,GOODS):clipped(preview,GOODS[draft.kind]);
++ const [w,d]=parcelFootprint(g,rot);
++ const cells=Array.from({length:PARCEL.rows*PARCEL.cols},(_,i)=>{
++  const col=i%PARCEL.cols,row=Math.floor(i/PARCEL.cols),p=parcelAtCell(h,col,row,GOODS),origin=!!p&&p.col===col&&p.row===row,selected=footprints.some(v=>same(v,{col,row}));
++  return {col,row,item:p?{...p,name:GOODS[p.kind].n}:null,origin,selected,anchor:col===draft.col&&row===draft.row,moving:!!p&&p.id===moving?.id,crossed:selected&&!inspect&&!!p&&p.id!==moving?.id};
++ });
++ return {claimed:!!h.claimed,resources:homesteadResources(state),draft,current,moving,inspect,mode:inspect?'inspect':moving?'move':'build',kind,name:g.n,desc:g.desc,role:role(kind),rot,w,d,preview,why,planted:!!current&&inspect&&parcelHasPlants(h,current),cost:cost(h,g),cells,choices,used:q.placements.reduce((n,p)=>n+parcelCells(p,GOODS).length,0),count:q.placements.length,clippedCount:footprints.length};
++}
++function cellHTML(c,v){
++ const decor=c.item?c.origin?art(c.item.kind,c.item.rot):'<span class="parcel-footprint-mark" aria-hidden="true">·</span>':c.anchor&&!v.inspect?art(v.kind,v.rot):'<span class="parcel-field-cross" aria-hidden="true">+</span>';
++ const cls=['parcel-plan-cell',c.item?'has-facility':'empty',c.origin?'origin':'',c.moving?'vacating':'',c.selected?v.inspect?'current':v.why==='ok'?'draft-valid':'draft-invalid':'',c.anchor?'anchor':'',c.crossed?'crossed':''].join(' ');
++ return '<button class="'+cls+'" data-parcel-col="'+c.col+'" data-parcel-row="'+c.row+'" aria-label="'+esc('第'+(c.row+1)+'行第'+(c.col+1)+'格，'+(c.item?c.item.name:'空地')+(c.moving?'，原位置':'')+(c.anchor?'，选中':'')+(c.selected&&!v.inspect? v.why==='ok'?'，预览占地':'，不可建造':''))+'" aria-pressed="'+c.anchor+'">'+decor+(c.item?'<span class="parcel-cell-name">'+esc(c.origin?(c.moving?'原位 · ':'')+c.item.name:'同一设施')+'</span>':c.anchor&&!v.inspect?'<span class="parcel-cell-name">'+esc(v.name)+'</span>':'')+(c.origin?compass(c.item.rot):'')+(c.anchor&&!v.inspect?'<span class="parcel-anchor-marker" aria-hidden="true">'+compass(v.rot)+'</span>':'')+'</button>';
++}
++function costs(v){
++ if(v.moving)return '<div class="parcel-cost-free"><b>移动与转向</b><span>不消耗材料 · 保留原设施</span></div>';
++ return '<div class="parcel-cost-list">'+v.cost.map(r=>'<div class="parcel-material '+(!v.inspect&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+esc(r.name)+' ×'+r.need+'</b><small>'+(v.inspect?'拆除返还 '+r.need:'现有 '+r.owned+(r.after<0?' · 还差 '+(-r.after):' → '+r.after))+'</small></div></div>').join('')+'</div>';
++}
++export function renderParcelPlanner(v){
++ const blocked=v.why!=='ok',status=v.inspect?(v.planted?'作物尚在生长':'设施已建造'):blocked?PARCEL_REASON[v.why]||'位置不可用':'可用位置';
++ const buttons=v.inspect?'<div class="parcel-plan-actions"><button id="parcelMove" '+(v.planted?'disabled':'')+'>移动设施</button><button id="parcelTurnPlaced" '+(v.planted?'disabled':'')+'>转向预览</button><button id="parcelRemove" class="parcel-remove" '+(v.planted?'disabled':'')+'>拆除并返还材料</button></div>':'<div class="parcel-plan-actions"><button id="parcelRotate">↻ 转向 · '+PARCEL_DIR[v.rot]+'</button><button class="home-primary" id="parcelCommit" '+(blocked?'disabled':'')+'>'+(v.moving?'确认移动':'确认建造')+'</button>'+(v.moving?'<button id="parcelCancel">取消移动</button>':'')+'</div>';
++ const catalogue=v.moving?'':'<section class="parcel-catalogue"><div class="parcel-plan-section-head"><div><small>已学会的设施</small><h3>建筑与陈设</h3></div><small>选择后先预览，确认才消耗</small></div><div class="parcel-catalogue-grid">'+v.choices.map(c=>'<button class="parcel-catalog-card" data-parcel-choice="'+c.kind+'" aria-pressed="'+(!v.inspect&&v.kind===c.kind)+'">'+art(c.kind)+'<b>'+esc(c.name)+'</b><small>'+esc(c.role)+' · '+c.foot[0]+' × '+c.foot[1]+' 格</small><span class="'+(c.affordable?'':'cost-short')+'">'+esc(c.cost)+(c.affordable?'':' · 材料不足')+'</span></button>').join('')+'</div></section>';
++ return '<div class="homestead-ledger parcel-planner">'+renderHomeResources(v.resources)+'<header class="parcel-plan-header"><div><small>暮铃 · 家园施工图</small><h2>布置自己的庭院</h2><p>按实地的四乘四布局规划，选好地点后建筑会出现在庭院。</p></div><div class="parcel-plan-capacity"><small>实地占地</small><b>'+v.used+' / 16 格</b><span>'+v.count+' 座设施 · '+(16-v.used)+' 格空地</span></div></header>'+
++ '<div class="parcel-plan-workspace"><section class="parcel-board"><div class="parcel-plan-section-head"><div><small>实地地形 · 13 × 13 米</small><h3>拓建庭院</h3></div><span class="parcel-plan-north">↑ 北</span></div><div class="parcel-board-frame"><div class="parcel-board-grid" role="group" aria-label="四乘四庭院布局">'+v.cells.map(c=>cellHTML(c,v)).join('')+'</div><span class="parcel-east-entry">东侧入口 →</span></div><div class="parcel-plan-key"><span><i class="empty"></i>空地</span><span><i class="built"></i>已建</span><span><i class="available"></i>预览</span><span><i class="invalid"></i>不可用</span></div><p>'+(v.moving?'虚线表示原位置；绿色表示拟移动的位置。确认之前不会改变庭院。':'选空地放置建筑；点击已建设施可检查、移动或拆除。北在图上方。')+'</p><div class="parcel-board-mobile"><div><b>'+esc(v.name)+'</b><span class="'+(!v.inspect&&blocked||v.planted?'blocked':'')+'">'+esc(status)+'</span></div><button id="parcelGotoDetail">查看详情 ↓</button></div>'+(v.moving?'':'<button id="parcelBoardCatalogue" class="parcel-board-catalogue">更换设施 ↓</button>')+'</section>'+
++ '<section class="parcel-plan-detail"><div class="parcel-plan-section-head"><div><small>'+(v.inspect?'已建造':v.moving?'移动预览':'建造预览')+' · '+esc(v.role)+'</small><h3>'+esc(v.name)+'</h3></div><span class="parcel-detail-tag '+(!v.inspect&&blocked||v.planted?'blocked':'')+'">'+esc(status)+'</span></div><div id="parcelPreview" class="parcel-plan-native-preview">'+art(v.kind,v.rot,true)+'</div><p>'+esc(v.desc)+'</p><div class="parcel-measures"><span><small>占地</small><b>'+v.w+' × '+v.d+' 格</b></span><span><small>朝向</small><b>'+PARCEL_DIR[v.rot]+'</b></span><span><small>设施起点</small><b>第 '+((v.inspect?v.current.row:v.draft.row)+1)+' 行 '+((v.inspect?v.current.col:v.draft.col)+1)+' 列</b></span></div>'+(!v.inspect&&v.why==='outside'?'<p class="parcel-warning">红色方格只是裁切预览，实际需要 '+v.w*v.d+' 格，边界内仅 '+v.clippedCount+' 格。</p>':v.planted?'<p class="parcel-warning">'+PARCEL_REASON.planted+'</p>':'')+costs(v)+buttons+(v.moving?'':'<button id="parcelOpenCatalogue" class="parcel-catalog-open">查看／更换设施 ↓</button>')+'</section></div>'+catalogue+'<button class="parcel-plan-back" id="parcelBack">‹ 返回家园</button></div>';
++}
