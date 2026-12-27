@@ -1,0 +1,526 @@
+diff --git a/build.mjs b/build.mjs
+index a4a028c..c219216 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -13,3 +13,5 @@ await copyFile('identity.css','dist/identity.css');
+ await copyFile('command-ui.css','dist/command-ui.css');
+ 
+ await copyFile('inventory-ui.css','dist/inventory-ui.css');
++
++await copyFile('partner-ui.css','dist/partner-ui.css');
+diff --git a/design/c390-dossier-engraving.md b/design/c390-dossier-engraving.md
+new file mode 100644
+index 0000000..49d86fa
+--- /dev/null
++++ b/design/c390-dossier-engraving.md
+@@ -0,0 +1,17 @@
++# C390 · 同一本伙伴档案，同一套战斗技能
++
++## 参考方法与目标
++用户强调所有视觉、音效和界面要有可验证的成熟游戏参考，又要形成自己的统一语言。阅读宝可梦官方 [Legends Arceus Gameplay](https://legends.arceus.pokemon.com/en-us/gameplay/) 对四个战斗招式、速度与实际行动的区分，及 [Pokémon HOME](https://home.pokemon.com/en-us/features/) 对已学招式切换的说明；阅读《原神》官方 [角色档案说明](https://genshin.hoyoverse.com/en/news/detail/103753) 与 [角色界面技能类别信息优化](https://genshin.hoyoverse.com/en/news/detail/155739)。学习信息层级、可读类别、明确行为，而非复制现有角色、材质、图标或界面。用户原定的成长学习、四个灵活技能槽、保留已学技能与两宠首发规则不改。
++
++- C390 将此前 C386 战斗铭刻真正贯穿资料摘要、1–4 对应的键位槽、学习列表和替换提示。53 种战斗图标完整共用，52 种可装备技能可显示，内部应鸣追击不会伪造为可装备技能。独立图形描述技能作用、元素标签描述属性。技能威力、原技能说明、点数、冷却、目标来自实际目录，资料页不凭空算敌方伤害。已学习与已装备明确分离。四槽已满才进入选择替换步骤，取消不会改技能；旧技能仍可继续配置。最后一个技能保留的规则不改。
++- 统一墨青、暖白、铜色描边和属性色点缀，资料页保留大尺寸四面可旋转伙伴原模型，侧面角度在页签和操作间保持；攻击、防御、速度与契物额外数值分别可查。8 个实际随身上限、现在最多 2 位首发是两项不同信息，两位首发卡明确可选择当前伙伴。后续3、4宠解锁条件不被提前开放。真实未满血、库存 >0 的伙伴可喂食，按钮先进入 C388 同一喂养页并预选当前伙伴，预估真实恢复与库存，确认才执行。返回仍是最初伙伴，满血或无灯果禁用，寄存伙伴仍按原有规则管理。没有新的资源消耗/成长规则。
++- 视觉经过真实桌面和模拟窄屏多轮检查：修正信息过长导致资料摘要被截断、页签缩窗后焦点不在替换区、首发旧蓝灰与资料主色割裂等问题。标准伙伴资料桌面同屏显示模型、生命经验、装备、两位首发和技能摘要；高等级可进阶的额外信息允许滚动，不删除机制。390×844 变为两列槽，缩窗后把配招页主动对准已选伙伴，完整显示替换提示、四个槽和行动点。保留真实原有原声音效的选择/目标/确认类别，不新增仿制音乐，不称已经完成听感专项验收。
++
++## 真实游戏验证
++1. 原隔离存档：两位随身、2/8；棱晶鼹54/61、灯果8。从伙伴资料直接进入统一喂养页预选棱晶鼹，+7生命、灯果8→7，返回取消后仍54/61、库存8。再选，缩为390×844后确认一次，生命61/61、灯果7，已满血禁用，返回同一棱晶鼹。三已学技能可卸下岩砸（2/4、空槽）、再装备（3/4原位置），无遗忘。
++2. 独立测试用八级芽角兽（仅测试复制档设为游戏正常可学习的等级/技能数据，而非自然完成升级里程碑）：4/4装备、6已学，其中未装备根墙、护卫。实际点选根墙预览、取消仍是藤缠在键位2；再次选择，模拟390×844保留预览，确认键位2替换为根墙，藤缠仍在已学列表。回资料侧面角度仍在，根墙铭刻和键位准确。
++3. 从该隔离档退出资料，在真实赤阶渠谷附近对渠纹鳍蜥交战。芽角兽当前行动，根墙实战位于键位2且与配招图案一致；目标选择棱晶鼹、行动点3→2、预计护盾+10，实际10护盾、行动点2，继续正式战斗结算。退出后刷新继续旅程，真实芽角兽仍4槽、根墙保留。
++4. 最终样式复查：独立复制档标准伙伴桌面全部关键资料、技能摘要与两个首发同屏可见；当前首发高亮，使用新青墨样式。八级芽角兽根墙替换预览从桌面切到390×844后真实滚动至详情（scrollTop265），四个键位完整可见，取消后键位4仍是萌芽。实际用户版本和在线存档从未接触。
++
++## 回归边界
++新增 52 可装备目录 + 180 个物种/等级组合、学习列表、原战斗铭刻串一致、预览不写状态、取消/实际替换、空槽与内部技能排除等源测试。原喂养测试扩展返回来源且保留所有原规则。改善资料层与战斗一致性，并非新增全套玩法、现代大型游戏视觉品质或真机移动性能承诺。
+diff --git a/index.html b/index.html
+index f46deb2..b32d35c 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+diff --git a/lab/inventory-view-check.mjs b/lab/inventory-view-check.mjs
+index 9fc4de4..bfee900 100644
+--- a/lab/inventory-view-check.mjs
++++ b/lab/inventory-view-check.mjs
+@@ -11,6 +11,7 @@ assert.equal(resolveInventory(state,'supplies','seed').selected,'capture');
+ const r=renderFeedSelection(state,'berry');assert(!r.enabled);assert(r.html.includes('id="kitConfirmFeed" class="primary kit-primary" disabled'));assert(r.html.includes('生命已满'));assert(r.html.includes('饲养中心'));
+ const t=feedTargetPreview(state,'berry','water');assert.equal(t.delta,12);assert.equal(t.after,45);assert.equal(t.quantityAfter,2);assert(t.enabled&&t.carried);
+ const b=renderFeedSelection(state,'berry','water');assert(b.enabled);assert(b.html.includes('生命 33 → 45'));assert(b.html.includes('物品 3 → 2'));assert(b.html.includes('确认喂食 灯果 → 水泡獭'));
++const d=renderFeedSelection(state,'berry','water','team');assert(d.enabled&&d.html.includes('返回伙伴资料')&&!d.html.includes('返回行囊'));assert(d.html.includes('生命 33 → 45'));
+ const f=renderFeedSelection(state,'berry','fox');assert.equal(f.chosen.delta,15);assert.equal(f.chosen.after,30);assert(!f.chosen.carried);
+ assert.equal(renderFeedSelection(state,'berry','grass').enabled,false);assert.equal(renderFeedSelection(state,'berry','missing').selected,'');
+ assert.equal(JSON.stringify(state),before,'selection/reselection did not mutate actual health or inventory');
+@@ -21,5 +22,5 @@ assert(feedOwned(state,'fox','dew').ok);assert.equal(state.box[0].hp,45);assert.
+ state.home.unlocks.dewCrop=true;assert(inventoryItems(state).some(x=>x.key==='dew'&&x.amount===0));
+ state.home.berry=0;assert(renderInventory(state,'supplies','berry').html.includes('暂无此物品'));assert(!renderFeedSelection(state,'berry','fox').enabled);
+ state.party[0].n='<script>alert(1)</script>';assert(!renderFeedSelection(state,'berry').html.includes('<script>'));
+-const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8');const bag=main.slice(main.indexOf('function bagPanel('),main.indexOf('function shopPanel('));assert(bag.includes("if(button&&!button.disabled){if(button.dataset.bagPet!==target)sound.commandFeedback('target');bagFeedPanel(kind,button.dataset.bagPet,true);return;}"));assert(bag.includes('const preview=feedTargetPreview(state,kind,target);'));assert(bag.includes('const r=feedOwned(state,target,kind);'));assert(bag.indexOf('const confirm=')<bag.indexOf('const r=feedOwned'));assert(bag.includes('bagFeedPanel(kind);toast'));assert(bag.includes("if(r.ok){sound.commandFeedback('confirm');"));
++const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8');const bag=main.slice(main.indexOf('function bagPanel('),main.indexOf('function shopPanel('));assert(bag.includes("if(button&&!button.disabled){if(button.dataset.bagPet!==target)sound.commandFeedback('target');bagFeedPanel(kind,button.dataset.bagPet,true,returnTo);return;}"));assert(bag.includes('const preview=feedTargetPreview(state,kind,target);'));assert(bag.includes('const r=feedOwned(state,target,kind);'));assert(bag.indexOf('const confirm=')<bag.indexOf('const r=feedOwned'));assert(bag.includes("bagFeedPanel(kind,'',false,returnTo);toast"));assert(bag.includes("if(fromTeam){teamSelection=returnTo.id;teamSection='profile';pendingLoadout=null;team(true);}"));assert(bag.includes("if(r.ok){sound.commandFeedback('confirm');"));
+ console.log({catalog:inventoryItems(state).length,filterSelection:true,previewReadOnly:true,fullDisabled:true,storageAllowed:true,oneActualConsumption:true,conditionalDew:true,renderEscaping:true});
+diff --git a/lab/partner-dossier-view-check.mjs b/lab/partner-dossier-view-check.mjs
+new file mode 100644
+index 0000000..8a1f11c
+--- /dev/null
++++ b/lab/partner-dossier-view-check.mjs
+@@ -0,0 +1,54 @@
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {makePet,MOVES,equip} from '../src/battle.mjs';
++import {SPECIES} from '../src/creatures.mjs';
++import {skillGlyph} from '../src/skill-glyphs.mjs';
++import {loadoutSkillInfo,planLoadout,chooseLoadoutReplacement,pointProfile} from '../src/companion-loadout.mjs';
++import {renderPartnerLoadout,renderSkillRibbon} from '../src/partner-dossier-view.mjs';
++const p=makePet('bud',8,'p1'),snapshot=structuredClone(p);
++const base=renderPartnerLoadout(p);
++assert.deepEqual(base.moves,p.moves);
++assert.deepEqual(base.learned,p.learned);
++assert.deepEqual(base.budget,pointProfile(p));
++assert.equal((base.html.match(/data-equipped-skill=/g)||[]).length,4);
++for(const k of p.moves)assert(base.html.includes(skillGlyph(k,33)),k);
++for(const k of p.learned)assert(base.html.includes(skillGlyph(k,34)),k);
++assert(!base.html.includes('data-replace-slot'));
++const pending=renderPartnerLoadout(p,{id:p.id,key:'root'});
++assert.equal(pending.replacement,'root');assert.equal((pending.html.match(/data-replace-slot=/g)||[]).length,4);
++assert(pending.html.includes(skillGlyph('root',31)));assert(pending.html.includes('取消'));
++assert.deepEqual(p,snapshot);
++assert(!renderPartnerLoadout(p,{id:'different',key:'root'}).replacement);
++assert(!renderPartnerLoadout(p,{id:p.id,key:'echo-answer'}).replacement);
++assert(!renderPartnerLoadout(p,{id:p.id,key:'bump'}).replacement);
++assert(chooseLoadoutReplacement(p,'root',1));assert.equal(p.moves[1],'root');
++assert.deepEqual(p.learned,snapshot.learned);
++assert(renderSkillRibbon(p).includes(skillGlyph('root',24)));
++const starter=makePet('ember',1,'starter');
++assert(equip(starter,planLoadout(starter,'spark').moves));
++const one=renderPartnerLoadout(starter);
++assert(one.html.includes('至少保留 1 个技能'));assert((one.html.match(/空技能槽/g)||[]).length>=3);
++assert(renderSkillRibbon(starter).includes('1 / 4'));
++let representations=0,allCatalog=new Set();
++for(const k of Object.keys(SPECIES))for(const level of [1,2,4,8,20]){
++ const pet=makePet(k,level,k),before=JSON.stringify(pet),v=renderPartnerLoadout(pet);
++ assert.equal(v.learned.length,pet.learned.length);
++ assert.deepEqual(v.moves,pet.moves);
++ for(const key of v.learned){const info=loadoutSkillInfo(key);assert(v.html.includes(skillGlyph(key,34)),key);assert(info.name&&v.html.includes(info.name));allCatalog.add(key)}
++ assert.equal(JSON.stringify(pet),before);
++ assert.equal((v.html.match(/data-learned-skill=/g)||[]).length,pet.learned.length);
++ assert(!v.html.includes('undefined'));assert(!v.html.includes('NaN'));
++ representations++;
++}
++let catalog=0;
++for(const [key,m]of Object.entries(MOVES)){
++ if(m.internal){assert(!loadoutSkillInfo(key));continue;}
++ const mock={id:'p',moves:[key],learned:[key]},v=renderPartnerLoadout(mock);
++ assert(v.html.includes(skillGlyph(key,33)));assert(v.html.includes(skillGlyph(key,34)));catalog++;
++}
++const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8');
++const team=main.slice(main.indexOf('function team('),main.indexOf('const teamArtCache'));
++assert(team.includes('renderSkillRibbon(u)')&&team.includes('renderPartnerLoadout(u,pendingLoadout)'));
++assert(team.includes("bagFeedPanel('berry',u.id,false,{view:'team',id:u.id})"));
++assert(!team.includes('feedOwned('));assert(team.includes('teamPortraitTurns.set(u.id,portraitTurn)'));
++console.log({catalog,representations,realLearnedGlyphs:allCatalog.size,sharedCombatSymbols:true,readOnlyPreview:true,explicitReplacement:true,returnToPartnerFeed:true});
+diff --git a/partner-ui.css b/partner-ui.css
+new file mode 100644
+index 0000000..34ddde1
+--- /dev/null
++++ b/partner-ui.css
+@@ -0,0 +1,193 @@
++/* LONGDAY · journey companion dossier
++   Same etched action symbols, dark jade ink, ivory writing and old brass as
++   wardrobe, inventory, market and combat, while retaining a large creature
++   portrait and a stable, separate carried-party / battle-opening structure. */
++#panel.team-mode .panel-card{width:min(1180px,96vw);max-width:min(1180px,96vw);border-radius:8px;background:radial-gradient(ellipse at 72% 14%,#2c4a4d9c,transparent 45%),linear-gradient(135deg,#19343d,#132a34 76%);border:1px solid #c1ac8071;color:#f2e5cc;box-shadow:0 24px 80px #06171ebd}
++#panel.team-mode .panel-top{background:linear-gradient(100deg,#26474aee,#19353ce9);border-radius:7px 7px 0 0;border-bottom:1px solid #ddc58b49}
++#panel.team-mode #panelBody{padding:17px 21px 21px}
++#panel.team-mode .team-sheet.team-dossier{grid-template-columns:minmax(240px,288px) minmax(0,1fr);gap:16px}
++#panel.team-mode .team-roster{background:linear-gradient(147deg,#254349,#1b343e 70%);border:1px solid #adc2ae3d;border-radius:6px;padding:11px;box-shadow:none}
++#panel.team-mode .team-capacity{padding:0 2px 9px}
++#panel.team-mode .team-capacity b{color:#f3e2bf}
++#panel.team-mode .team-capacity strong{color:#f4d497}
++#panel.team-mode .cap-pips i{background:#132e35;border-color:#799a965d}
++#panel.team-mode .cap-pips i.filled{background:#c4d3ac;border-color:#e2d5a4}
++#panel.team-mode .team-capacity p{color:#bdd0c6}
++#panel.team-mode .roster-choice.roster-tile{background:linear-gradient(150deg,#29474c,#203b43);border-radius:5px;border-color:#87aba35b;min-height:104px;box-shadow:none}
++#panel.team-mode .roster-choice.roster-tile[aria-pressed=true]{border-color:#efd6a0;background:radial-gradient(ellipse at center,#62735d36,transparent 70%),#3b5650;box-shadow:inset 0 0 0 1px #d9b77b6b,0 0 14px #e4c17b16}
++#panel.team-mode .roster-choice.roster-tile:hover{border-color:#d7c99b}
++#panel.team-mode .roster-art{background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--pet-color,#9ab69a) 28%,#29444a),#1d353d 80%);isolation:isolate}
++#panel.team-mode .roster-art::before{content:"";position:absolute;height:49px;width:49px;border:1px solid color-mix(in srgb,var(--pet-color,#cbb989) 40%,transparent);border-radius:50%;opacity:.62;z-index:-1}
++#panel.team-mode .roster-art canvas,#panel.team-mode .loadout-pet-art canvas{background:transparent;border:0;border-radius:0;min-height:0;aspect-ratio:auto;box-shadow:none}
++#panel.team-mode .roster-type{background:#143039;border-color:#d7ccaf35}
++#panel.team-mode .tile-meta em{background:#19343c;color:#a9c8bd;border:1px solid #83a7a32f}
++#panel.team-mode .tile-meta em.first{color:#f5d7a1;background:#6e5b344d;border-color:#c1ab6954}
++#panel.team-mode .tile-meta em.fallen{color:#f2bbb0;background:#75463c4d;border-color:#ba877957}
++#panel.team-mode .team-storage-note,#panel.team-mode .team-stored,#panel.team-mode .team-roster-footer{border-color:#b0c5b33c}
++#panel.team-mode .team-roster-footer>div{background:#183239;border:1px solid #abc3b22d;border-radius:4px}
++#panel.team-mode .team-roster-footer button{background:#29494b;border-radius:4px;color:#edd9af}
++#panel.team-mode .team-nav{gap:5px;background:transparent;border:0;padding:0;border-radius:0;margin:0 0 11px}
++#panel.team-mode .team-nav button{border:1px solid #aec2ad4c;background:#26454b;min-height:38px;color:#c2d1c8;border-radius:4px;font-size:14px;font-weight:700}
++#panel.team-mode .team-nav button[aria-pressed=true]{background:linear-gradient(100deg,#59634f,#3a514a);border-color:#dfc58c;color:#ffe5b5;box-shadow:inset 0 0 0 1px #e5ce943b}
++#panel.team-mode .team-detail .companion-hero{grid-template-columns:minmax(218px,.85fr) minmax(0,1fr);gap:16px;padding:12px;border-radius:6px;background:linear-gradient(145deg,#29474b,#203943 70%);border:1px solid #b8c7a75b}
++#panel.team-mode .team-detail #sheetPortrait{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--pet-color,#9ab69a) 28%,#31504e),#1a353e 76%);border:1px solid #c2b48776;border-radius:5px;position:relative;box-shadow:inset 0 0 35px #10293370;min-width:0;overflow:hidden}
++#panel.team-mode .team-detail #sheetPortrait:before{inset:auto;top:50%;left:50%;width:min(78%,234px);height:auto;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-54%);border:1px solid #c6b57c67;box-shadow:0 0 0 9px #c6b57c0a,0 0 0 10px #c6b57c38,inset 0 0 42px #d9c89813}
++#panel.team-mode .team-detail #sheetPortrait:after{content:"";position:absolute;inset:8px 8px auto auto;width:9px;height:9px;border-top:1px solid #c9b9867b;border-right:1px solid #c9b9867b;pointer-events:none}
++#panel.team-mode .team-detail #sheetPortrait canvas{background:transparent;border:0;border-radius:0;filter:drop-shadow(0 12px 13px #142c36a0)}
++#panel.team-mode .portrait-hint{background:#17343bd4;color:#e5d8b1;box-shadow:none;border-top:1px solid #b8b88b37}
++#panel.team-mode .profile-identity small{font-size:11px;color:#b7d1c3;letter-spacing:.08em}
++#panel.team-mode .profile-identity h2{color:#fff0ce;font-weight:790;letter-spacing:.03em}
++#panel.team-mode .profile-identity h2 span{font-size:15px;color:#dfc98e;letter-spacing:0}
++#panel.team-mode .profile-vitals>div{background:#17353b9c;border:1px solid #b9c8b22c;border-radius:4px;padding:7px;line-height:1.2}
++#panel.team-mode .profile-vitals .health{background:#10292e;height:6px;border-radius:3px}
++#panel.team-mode .profile-vitals .health i{background:linear-gradient(90deg,#629f8a,#b3d6ac)}
++#panel.team-mode .profile-vitals .xp-track{background:#10292e;height:5px}
++#panel.team-mode .profile-vitals .xp-track i{background:#d6b87a}
++#panel.team-mode .profile-desc{color:#ccdad3}
++#panel.team-mode .stat-list>div{background:#183640;border:1px solid #abc5b43b;border-radius:4px}
++#panel.team-mode .stat-list small{color:#b9d0c1}
++#panel.team-mode .stat-list b{color:#f3e4c3;font-variant-numeric:tabular-nums}
++#panel.team-mode .contract-stat-bonus{color:#b6d7a8;font-size:12px}
++#panel.team-mode .party-buttons button{border:1px solid #aac0a876;background:#2d4e4d;color:#eddfbc;border-radius:4px}
++#panel.team-mode .party-buttons .partner-feed-action:not(:disabled){background:linear-gradient(105deg,#cdb581,#ecd6a2);color:#2d3a3e;border-color:#f3d5a0;font-weight:780}
++#panel.team-mode .party-buttons button:disabled{background:#1b363e;color:#b6c9c2;border-color:#88a29c45;opacity:.8}
++#panel.team-mode .opening-formation{background:linear-gradient(100deg,#223f44,#1c3640);border:1px solid #b3c6ad49;border-radius:5px;padding:10px}
++#panel.team-mode .opening-slot{background:#25444b;border-color:#a7c0af50;border-radius:4px}
++#panel.team-mode .opening-slot.vacant{background:#1a333d;border-style:dashed}
++#panel.team-mode .opening-slot>span{color:#e2c58b;border-color:#b7b18d50;background:#18353a}
++#panel.team-mode .growth-strip,#panel.team-mode .profile-skill-link{background:linear-gradient(130deg,#27444a,#203b43);border-color:#bdc7ab49;border-radius:5px}
++#panel.team-mode .profile-skill-link.dossier-skill-ribbon{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px}
++.dossier-ribbon-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
++.dossier-ribbon-head>div{display:grid;gap:3px}
++#panel.team-mode .dossier-ribbon-head button{padding:7px 11px;background:#37554f;color:#f1dfb1;border:1px solid #c9b5826d;border-radius:4px;flex:none}
++.dossier-mini-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
++.dossier-mini-skill{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px;padding:5px 7px;background:#1c363e;border:1px solid color-mix(in srgb,var(--skill-color,#a9b6aa) 34%,#526364);border-radius:4px;min-height:45px}
++.dossier-mini-skill kbd,.dossier-slot-top kbd{font-size:11px;color:#cbd6ce;border:1px solid #b4cabb56;min-width:16px;line-height:1.25;text-align:center;padding:2px 3px;border-radius:3px;background:#142f36}
++.dossier-mini-skill b,.dossier-mini-skill small{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:1.15;font-size:11px!important}
++.dossier-mini-skill .dossier-sigil{grid-column:2;height:24px;width:auto;justify-self:center;box-shadow:none;background:none;border:0}
++.dossier-mini-skill.empty{border-style:dashed;color:#a6bab0;background:#18323a}
++.dossier-mini-skill.empty .empty-diamond{color:#9cbaae;text-align:center;line-height:1;font-size:23px}
++#panel.team-mode .loadout-heading{background:linear-gradient(135deg,#2c4b4d,#1d3a40);border:1px solid #b6c5ab50;border-radius:5px;padding:9px 12px;margin-bottom:11px}
++#panel.team-mode .loadout-pet-art{border:1px solid #c9c1a044;border-radius:4px;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--pet-color,#a0b39e) 28%,#29464b),#1b363d 80%)}
++#panel.team-mode .loadout-heading h2{color:#f9e5c1}
++#panel.team-mode .loadout-heading>div>small,#panel.team-mode .loadout-heading p{color:#bfd2c7}
++#panel.team-mode .loadout-count{color:#f1d29c}
++#panel.team-mode .loadout-slot-label{margin:10px 0 6px}
++#panel.team-mode .equipped-slots{gap:6px}
++#panel.team-mode .equipped-slot{display:grid;grid-template-rows:auto minmax(42px,1fr) auto;align-content:start;gap:7px;min-width:0;min-height:109px;padding:7px 8px;color:#efe4ca;background:radial-gradient(ellipse at 0 40%,color-mix(in srgb,var(--skill-color,#abc1a6) 13%,transparent),transparent 80%),linear-gradient(135deg,#29464b,#1e3942);border:1px solid color-mix(in srgb,var(--skill-color,#adc4b3) 38%,#496666);border-radius:5px;box-shadow:none;text-align:left}
++.dossier-slot-top,.dossier-slot-foot{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
++.dossier-slot-top>span,.dossier-slot-foot>span:not(.point-pill){font-size:10px;color:#b8c8c0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
++.dossier-slot-main{display:grid;grid-template-columns:35px minmax(0,1fr);align-items:center;gap:7px;min-width:0}
++.dossier-slot-main>div{min-width:0;display:grid;gap:3px}
++#panel.team-mode .dossier-slot-main b{color:#f2e7cb;font-size:14px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
++.dossier-sigil{display:grid;place-items:center;flex:none;width:35px;height:35px;color:var(--skill-color,#d7c58e);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--skill-color,#c2ba93) 17%,#203941),#17333c 78%);border:1px solid color-mix(in srgb,var(--skill-color,#c2ba93) 42%,#455c60);border-radius:4px}
++.dossier-sigil .skill-glyph{max-width:100%;max-height:100%;color:inherit;filter:drop-shadow(0 1px 3px color-mix(in srgb,var(--skill-color,#c5b38e) 25%,transparent))}
++.dossier-element{display:flex;align-items:center;gap:4px;min-width:0;line-height:1.2;color:var(--skill-color,#ccd0b4);font-size:10px}
++.dossier-element svg{width:12px;height:12px;flex:none}
++.dossier-element span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++#panel.team-mode .equipped-slot.empty{grid-template-rows:auto auto auto auto;gap:4px;background:#18343d;border:1px dashed #95b3a454;text-align:center;align-content:center}
++#panel.team-mode .equipped-slot.empty .dossier-slot-empty-art{font-size:25px;line-height:1;color:#8caaa3}
++#panel.team-mode .equipped-slot.empty b{font-size:12px;color:#d0dcd1}
++#panel.team-mode .equipped-slot.empty small{font-size:10px;color:#a8beb6}
++#panel.team-mode .replace-slot{background:linear-gradient(135deg,#4a584e,#344a48);border-color:#e2c58a;box-shadow:inset 0 0 0 1px #e8c99734}
++#panel.team-mode .replace-slot:hover{background:#536758;border-color:#f3d7a4}
++#panel.team-mode .replace-slot .replace-label{color:#f4d899;white-space:normal;font-size:10px;line-height:1.2}
++#panel.team-mode .loadout-budget{background:#203b42;border-color:#a9bfb045;border-radius:0;padding:8px 9px;margin:10px 0 12px}
++.dossier-budget-label{font-size:13px;font-weight:730;color:#f0deb5;white-space:nowrap}
++.dossier-budget-label small{font-size:10px!important;color:#b0c5bb}
++#panel.team-mode .point-pill{font-weight:720;font-size:10px;border-radius:3px;padding:3px 5px;color:#d6ddd2}
++#panel.team-mode .point-pill.earn{color:#bbdfbc;background:#2c4a41;border-color:#a6cc9a48}
++#panel.team-mode .point-pill.spend{color:#f3d4a3;background:#513f35;border-color:#e0b87553}
++#panel.team-mode .loadout-prompt{display:grid;grid-template-columns:35px minmax(0,1fr) auto auto;align-items:center;gap:8px;background:linear-gradient(100deg,#584c36,#3b4944);border:1px solid #d5b779a0;border-radius:5px;padding:9px 10px;margin:7px 0 9px}
++#panel.team-mode .loadout-prompt .dossier-sigil{display:grid;gap:0}
++#panel.team-mode .loadout-prompt div{display:grid;gap:4px;min-width:0}
++#panel.team-mode .loadout-prompt b{font-size:14px;color:#ffe1a5}
++#panel.team-mode .loadout-prompt small{font-size:11px;color:#e6d5b5;line-height:1.3}
++#panel.team-mode .loadout-prompt button{color:#e8d7b4;background:#3f4943;border-color:#c1aa7d77;border-radius:4px}
++#panel.team-mode .loadout-grid{gap:7px}
++#panel.team-mode .loadout-card{background:radial-gradient(ellipse at 0 12%,color-mix(in srgb,var(--skill-color,#b8c7a9) 15%,transparent),transparent 65%),linear-gradient(145deg,#2a484b,#1d3943);border:1px solid color-mix(in srgb,var(--skill-color,#adc4b3) 25%,#435e62);border-radius:5px;padding:9px;gap:6px;min-height:142px}
++#panel.team-mode .loadout-card.equipped{background:linear-gradient(125deg,#36534b,#244147);border-color:#afc5a17d}
++#panel.team-mode .loadout-card.pending{border-color:#f2d393;box-shadow:inset 0 0 0 1px #efc97963,0 0 11px #e8c17719;background:linear-gradient(135deg,#4b5a4b,#304747)}
++#panel.team-mode .skill-card-head{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}
++#panel.team-mode .skill-card-head .dossier-element{display:flex}
++#panel.team-mode .skill-card-head .dossier-sigil{height:36px;width:36px}
++#panel.team-mode .skill-card-head b{font-size:15px;color:#f4e5cb;line-height:1.2}
++#panel.team-mode .skill-card-facts{color:#c5d5cc}
++#panel.team-mode .loadout-card p{color:#d0ded2;font-size:12px!important}
++#panel.team-mode .skill-equip-action{padding:7px 9px;border-radius:4px;background:#28494b;border:1px solid #a7baa579;color:#eedbbc;min-height:35px;display:flex;gap:6px;align-items:center;font-weight:660}
++#panel.team-mode .loadout-card.equipped .skill-equip-action{background:#26463e;color:#c5e3c1;border-color:#a5c59765}
++#panel.team-mode .loadout-card.pending .skill-equip-action{background:#5a523d;color:#f6d89e;border-color:#ddbd7d80}
++#panel.team-mode .skill-equip-action:disabled{color:#c7d3c0;opacity:.66;cursor:not-allowed}
++.dossier-action-check{font-size:13px;color:#d1e6b7}
++#panel.team-mode button:focus-visible{outline:2px solid #f2db9e;outline-offset:2px}
++@media(max-width:930px){
++ #panel.team-mode .team-sheet.team-dossier{grid-template-columns:minmax(210px,240px) minmax(0,1fr);gap:12px}
++ #panel.team-mode .equipped-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
++ #panel.team-mode .loadout-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
++ #panel.team-mode .team-detail .companion-hero{grid-template-columns:minmax(178px,.8fr) minmax(0,1fr);gap:10px}
++}
++@media(max-width:650px){
++ #panel.team-mode .panel-card{width:96vw;max-width:96vw;max-height:94vh}
++ #panel.team-mode #panelBody{padding:10px}
++ #panel.team-mode .team-sheet.team-dossier{grid-template-columns:1fr;gap:9px}
++ #panel.team-mode .team-roster{padding:8px}
++ #panel.team-mode .roster-choice.roster-tile{min-height:56px}
++ #panel.team-mode .roster-art:before{width:43px;height:43px}
++ #panel.team-mode .team-nav{margin-bottom:8px}
++ #panel.team-mode .team-nav button{font-size:13px;min-height:37px;padding:7px}
++ #panel.team-mode .team-detail .companion-hero{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
++ #panel.team-mode .team-detail #sheetPortrait{min-height:0;max-height:212px}
++ #panel.team-mode .team-detail #sheetPortrait:before{max-width:158px}
++ #panel.team-mode .profile-vitals>div{padding:6px}
++ #panel.team-mode .profile-identity h2{font-size:25px}
++ #panel.team-mode .dossier-mini-skill{padding:4px 3px;column-gap:2px}
++ .dossier-mini-skill b,.dossier-mini-skill small{font-size:10px!important}
++ #panel.team-mode .dossier-mini-skill .dossier-sigil{width:21px;height:21px}
++ #panel.team-mode .dossier-ribbon-head button{font-size:12px;padding:6px 7px}
++ #panel.team-mode .loadout-heading{padding:7px}
++ #panel.team-mode .loadout-heading h2{font-size:20px}
++ #panel.team-mode .equipped-slot{min-height:99px;padding:6px;gap:5px}
++ .dossier-slot-main{grid-template-columns:30px minmax(0,1fr);gap:5px}
++ .dossier-slot-main .dossier-sigil{width:30px;height:30px}
++ .dossier-slot-top>span,.dossier-slot-foot>span:not(.point-pill){font-size:9px}
++ .dossier-element{font-size:10px}
++ #panel.team-mode .dossier-slot-main b{font-size:12px}
++ #panel.team-mode .loadout-grid{grid-template-columns:1fr;gap:6px}
++ #panel.team-mode .loadout-card{min-height:119px;padding:7px;gap:5px}
++ #panel.team-mode .loadout-prompt{grid-template-columns:30px minmax(0,1fr) auto;gap:6px}
++ #panel.team-mode .loadout-prompt .point-pill{display:none}
++ #panel.team-mode .loadout-prompt .dossier-sigil{width:30px;height:30px}
++ #panel.team-mode .loadout-prompt button{min-width:46px;padding:6px}
++ #panel.team-mode .loadout-budget>small{flex-basis:100%;margin:0}
++}
++@media(prefers-reduced-motion:reduce){#panel.team-mode button{transition:none}}
++
++/* Fit the entire ordinary desktop dossier when possible, not a large
++   empty status banner over the action area. Keep the real portrait large. */
++#panel.team-mode .profile-skill-link.dossier-skill-ribbon .dossier-ribbon-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
++#panel.team-mode .profile-skill-link.dossier-skill-ribbon .dossier-ribbon-head>div{display:grid;gap:3px}
++#panel.team-mode .profile-skill-link.dossier-skill-ribbon .dossier-mini-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
++#panel.team-mode .opening-formation .opening-slots .opening-slot{background:#25444b;border-color:#a7c0af50;border-radius:4px;padding:6px 8px}
++#panel.team-mode .opening-formation .opening-slots .opening-slot:hover{border-color:#ddc58b}
++#panel.team-mode .opening-formation .opening-slots .opening-slot.vacant{background:#1a333d;border-style:dashed}
++#panel.team-mode .team-detail .contract-profile{padding:9px 11px;min-height:0;margin-bottom:7px;border-radius:5px}
++#panel.team-mode .team-detail .contract-profile img{max-height:49px;object-fit:contain}
++@media(min-width:931px){
++ #panel.team-mode #panelBody{padding-top:13px}
++ #panel.team-mode .team-detail .companion-hero{padding:10px;gap:14px;margin-bottom:8px}
++ #panel.team-mode .team-detail .companion-hero #sheetPortrait{min-height:218px;max-height:254px}
++ #panel.team-mode .team-detail .companion-hero #sheetPortrait canvas{max-height:230px}
++ #panel.team-mode .team-detail .companion-hero .profile-identity{margin-bottom:4px}
++ #panel.team-mode .team-detail .companion-hero .profile-vitals{gap:7px;margin:4px 0 6px}
++ #panel.team-mode .team-detail .companion-hero .profile-desc{margin:4px 0;line-height:1.45}
++ #panel.team-mode .team-detail .companion-hero .ranch-talent{margin:3px 0}
++ #panel.team-mode .team-detail .companion-hero .stat-list{margin:5px 0;gap:5px}
++ #panel.team-mode .team-detail .companion-hero .stat-list>div{padding:4px 8px}
++ #panel.team-mode .team-detail .companion-hero .party-buttons{margin:6px 0 0;gap:4px}
++ #panel.team-mode .team-detail .companion-hero .party-buttons button{padding:6px 8px}
++ #panel.team-mode .opening-formation{padding:8px;gap:5px;margin-bottom:8px}
++ #panel.team-mode .profile-skill-link.dossier-skill-ribbon{margin-top:6px;padding:8px;gap:6px}
++}
++#panel.team-mode .opening-formation .opening-slots .opening-slot{background:#25444b!important;border:1px solid #a7c0af50!important}
++#panel.team-mode .opening-formation .opening-slots .opening-slot[aria-pressed=true]{background:linear-gradient(120deg,#41564c,#2c4949)!important;border-color:#e1c58e!important;box-shadow:inset 0 0 0 1px #c5b5843c}
++#panel.team-mode .opening-formation .opening-slots .opening-slot.vacant{background:#1a333d!important;border:1px dashed #95b3a454!important}
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index bde3931..b87f362 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -46,12 +46,12 @@ export function renderInventory(state,category,selected){
+  const html='<div class="travel-kit"><header class="kit-top"><div><span class="kit-kicker">旅途备给 · 物资册</span><p>持有 '+v.owned+' 种物资 <small>· 共 '+v.items.length+' 种已知</small></p></div><div class="kit-wallet">'+art('coins','kit-coin','coin')+'<div><small>路银</small><b>'+coins+'</b></div></div><button type="button" id="bagContract" class="kit-link">契物 <span>契愿 '+wishes+' ›</span></button><button type="button" id="bagResearch" class="kit-link">伙伴档案 <span>›</span></button></header><div class="kit-tabs" aria-label="物资分类">'+nav+'</div><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>物资</span><small>选择只查看，不会使用</small></div><div class="kit-grid" aria-label="物品">'+v.visible.map(i=>itemTile(i,v.selected)).join('')+'</div><div class="kit-footnote">采集、购买与家园产出共用同一份行囊。</div></div>'+detail+'</div></div>';
+  return {...v,html};
+ }
+-export function renderFeedSelection(state,kind,selected=''){
++export function renderFeedSelection(state,kind,selected='',origin='bag'){
+  const item=ITEMS[kind];if(!item?.heal)return {html:'',selected:'',enabled:false};
+  const quantity=itemAmount(state,kind),roster=[...(state?.party||[]),...(state?.box||[])],rows=roster.map(p=>({id:p.id,...feedTargetPreview(state,kind,p.id)}));
+  const chosen=rows.find(r=>r.id===selected&&r.enabled);if(!chosen)selected='';
+  const list=rows.map(r=>{const p=r.pet;if(!p)return '';return '<button type="button" class="kit-feed-card" data-bag-pet="'+e(p.id)+'" aria-pressed="'+(selected===p.id)+'" '+(r.enabled?'':'disabled')+' aria-label="'+e(p.n+'，'+p.hp+'/'+p.maxHp+'生命，'+(r.enabled?'预计恢复 '+r.delta:r.reason==='full'?'生命已满':'物品不足'))+'"><span class="kit-feed-art" data-bag-pet-art="'+e(p.species)+'" aria-hidden="true"></span><span class="kit-feed-copy"><b>'+e(p.n)+' <small>Lv.'+e(p.level)+'</small></b><span>'+e(r.carried?'随行伙伴':'饲养中心')+' · '+p.hp+'/'+p.maxHp+'</span><span class="kit-feed-life"><i style="width:'+Math.max(0,Math.min(100,Math.round(p.hp/Math.max(1,p.maxHp)*100)))+'%"></i></span><small class="kit-feed-preview">'+(r.enabled?'预计 +'+r.delta+' 生命':r.reason==='full'?'生命已满':'物品不足')+'</small></span></button>';}).join('');
+  const detail=chosen?'<div class="kit-feed-confirm-copy"><b>'+e(chosen.pet.n)+'</b><span>生命 '+chosen.pet.hp+' → '+chosen.after+'</span><span>物品 '+quantity+' → '+chosen.quantityAfter+'</span></div>':'<span class="kit-feed-idle">'+(rows.some(x=>x.enabled)?'先选择需要补充体力的伙伴。':quantity?'所有伙伴体力充足。':'行囊中已没有这份补给。')+'</span>';
+- const html='<div class="travel-kit kit-feeding"><header class="kit-feed-top"><button type="button" id="backBag" class="kit-back">‹ 返回行囊</button>'+art(kind,'kit-feed-fruit','coin')+'<div><span class="kit-kicker">补充体力</span><h2>'+e(item.n)+' <small>×'+quantity+'</small></h2><p>每份最多恢复 '+item.heal+' 点生命。选择预览不会消耗。</p></div></header><div class="kit-feed-list" aria-label="请选择伙伴">'+list+'</div><div class="kit-feed-confirm">'+detail+'<button type="button" id="kitConfirmFeed" class="primary kit-primary" '+(chosen?'':'disabled')+' aria-label="'+e(chosen?'确认喂食 '+item.n+' → '+chosen.pet.n:'先选择伙伴')+'">'+(chosen?'确认喂食 · '+e(chosen.pet.n):'先选择伙伴')+'</button></div></div>';
++ const html='<div class="travel-kit kit-feeding"><header class="kit-feed-top"><button type="button" id="backBag" class="kit-back">‹ '+(origin==='team'?'返回伙伴资料':'返回行囊')+'</button>'+art(kind,'kit-feed-fruit','coin')+'<div><span class="kit-kicker">补充体力</span><h2>'+e(item.n)+' <small>×'+quantity+'</small></h2><p>每份最多恢复 '+item.heal+' 点生命。选择预览不会消耗。</p></div></header><div class="kit-feed-list" aria-label="请选择伙伴">'+list+'</div><div class="kit-feed-confirm">'+detail+'<button type="button" id="kitConfirmFeed" class="primary kit-primary" '+(chosen?'':'disabled')+' aria-label="'+e(chosen?'确认喂食 '+item.n+' → '+chosen.pet.n:'先选择伙伴')+'">'+(chosen?'确认喂食 · '+e(chosen.pet.n):'先选择伙伴')+'</button></div></div>';
+  return {html,selected,enabled:!!chosen,chosen,quantity};
+ }
+diff --git a/src/main.mjs b/src/main.mjs
+index 6904576..70ee923 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -131,7 +131,8 @@ import {ownedSerial,allocateOwnedId} from './owned-companion-id.mjs';
+ import {BattleUI} from './battle-ui.mjs';
+ import {onboardingHint,grantWelcomeKit,earlyWildLevel,storyRefuge} from './first-journey.mjs';
+ import {elementIcon,elementColor} from './battle-ui-presentation.mjs';
+-import {loadoutSkillInfo,planLoadout,chooseLoadoutReplacement,pointProfile} from './companion-loadout.mjs';
++import {planLoadout,chooseLoadoutReplacement} from './companion-loadout.mjs';
++import {renderPartnerLoadout,renderSkillRibbon} from './partner-dossier-view.mjs';
+ import {arenaBoxes,arenaFrame} from './arena.mjs';
+ import {orientArenaStageScene} from './arena-stage-orientation.mjs';
+ import {chooseArena,habitatName,habitatEnvironment} from './habitat-arenas.mjs';
+@@ -2025,6 +2026,7 @@ function careCenterPanel(){
+  };
+ }
+ let teamSection='profile',teamStoredOpen=false,pendingLoadout=null;
++const teamPortraitTurns=new Map();
+ function goTeamDetail(){const card=$('panel').querySelector('.panel-card');if(innerWidth<=650){$('panelBody').querySelector('.team-detail')?.scrollIntoView({block:'start'});}else card.scrollTop=0;}
+ function team(jumpDetail=false){
+  if(!arrivalBonded(state?.arrival)){toast('先与陌生的小生灵建立信任。');return;}
+@@ -2047,30 +2049,19 @@ function team(jumpDetail=false){
+  const capacity='<div class="team-capacity"><div><b>随身伙伴</b><strong>'+cap+' <span>/ '+CARRY_CAPACITY+'</span></strong></div><div class="cap-pips" aria-hidden="true">'+Array.from({length:CARRY_CAPACITY},(_,i)=>'<i class="'+(i<cap?'filled':'')+'"></i>').join('')+'</div><p class="'+(cap>=CARRY_CAPACITY?'capacity-full':'')+'">'+(cap>=CARRY_CAPACITY?'随身已满 · 寄存后才能再收服':'还有 '+(CARRY_CAPACITY-cap)+' 个随身空位')+'</p></div>';
+  const rosterHtml='<aside class="team-sidebar team-roster">'+capacity+'<div class="team-roster-grid">'+rows+'</div>'+stored+'<div class="team-roster-footer"><div><small>捕捉器</small><b>'+state.capture+'</b></div><div><small>路银</small><b>'+state.coins+'</b></div><button data-open-dex><span>图鉴 '+dx.seen.size+'/'+Object.keys(SPECIES).length+'</span><span aria-hidden="true">›</span></button></div></aside>';
+  const talent=RANCH_PROFILES[u.species],talentLine=talent?'<div class="ranch-talent"><b>牧作天赋</b>'+RANCH.stations.find(st=>st.id===talent.role).role+' · '+talent.job+'</div>':'';
++ const feed=feedTargetPreview(state,'berry',u.id);
+  const ev=evolutionOption(u),evoRow=ev?'<div class="growth-strip"><div><b>形态成长</b><small>'+(ev.ready?'已达到进阶条件 · 可解锁 '+ev.form.n:'到 Lv.'+ev.level+' 可解锁新的形态')+'</small></div><button data-evolve-open '+(ev.ready&&u.hp>0?'':'disabled')+'>'+(ev.ready?'查看进阶':'尚未达到')+'</button></div>':'';
+  const formation='<div class="opening-formation"><div><b>战斗首发 · '+lineup.starters.length+'/'+EARLY_BATTLE_CAPACITY+'</b><small>开场最多两位，行动顺序取决于速度。</small></div><div class="opening-slots">'+Array.from({length:EARLY_BATTLE_CAPACITY},(_,slot)=>{
+   const p=state.party.find(v=>v.id===lineup.starters[slot]);
+-  return p?'<button data-select-pet="'+p.id+'" aria-label="查看首发 '+(slot+1)+' '+name(p)+'" class="opening-slot" style="--pet-color:'+ELEM[p.element]+'"><span>'+String(slot+1).padStart(2,'0')+'</span><div><b>'+name(p)+'</b><small>'+p.element+' · '+p.hp+'/'+p.maxHp+(slot===0?' · 随行领队':'')+'</small></div></button>':'<div class="opening-slot vacant"><span>'+String(slot+1).padStart(2,'0')+'</span><div><b>尚无可出战伙伴</b><small>恢复体力或结识伙伴</small></div></div>';
++  return p?'<button data-select-pet="'+p.id+'" aria-label="查看首发 '+(slot+1)+' '+name(p)+'" aria-pressed="'+(p.id===u.id)+'" class="opening-slot" style="--pet-color:'+ELEM[p.element]+'"><span>'+String(slot+1).padStart(2,'0')+'</span><div><b>'+name(p)+'</b><small>'+p.element+' · '+p.hp+'/'+p.maxHp+(slot===0?' · 随行领队':'')+'</small></div></button>':'<div class="opening-slot vacant"><span>'+String(slot+1).padStart(2,'0')+'</span><div><b>尚无可出战伙伴</b><small>恢复体力或结识伙伴</small></div></div>';
+  }).join('')+'</div></div>';
+  const partyButtons=inParty?Array.from({length:EARLY_BATTLE_CAPACITY},(_,slot)=>'<button data-opening-slot="'+slot+'" '+(u.hp<=0||slot>=lineup.starters.length||lineup.starters[slot]===u.id?'disabled':'')+'>'+(lineup.starters[slot]===u.id?'当前首发 '+(slot+1):'设为首发 '+(slot+1))+'</button>').join(''):'<small>到饲养中心领回</small>';
+  const gearStats=contractStats(equippedContract(state.contracts,u.id)),statDisplay=k=>String(u[k])+(gearStats?.stat===k?'<small class="contract-stat-bonus"> +'+gearStats.bonus+'</small>':'');
+- const hero='<div class="profile-head companion-hero" style="--pet-color:'+ELEM[u.element]+'"><button type="button" id="sheetPortrait" data-turn-portrait aria-label="旋转查看 '+u.n+' 的外观"><span class="portrait-hint" aria-hidden="true">正面 · 点击旋转</span></button><div class="profile-title"><div class="profile-identity"><small>'+u.element+'属性 · '+(inParty?'随身伙伴':working.has(u.id)?'牧作中':'寄存中')+'</small><h2>'+name(u)+' <span>Lv.'+u.level+'</span></h2></div><div class="profile-vitals"><div><small>生命 <b>'+u.hp+'/'+u.maxHp+'</b></small><div class="health"><i style="width:'+healthPct(u)+'%"></i></div></div><div><small>成长经验 <b>'+u.xp+'/'+xpNeed(u)+'</b></small><div class="xp-track"><i style="width:'+Math.round(u.xp/xpNeed(u)*100)+'%"></i></div></div></div><p class="profile-desc">'+SPECIES[u.species].desc+'</p>'+talentLine+'<div class="stat-list"><div><small>攻击</small><b>'+statDisplay('atk')+'</b></div><div><small>防御</small><b>'+statDisplay('def')+'</b></div><div><small>速度</small><b>'+statDisplay('spd')+'</b></div></div><div class="party-buttons">'+partyButtons+'<button data-berry="'+u.id+'" '+(!state.home.berry||u.hp===u.maxHp?'disabled':'')+'>喂灯果 · '+state.home.berry+'</button></div></div></div>';
+- const mPoint=k=>{const m=loadoutSkillInfo(k);return '<span class="point-pill '+(m.delta>0?'earn':m.delta<0?'spend':'neutral')+'">'+m.point+'</span>';};
+- const skillsSummary='<div class="profile-skill-link"><div><b>当前技能 · '+u.moves.length+'/4</b><small>'+u.moves.map(k=>MOVES[k].n).join(' · ')+'</small></div><button data-team-section="skills">配置技能 <span aria-hidden="true">›</span></button></div>';
++ const hero='<div class="profile-head companion-hero" style="--pet-color:'+ELEM[u.element]+'"><button type="button" id="sheetPortrait" data-turn-portrait aria-label="旋转查看 '+u.n+' 的外观"><span class="portrait-hint" aria-hidden="true">正面 · 点击旋转</span></button><div class="profile-title"><div class="profile-identity"><small>'+u.element+'属性 · '+(inParty?'随身伙伴':working.has(u.id)?'牧作中':'寄存中')+'</small><h2>'+name(u)+' <span>Lv.'+u.level+'</span></h2></div><div class="profile-vitals"><div><small>生命 <b>'+u.hp+'/'+u.maxHp+'</b></small><div class="health"><i style="width:'+healthPct(u)+'%"></i></div></div><div><small>成长经验 <b>'+u.xp+'/'+xpNeed(u)+'</b></small><div class="xp-track"><i style="width:'+Math.round(u.xp/xpNeed(u)*100)+'%"></i></div></div></div><p class="profile-desc">'+SPECIES[u.species].desc+'</p>'+talentLine+'<div class="stat-list"><div><small>攻击</small><b>'+statDisplay('atk')+'</b></div><div><small>防御</small><b>'+statDisplay('def')+'</b></div><div><small>速度</small><b>'+statDisplay('spd')+'</b></div></div><div class="party-buttons">'+partyButtons+'<button type="button" class="partner-feed-action" data-berry="'+u.id+'" '+(feed.enabled?'':'disabled')+' aria-label="'+(feed.enabled?'预览喂灯果，预计恢复 '+feed.delta+' 点生命':feed.reason==='full'?'生命已满':'行囊没有灯果')+'">'+(feed.enabled?'喂灯果 · '+feed.quantity:feed.reason==='full'?'生命已满':'暂无灯果')+'</button></div></div></div>';
++ const skillsSummary=renderSkillRibbon(u);
+  const tabs='<button type="button" class="team-return" data-team-return>↑ 返回伙伴列表</button><div class="team-nav" role="group" aria-label="档案页面"><button data-team-section="profile" aria-pressed="'+(teamSection==='profile')+'">伙伴资料</button><button data-team-section="skills" aria-pressed="'+(teamSection==='skills')+'">技能配置 <small>'+u.moves.length+'/4</small></button></div>';
+- const slots=Array.from({length:4},(_,i)=>{const k=u.moves[i],m=k&&loadoutSkillInfo(k),title=m?m.name:'空槽';
+-  if(!m)return '<div class="equipped-slot empty"><span>0'+(i+1)+'</span><small>空技能槽</small></div>';
+-  const body='<span>0'+(i+1)+'</span><b>'+title+'</b><small>'+m.elementText+' · '+m.role+'</small>'+mPoint(k);
+-  return pendingLoadout?'<button class="equipped-slot replace-slot" data-replace-slot="'+i+'" aria-label="用 '+MOVES[pendingLoadout.key].n+' 替换 '+title+'">'+body+'<small>替换此技能</small></button>':'<div class="equipped-slot">'+body+'</div>';
+- }).join('');
+- const profile=pointProfile(u);
+- const card=k=>{const m=loadoutSkillInfo(k);if(!m)return '';const idx=u.moves.indexOf(k),on=idx>=0,locked=on&&u.moves.length===1,picked=pendingLoadout?.key===k;
+-  return '<article class="loadout-card '+(on?'equipped':'')+' '+(picked?'pending':'')+'" style="--skill-color:'+elementColor(m.element)+'"><div class="skill-card-head"><span class="skill-icon">'+elementIcon(m.element,25)+'</span><div><small>'+m.elementText+' · '+m.role+'</small><b>'+m.name+'</b></div>'+mPoint(k)+'</div><div class="skill-card-facts"><span>'+m.numbers+'</span><span>'+m.target+'</span>'+(m.cooldown?'<span>冷却 '+m.cooldown+' 次行动</span>':'')+(m.timelineOnly?'<span>行动序列专属</span>':'')+'</div><p>'+m.description+'</p><button type="button" class="skill-equip-action" aria-label="'+(locked?'至少保留一个技能，':picked?'待替换，':on?'卸下，':u.moves.length>=4?'选择替换为，':'装备，')+m.name+'" data-toggle-move="'+k+'" '+(locked?'disabled':'')+'>'+(locked?'至少保留 1 个技能':picked?'选择要替换的技能':on?'已装备 · 槽 '+(idx+1)+' · 卸下':u.moves.length>=4?'替换一个技能':'装备')+'</button></article>';
+- };
+  const skillHead='<div class="loadout-heading" style="--pet-color:'+ELEM[u.element]+'"><span class="loadout-pet-art" data-roster-art="'+u.species+'" aria-hidden="true"></span><div><small>'+u.element+'属性 · Lv.'+u.level+'</small><h2>'+name(u)+'</h2><p>配置 1–4 个已学技能，不会遗忘。</p></div><span class="loadout-count">'+u.moves.length+'<small>/4 槽</small></span></div>';
+- const replacePrompt=pendingLoadout?'<div class="loadout-prompt" role="status"><span><b>替换为 '+MOVES[pendingLoadout.key].n+'</b><small>选择下方要移出的技能。旧技能仍保留在已学习列表。</small></span><button data-cancel-loadout>取消</button></div>':'';
+- const points='<div class="loadout-budget"><b>行动点 · 队伍共享</b><span class="point-pill earn">回点技能 '+profile.earn+' 个</span><span class="point-pill spend">耗点技能 '+profile.spend+' 个</span><small>'+(profile.earn?'先用回点技能，再使用强技能。':'本套没有回点技能；战斗中可主动整息回 2 点。')+'</small></div>';
+- const contents=teamSection==='skills'?skillHead+replacePrompt+'<div class="loadout-slot-label"><b>战斗技能槽</b><small>'+(pendingLoadout?'点选要替换的位置':'战斗中对应数字键 1–4')+'</small></div><div class="equipped-slots">'+slots+'</div>'+points+'<div class="loadout-slot-label learned-label"><b>已学习的技能</b><small>'+u.learned.length+' 项 · 可随时重新配置</small></div><div class="loadout-grid">'+u.learned.map(card).join('')+'</div>':formation+hero+evoRow+contractProfileCard(state.contracts,u)+skillsSummary;
++ const contents=teamSection==='skills'?skillHead+renderPartnerLoadout(u,pendingLoadout).html:hero+formation+evoRow+contractProfileCard(state.contracts,u)+skillsSummary;
+  panel('伙伴档案','<div class="team-sheet team-dossier">'+rosterHtml+'<section class="team-detail" aria-label="'+(teamSection==='skills'?'技能配置':'伙伴资料')+'">'+tabs+contents+'</section></div>');
+  const artCache=teamArtCache;
+  function drawArt(root){for(const e of root.querySelectorAll('[data-roster-art]')){if(e.querySelector('canvas'))continue;const k=e.dataset.rosterArt;let art=artCache.get(k);if(!art){art=portrait(k,128,94,Math.PI-.38);artCache.set(k,art);}
+@@ -2078,31 +2069,33 @@ function team(jumpDetail=false){
+  drawArt($('panelBody').querySelector('.team-roster-grid'));
+  const storedEl=$('panelBody').querySelector('.team-stored');if(storedEl){if(storedEl.open)drawArt(storedEl);storedEl.addEventListener('toggle',()=>{teamStoredOpen=storedEl.open;if(storedEl.open)drawArt(storedEl);});}
+  if(teamSection==='skills')drawArt($('panelBody').querySelector('.team-detail'));
+- let portraitTurn=0;
++ let portraitTurn=teamPortraitTurns.get(u.id)||0;
+  const lookAtPet=()=>{const el=$('sheetPortrait');if(!el)return;el.querySelector('canvas')?.remove();el.prepend(portrait(u.species,440,345,Math.PI+Math.atan2(.48,.88)+portraitTurn*Math.PI*.5));el.dataset.angle=String(portraitTurn);el.querySelector('.portrait-hint').textContent=['正面','侧面','背面','另一侧'][portraitTurn]+' · 点击旋转';el.setAttribute('aria-label','旋转查看 '+u.n+' 的外观 · '+['正面','侧面','背面','另一侧'][portraitTurn]);};
+  lookAtPet();
+  const top=goTeamDetail;if(jumpDetail)top();
+  $('panelBody').onclick=e=>{
+   const t=e.target.closest('button');if(!t||t.disabled)return;const data=t.dataset;
+-  if(Object.hasOwn(data,'turnPortrait')){portraitTurn=(portraitTurn+1)%4;lookAtPet();return;}
++  if(Object.hasOwn(data,'turnPortrait')){portraitTurn=(portraitTurn+1)%4;teamPortraitTurns.set(u.id,portraitTurn);lookAtPet();return;}
+   if(Object.hasOwn(data,'openDex')){pendingLoadout=null;fieldDex('team');return;}
+   if(Object.hasOwn(data,'openContract')){pendingLoadout=null;showContracts(u.id,'team');return;}
+   if(Object.hasOwn(data,'evolveOpen')){pendingLoadout=null;evolutionPanel(u);return;}
+   if(Object.hasOwn(data,'teamReturn')){$('panel').querySelector('.panel-card').scrollTop=0;$('panelBody').querySelector('.roster-choice[aria-pressed="true"]')?.focus({preventScroll:true});return;}
+-  if(data.teamSection){teamSection=data.teamSection;pendingLoadout=null;team();top();$('panelBody').querySelector('.team-nav [aria-pressed="true"]')?.focus({preventScroll:true});return;}
+-  if(data.selectPet){teamSelection=data.selectPet;pendingLoadout=null;team();top();return;}
++  if(data.teamSection){if(teamSection!==data.teamSection)sound.commandFeedback('select');teamSection=data.teamSection;pendingLoadout=null;team();top();$('panelBody').querySelector('.team-nav [aria-pressed="true"]')?.focus({preventScroll:true});return;}
++  if(data.selectPet){if(teamSelection!==data.selectPet)sound.commandFeedback('target');teamSelection=data.selectPet;pendingLoadout=null;team();top();return;}
+   if(Object.hasOwn(data,'cancelLoadout')){const key=pendingLoadout?.key;pendingLoadout=null;team();if(key)$('panelBody').querySelector('[data-toggle-move="'+key+'"]')?.focus({preventScroll:true});return;}
+-  if(Object.hasOwn(data,'replaceSlot')){const draft=pendingLoadout;if(!draft||draft.id!==u.id||!chooseLoadoutReplacement(u,draft.key,Number(data.replaceSlot)))return;pendingLoadout=null;save();team();toast('技能已替换 · '+MOVES[draft.key].n);return;}
++  if(Object.hasOwn(data,'replaceSlot')){const draft=pendingLoadout;if(!draft||draft.id!==u.id||!chooseLoadoutReplacement(u,draft.key,Number(data.replaceSlot)))return;pendingLoadout=null;sound.commandFeedback('confirm');save();team();toast('技能已替换 · '+MOVES[draft.key].n);return;}
+   if(data.toggleMove){const plan=planLoadout(u,data.toggleMove);
+-   if(plan.kind==='replace'){pendingLoadout={id:u.id,key:plan.key};team();top();$('panelBody').querySelector('.loadout-prompt')?.scrollIntoView({block:'nearest'});$('panelBody').querySelector('[data-replace-slot]')?.focus({preventScroll:true});return;}
++   if(plan.kind==='replace'){sound.commandFeedback('select');pendingLoadout={id:u.id,key:plan.key};team();top();$('panelBody').querySelector('.loadout-prompt')?.scrollIntoView({block:'nearest'});$('panelBody').querySelector('[data-replace-slot]')?.focus({preventScroll:true});return;}
+    if(plan.kind==='keep-one'||plan.kind==='invalid'||!equip(u,plan.moves))return;
+-   pendingLoadout=null;save();team();$('panelBody').querySelector('[data-toggle-move="'+data.toggleMove+'"]')?.focus({preventScroll:true});return;
++   pendingLoadout=null;sound.commandFeedback('confirm');save();team();$('panelBody').querySelector('[data-toggle-move="'+data.toggleMove+'"]')?.focus({preventScroll:true});return;
+   }
+   if(Object.hasOwn(data,'openingSlot')){const next=assignOpeningSlot(state.party,u.id,Number(data.openingSlot));if(!next)return;state.party=next;toast(name(u)+' 已设为首发 '+(Number(data.openingSlot)+1)+'。');setPartner();save();team();top();return;}
+-  if(data.berry){const fed=feedOwned(state,u.id);if(fed.ok)toast(u.n+' 恢复了体力。');setPartner();save();team();}
++  if(data.berry){sound.commandFeedback('tactic');bagFeedPanel('berry',u.id,false,{view:'team',id:u.id});return;}
+  };
+ }
+ const teamArtCache=new Map();
++const teamNarrowView=matchMedia('(max-width:650px)');
++teamNarrowView.addEventListener('change',e=>{if(e.matches&&phase==='panel'&&$('panel').classList.contains('team-mode')&&teamSection==='skills')goTeamDetail();});
+ function showContracts(petId=lead()?.id,from='team',initialItemId=null){
+  if(!state||!arrivalBonded(state.arrival))return;
+  let view='items',selected=contractItem(state.contracts,initialItemId)?.id||equippedContract(state.contracts,petId)?.id||null,confirmMelt=false,result='',revealMode=false,growthOpen=false;
+@@ -2241,22 +2234,23 @@ function bagPanel(category=kitCategory,selected=kitSelected,focus=''){
+   if(e.target.closest('#bagContract'))showContracts(lead()?.id,'bag');
+  };
+ }
+-function bagFeedPanel(kind='berry',target='',restore=false){
++function bagFeedPanel(kind='berry',target='',restore=false,returnTo=null){
+  const item=ITEMS[kind];if(!item?.heal)return;
+- const v=renderFeedSelection(state,kind,target);target=v.selected;
++ const fromTeam=returnTo?.view==='team';
++ const v=renderFeedSelection(state,kind,target,fromTeam?'team':'bag');target=v.selected;
+  panel(item.n+' · 选择伙伴',v.html);drawKitArt();
+  if(restore&&target)for(const el of $('panelBody').querySelectorAll('[data-bag-pet]'))if(el.dataset.bagPet===target)el.focus({preventScroll:true});
+  $('panelBody').onclick=e=>{
+-  if(e.target.closest('#backBag')){bagPanel(kitCategory,kind,'[data-kit-item="'+kind+'"]');return;}
++  if(e.target.closest('#backBag')){if(fromTeam){teamSelection=returnTo.id;teamSection='profile';pendingLoadout=null;team(true);}else bagPanel(kitCategory,kind,'[data-kit-item="'+kind+'"]');return;}
+   const button=e.target.closest('[data-bag-pet]');
+-  if(button&&!button.disabled){if(button.dataset.bagPet!==target)sound.commandFeedback('target');bagFeedPanel(kind,button.dataset.bagPet,true);return;}
++  if(button&&!button.disabled){if(button.dataset.bagPet!==target)sound.commandFeedback('target');bagFeedPanel(kind,button.dataset.bagPet,true,returnTo);return;}
+   const confirm=e.target.closest('#kitConfirmFeed');
+   if(!confirm||confirm.disabled||!target)return;
+   const preview=feedTargetPreview(state,kind,target);
+-  if(!preview.enabled){toast('伙伴体力充足或'+item.n+'不足。');bagFeedPanel(kind);return;}
++  if(!preview.enabled){toast('伙伴体力充足或'+item.n+'不足。');bagFeedPanel(kind,'',false,returnTo);return;}
+   const r=feedOwned(state,target,kind);
+-  if(r.ok){sound.commandFeedback('confirm');setPartner();save();bagFeedPanel(kind);toast(r.pet.n+' 恢复 '+r.amount+' 点生命。');}
+-  else{toast('伙伴体力充足或'+item.n+'不足。');bagFeedPanel(kind);}
++  if(r.ok){sound.commandFeedback('confirm');setPartner();save();bagFeedPanel(kind,'',false,returnTo);toast(r.pet.n+' 恢复 '+r.amount+' 点生命。');}
++  else{toast('伙伴体力充足或'+item.n+'不足。');bagFeedPanel(kind,'',false,returnTo);}
+  };
+ }
+ function shopPanel(id,mode='buy',selected='',focus=''){
+diff --git a/src/partner-dossier-view.mjs b/src/partner-dossier-view.mjs
+new file mode 100644
+index 0000000..2a72221
+--- /dev/null
++++ b/src/partner-dossier-view.mjs
+@@ -0,0 +1,46 @@
++// The companion dossier uses precisely the same authored skill engravings,
++// element colors and AP definitions as the combat tray. It previews the
++// existing known/equipped catalog, never grants a skill or changes a value.
++import {skillGlyph} from './skill-glyphs.mjs';
++import {elementIcon,elementColor} from './battle-ui-presentation.mjs';
++import {loadoutSkillInfo,planLoadout,pointProfile,LOADOUT_CAPACITY} from './companion-loadout.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
++const color=k=>elementColor(loadoutSkillInfo(k)?.element);
++const glyph=(k,size=27)=>'<span class="dossier-sigil" style="--skill-color:'+color(k)+'" aria-hidden="true">'+skillGlyph(k,size)+'</span>';
++const point=m=>'<span class="point-pill '+(m.delta>0?'earn':m.delta<0?'spend':'neutral')+'">'+esc(m.point)+'</span>';
++const element=m=>'<span class="dossier-element">'+elementIcon(m.element,13)+'<span>'+esc(m.elementText)+' · '+esc(m.role)+'</span></span>';
++const knownMoves=p=>[...new Set((p?.learned||[]).filter(k=>loadoutSkillInfo(k)))];
++const equipped=p=>(p?.moves||[]).slice(0,LOADOUT_CAPACITY);
++function pendingFor(p,pending){
++ return pending?.id===p?.id&&planLoadout(p,pending.key).kind==='replace'?pending.key:null;
++}
++function miniSkill(k,index){
++ const m=loadoutSkillInfo(k);
++ return m?'<span class="dossier-mini-skill" title="'+esc(m.name)+' · '+esc(m.point)+'" style="--skill-color:'+color(k)+'"><kbd>'+(index+1)+'</kbd>'+glyph(k,24)+'<b>'+esc(m.name)+'</b></span>':'<span class="dossier-mini-skill empty" aria-label="技能槽 '+(index+1)+' 为空"><kbd>'+(index+1)+'</kbd><span class="empty-diamond" aria-hidden="true">◇</span><small>空槽</small></span>';
++}
++export function renderSkillRibbon(p){
++ const m=equipped(p);
++ return '<section class="profile-skill-link dossier-skill-ribbon"><div class="dossier-ribbon-head"><div><b>战斗技能</b><small>'+m.length+' / '+LOADOUT_CAPACITY+' 槽 · 已学技能可随时配置</small></div><button type="button" data-team-section="skills">配置技能 <span aria-hidden="true">›</span></button></div><div class="dossier-mini-slots" aria-label="当前装备技能">'+Array.from({length:LOADOUT_CAPACITY},(_,i)=>miniSkill(m[i],i)).join('')+'</div></section>';
++}
++function slot(k,index,replacement){
++ const m=loadoutSkillInfo(k),num=index+1;
++ if(!m)return '<div class="equipped-slot empty" aria-label="键位 '+num+' 空技能槽"><div class="dossier-slot-top"><kbd>'+num+'</kbd><span>未配置</span></div><span class="dossier-slot-empty-art" aria-hidden="true">◇</span><b>空技能槽</b><small>可装备已学技能</small></div>';
++ const title=esc(m.name),replace=loadoutSkillInfo(replacement);
++ const body='<div class="dossier-slot-top"><kbd>'+num+'</kbd><span>战斗键位</span></div><div class="dossier-slot-main">'+glyph(k,33)+'<div><b>'+title+'</b>'+element(m)+'</div></div><div class="dossier-slot-foot">'+point(m)+(replace?'<span class="replace-label">替换为 '+esc(replace.name)+' <span aria-hidden="true">›</span></span>':'<span>已装备</span>')+'</div>';
++ const style=' style="--skill-color:'+color(k)+'" data-equipped-skill="'+esc(k)+'"';
++ return replace?'<button type="button" class="equipped-slot replace-slot" data-replace-slot="'+index+'" aria-label="键位 '+num+'，用 '+esc(replace.name)+' 替换 '+title+'"'+style+'>'+body+'</button>':'<div class="equipped-slot" aria-label="键位 '+num+'，'+title+'，'+esc(m.point)+'"'+style+'>'+body+'</div>';
++}
++function learnedCard(p,k,replacement){
++ const m=loadoutSkillInfo(k);if(!m)return '';
++ const idx=equipped(p).indexOf(k),on=idx>=0,locked=on&&equipped(p).length===1,picked=replacement===k;
++ const action=locked?'至少保留 1 个技能':picked?'请选择要替换的键位':on?'卸下 · 键位 '+(idx+1):equipped(p).length>=LOADOUT_CAPACITY?'选择替换':'装备技能';
++ const label=(locked?'至少保留一个技能，':picked?'待替换，':on?'卸下，':equipped(p).length>=LOADOUT_CAPACITY?'选择替换为，':'装备，')+m.name;
++ return '<article class="loadout-card '+(on?'equipped':'')+' '+(picked?'pending':'')+'" data-learned-skill="'+esc(k)+'" style="--skill-color:'+color(k)+'"><div class="skill-card-head">'+glyph(k,34)+'<div>'+element(m)+'<b>'+esc(m.name)+'</b></div>'+point(m)+'</div><div class="skill-card-facts"><span>'+esc(m.numbers)+'</span><span>'+esc(m.target)+'</span>'+(m.cooldown?'<span>冷却 '+m.cooldown+' 次行动</span>':'')+(m.timelineOnly?'<span>行动序列专属</span>':'')+'</div><p>'+esc(m.description)+'</p><button type="button" class="skill-equip-action" aria-label="'+esc(label)+'" data-toggle-move="'+esc(k)+'" '+(locked?'disabled':'')+'>'+(on?'<span class="dossier-action-check" aria-hidden="true">✓</span>':'')+esc(action)+'</button></article>';
++}
++export function renderPartnerLoadout(p,pending=null){
++ const moves=equipped(p),learned=knownMoves(p),replacement=pendingFor(p,pending),m=loadoutSkillInfo(replacement),budget=pointProfile(p);
++ const prompt=m?'<div class="loadout-prompt" role="status">'+glyph(replacement,31)+'<div><b>准备替换为 '+esc(m.name)+'</b><small>选择下方一个现有键位。旧技能仍保留在学习记录。</small></div>'+point(m)+'<button type="button" data-cancel-loadout>取消</button></div>':'';
++ const slots='<div class="loadout-slot-label"><b>战斗技能槽</b><small>'+(replacement?'选择现有技能进行替换':'战斗中数字键 1–4')+'</small></div><div class="equipped-slots" aria-label="装备槽">'+Array.from({length:LOADOUT_CAPACITY},(_,i)=>slot(moves[i],i,replacement)).join('')+'</div>';
++ const points='<div class="loadout-budget"><span class="dossier-budget-label">行动点 <small>队伍共享</small></span><span class="point-pill earn">回点 '+budget.earn+' 个</span><span class="point-pill spend">耗点 '+budget.spend+' 个</span><small>'+(budget.earn?'基础回点配合强技能使用。':'没有回点技能时，战斗中仍可主动整息回 2 点。')+'</small></div>';
++ return {html:prompt+slots+points+'<div class="loadout-slot-label learned-label"><b>已学习的技能</b><small>'+learned.length+' 项 · 配置不会遗忘</small></div><div class="loadout-grid">'+learned.map(k=>learnedCard(p,k,replacement)).join('')+'</div>',replacement,learned,moves,budget};
++}
