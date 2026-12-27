@@ -1,0 +1,189 @@
+diff --git a/design/c393-combat-mix-audit.md b/design/c393-combat-mix-audit.md
+new file mode 100644
+index 0000000..1d053c0
+--- /dev/null
++++ b/design/c393-combat-mix-audit.md
+@@ -0,0 +1,21 @@
++# C393 · 真实战斗混音与接触反馈
++
++User requests visual and audio polish as one system. Prior checks only simulated playback calls. C393 first recorded the actual post-compressor browser audio and independent pre-master music/FX stems via a temporary, local-only MediaRecorder branch in an isolated existing C385pity save. It did not alter normal output, timing, stats, nor any published edition. Existing original project assets only; no imported game tracks or new score.
++
++## First actual capture
++151.264 s AudioContext / 150.6 s decoded recording, 35 actually scheduled sample events. Music and sound on, all 36 effects decoded by end, real battle music active. Track mix RMS -28.5 dBFS, peak -9.6 dBFS, no clipping. The recorded UI showed:
++- selecting and changing target did not mutate HP/AP; select/target used short choose cue, commitment separate; 草叶片 dealt 16 (57→41), AP 3→4; 岩砸 dealt 19 (41→22), AP 4→3; 萌芽 healed 10 (50→60), AP 3→2; shield reduced subsequent grass power. Actual attempted guard/evade were mistimed; no successful defense audio claimed in this recording.
++- At actual choose preview windows the effect stem was roughly 4–9 dB below the music stem; stronger confirm frequently 1–4 dB below. Ordinary grass impacts around -4 to 0 dB relative to music, rock 5.6–6.7 dB above, heal 3.1 dB above, shield -3.8 dB. These are measured sample-window RMS comparisons, not subjective listening or universal device loudness.
++- The model cannot directly receive audio input in this environment (audio content omitted). A qualitative listening pass and real-device quality approval remain outstanding. Do not report that the mix sounded good. Raw recordings/logs remain QA-only, not GitHub.
++
++## Changes based on evidence
++- Modest increase to selection/target/confirm/tactic existing click sample levels while keeping distinct pitches and quieter preview. No music pumping on selection.
++- Ordinary impacts and support/guard/evade get brief, limited music space; heavy impacts remain stronger. Strongest overlapping duck is held through simultaneous contact cues; music fades recover. No new sounds or music, no change to source cues.
++- Successful evade plays a movement cue at the actual input/animation; successful guard now sounds on the resolved physical contact, not before. Ordinary hit is gentler only when all applicable damage contacts were defended/grazing, groups with a direct hit remain ordinary. Perfect accent at contact retained, complete clean evasion still suppresses an impact. No change to timing, HP, action points, skills or balance.
++
++## After-change actual browser verification
++Independent cloned QA save, same physical canyon enemy. 136.715 s AudioContext (136.02 s decoded), 24 actual sample events. Music/FX on, 36/36 decoded effects, battle track active. Player selected leaf, target switched on heal; previews never changed HP/AP and confirm did. Leaf HP 57→41, AP 3→4; rock HP 41→22, AP 4→3; heal HP 53→60, AP 3→2. Real enemy neutral 撞击:
++- Perfect guard at actual launch/contact: 芽角兽 60→53, mitigated 5, +15% next attack stance. Guard, perfect accent and reduced contact hit occurred at the identical audio timestamp 98.405s, with gains .93/.72/.57.
++- Perfect evade during same enemy move: 棱晶鼹 42→39, mitigated 9, no stance. Motion cue at 130.709s, contact accent and lighter graze at 131.378s, gains .88/.72/.42. The recorded real event timestamps differ from renderer time under cloud load; no synthetic timing was injected.
++- Post-compressor peak -7.4 dBFS, zero clipped samples; music/FX stems confirm actual playback. Ordinary leaf contact FX was +3.0 dB relative to music (before -0.4 dB on a corresponding attack); rock +7.2 dB; heal +9.2 dB; guard combined contact +7.7 dB; evade movement -0.4 dB, combined graze/precise accent +6.5 dB. Selection remains deliberately softer (-4.4 to -7.2 dB) and target change -8.2 dB in that individual musical window; confirm approximately -0.9 to +0.6 dB. These are measured transient RMS differences in different music windows, not a controlled listening score. No claim of subjective listening quality, no real hardware latency guarantee.
++- The actual recording played through the unchanged destination. Browser QA files, stems, raw event logs excluded from source/backup. Direct audio input unsupported in this model; listening/playtest approval still pending.
+diff --git a/lab/combat-audio-mix-check.mjs b/lab/combat-audio-mix-check.mjs
+new file mode 100644
+index 0000000..405e171
+--- /dev/null
++++ b/lab/combat-audio-mix-check.mjs
+@@ -0,0 +1,18 @@
++import assert from 'node:assert/strict';
++import {commandCue,cueProfile,wishDuck,mergeDuck,contactSoundResponse} from '../src/combat-audio-mix.mjs';
++const soft=commandCue('target'),hard=commandCue('confirm');
++assert(soft[0]<hard[0]&&soft[1]>hard[1]);
++assert.equal(commandCue('unknown'),null);
++const normal=cueProfile('hit',{power:10}),heavy=cueProfile('hit',{power:17}),guard=cueProfile('hit',{power:17,response:'guard'}),evade=cueProfile('hit',{power:17,response:'evade'});
++assert(heavy.volume>normal.volume&&normal.volume>guard.volume&&guard.volume>evade.volume);
++assert(heavy.duck.depth<normal.duck.depth&&cueProfile('shield').duck.depth<1&&cueProfile('heal').duck.depth<1);
++assert.equal(cueProfile('choose').duck,null);assert.equal(cueProfile('wind').duck,null);
++const a=mergeDuck(null,cueProfile('perfect').duck,5),b=mergeDuck(a,normal.duck,5.04);
++assert.equal(b.depth,a.depth);assert(b.until>=a.until);
++assert.equal(mergeDuck(b,normal.duck,6).depth,normal.duck.depth);assert(wishDuck(5).depth<wishDuck(3).depth);
++assert.deepEqual(contactSoundResponse([{dealt:5,grade:'normal',reactionKind:'guard'}]),{guarded:true,evaded:false,response:'guard'});
++assert.deepEqual(contactSoundResponse([{dealt:2,grade:'perfect',reactionKind:'evade'}]),{guarded:false,evaded:true,response:'evade'});
++assert.equal(contactSoundResponse([{dealt:3,grade:'perfect',reactionKind:'guard'},{dealt:11}]).response,null);
++assert.equal(contactSoundResponse([{dealt:0,cleanEvade:true,grade:'perfect',reactionKind:'evade'}]).response,null);
++assert.equal(contactSoundResponse([{dealt:12,missedReaction:'guard'}]).guarded,false);
++console.log('Original cue hierarchy, guarded/grazing impact distinction, music space envelope and overlapping cue priority passed.');
+diff --git a/src/battle-ui.mjs b/src/battle-ui.mjs
+index 1305a1f..ee54c7d 100644
+--- a/src/battle-ui.mjs
++++ b/src/battle-ui.mjs
+@@ -1,3 +1,4 @@
++import {contactSoundResponse} from './combat-audio-mix.mjs';
+ import {capturedRoom,CARRY_FULL_TEXT} from './companion-storage.mjs';
+ import {ECHO_CALL,ECHO_ANSWER,ECHO_ADVANCE,echoLink,echoWindow} from './cooperation.mjs';
+ import {reactionProfile,timingEvidence,reactionAnimationCue,reactionOptions,eventReactionStamp} from './reaction-timing.mjs';
+@@ -252,7 +253,7 @@ export class BattleUI{
+    // at the end of its flight/strike, with the actual locked reaction.
+    if(this.fx){this.fx.reaction=f.choice;this.fx.reactionTargets=f.targets;this.fx.reactionAt=stamp;}
+    $('reactionFeedback').textContent=kind==='guard'?'已提交格挡，等待接触。':'已提交闪避，等待接触。';
+-   if(!f.choice.miss)cue(kind==='evade'?'evade':'guard');
++   if(!f.choice.miss&&kind==='evade')cue('evade');
+   }
+   for(const id of ['guardBtn','evadeBtn','reserveBtn'])$(id).disabled=true;
+   $('reactionBox').dataset.committed='true';$('reactionBox').dataset.choice=kind;
+@@ -322,11 +323,11 @@ export class BattleUI{
+    if(launched){launch(reaction);await delay(travelMs);}
+   }
+   const e=resolveOne(this.g,reaction),deflected=e.hits?.some(h=>h.grade&&h.reactionKind),impactMs=launched?(next.parentMove&&next.contact<next.contacts?(deflected?410:340):deflected?(m?.p>=15?725:650):m?.p>=15?620:510):670;
+-  this.fx={id:att.id,mode:'impact',side:next.s,move:visualMove,followup:!!next.followup,event:e,target:targets[0]||next.target,slots,launched,reaction,contactStamp:profile?windStart+profile.contact:performance.now(),defenseTiming:visualTiming,start:performance.now(),dur:impactMs};this.actionCue={source:att.id,side:next.s,targets:(e.hits||[]).map(h=>h.target).filter(Boolean),targetSide:cueTargetSide,move:next.move,impact:true};this.log(this.describe(e));this.bars();this.float(e,slots);if(reactive&&launched)this.showDefense(e,reaction);if(e.hits?.some(h=>h.grade==='perfect'))cue('perfect');
++  this.fx={id:att.id,mode:'impact',side:next.s,move:visualMove,followup:!!next.followup,event:e,target:targets[0]||next.target,slots,launched,reaction,contactStamp:profile?windStart+profile.contact:performance.now(),defenseTiming:visualTiming,start:performance.now(),dur:impactMs};this.actionCue={source:att.id,side:next.s,targets:(e.hits||[]).map(h=>h.target).filter(Boolean),targetSide:cueTargetSide,move:next.move,impact:true};this.log(this.describe(e));this.bars();this.float(e,slots);if(reactive&&launched)this.showDefense(e,reaction);const defenseSound=contactSoundResponse(e.hits||[]);if(defenseSound.guarded)cue('guard');if(e.hits?.some(h=>h.grade==='perfect'))cue('perfect');
+   if(e.move==='wardenrecover')sound.storyCue('stone-rest');
+   else if(e.move==='wardenshell')sound.storyCue('stone-shell');
+   else if(e.move==='wardenquake')sound.storyCue(e.hits?.some(h=>h.weakened)?'stone-shudder':'stone-quake');
+-  else if((e.k==='skill'||e.k==='capture')&&!e.hits?.every(h=>h.cleanEvade))cue(e.k==='capture'?(e.success?'capture':'choose'):e.hits?.some(h=>h.dealt!==undefined&&!h.cleanEvade)?'hit':e.hits?.some(h=>h.shieldGain)?'shield':e.hits?.some(h=>h.interrupted||h.focusing||h.withdrawn||h.recovering||h.echoArmed)?'choose':'heal',m?.e,{power:m?.p||0});
++  else if((e.k==='skill'||e.k==='capture')&&!e.hits?.every(h=>h.cleanEvade))cue(e.k==='capture'?(e.success?'capture':'choose'):e.hits?.some(h=>h.dealt!==undefined&&!h.cleanEvade)?'hit':e.hits?.some(h=>h.shieldGain)?'shield':e.hits?.some(h=>h.interrupted||h.focusing||h.withdrawn||h.recovering||h.echoArmed)?'choose':'heal',m?.e,{power:m?.p||0,response:defenseSound.response});
+   if(e.hits?.some(h=>h.shellBreak))sound.storyCue('stone-break');
+   if(e.hits?.some(h=>h.chain))setTimeout(()=>cue('chain','雷'),105);
+   await delay(impactMs+30);
+diff --git a/src/combat-audio-mix.mjs b/src/combat-audio-mix.mjs
+new file mode 100644
+index 0000000..5b9b836
+--- /dev/null
++++ b/src/combat-audio-mix.mjs
+@@ -0,0 +1,43 @@
++// Playback of original existing effects. No score generation. Selection is
++// quieter than commitment; significant physical and support events briefly
++// make space in music. Resolve defenses at their actual motion/contact.
++const COMMAND=Object.freeze({select:[.46,1.04],target:[.41,1.16],confirm:[.73,.84],tactic:[.49,.93]});
++export const commandCue=kind=>COMMAND[kind]||null;
++const ENV=Object.freeze({
++ guard:{depth:.64,hold:.22,attack:.025,release:.16},
++ evade:{depth:.76,hold:.15,attack:.035,release:.16},
++ perfect:{depth:.58,hold:.24,attack:.028,release:.19},
++ shield:{depth:.68,hold:.24,attack:.035,release:.18},
++ heal:{depth:.72,hold:.24,attack:.035,release:.2},
++ win:{depth:.46,hold:.95,attack:.036,release:.18},
++ lose:{depth:.46,hold:.95,attack:.036,release:.18},
++ capture:{depth:.46,hold:.95,attack:.036,release:.18},
++ evolve:{depth:.46,hold:.95,attack:.036,release:.18}
++});
++export function cueProfile(kind,detail={}){
++ const strong=(detail?.power||0)>=15;
++ if(kind==='hit'){
++  const reaction=detail?.response;
++  return {volume:reaction==='guard'?.57:reaction==='evade'?.42:strong?1.05:.88,
++   duck:{depth:reaction==='guard'?.71:reaction==='evade'?.82:strong?.64:.74,hold:strong?.25:.18,attack:.028,release:.18}};
++ }
++ if(kind==='wind')return {volume:.56,duck:null};
++ if(kind==='choose')return {volume:.48,duck:null};
++ return {volume:kind==='guard'?.93:kind==='evade'?.88:kind==='perfect'?.72:kind==='shield'?.92:kind==='heal'?.88:.82,duck:ENV[kind]||null};
++}
++export function wishDuck(star){return {depth:star===5?.45:.72,hold:.86,attack:.045,release:.22};}
++// Do not weaken a still-active, more important cue if a second effect is
++// triggered on the same contact (e.g. guard+perfect+graze).
++export function mergeDuck(previous,request,now){
++ const active=previous&&now<previous.until;
++ return {depth:active?Math.min(previous.depth,request.depth):request.depth,
++  until:Math.max(now+request.hold,active?previous.until:now),attack:request.attack,release:request.release};
++}
++export function contactSoundResponse(hits=[]){
++ const impacts=hits.filter(h=>h.dealt!==undefined&&!h.cleanEvade);
++ const guarded=hits.some(h=>h.grade&&h.reactionKind==='guard');
++ const evaded=hits.some(h=>h.grade&&h.reactionKind==='evade');
++ const response=impacts.length&&impacts.every(h=>h.grade&&h.reactionKind==='guard')?'guard':
++  impacts.length&&impacts.every(h=>h.grade&&h.reactionKind==='evade')?'evade':null;
++ return {guarded,evaded,response};
++}
+diff --git a/src/sound.mjs b/src/sound.mjs
+index 1b86d79..c7d1845 100644
+--- a/src/sound.mjs
++++ b/src/sound.mjs
+@@ -3,8 +3,9 @@ import {footstepMix} from './footstep-mix.mjs';
+ // Unavailable samples stay silent; playback never synthesizes a score,
+ // an effect or a replacement for a missing source.
+ import {SampleBank,MUSIC_KEYS,ambientFor,stepFor} from './sample-bank.mjs';
++import {commandCue,cueProfile,wishDuck,mergeDuck} from './combat-audio-mix.mjs';
+ const settingsKey='changzhouji-audio';
+-let context,master,musicBus,sfxBus,musicDuck,bank,scene='town',ambienceKey='town',candidateKey='',candidateAt=0,ready=false,steps=0,prefs={music:true,sfx:true};
++let context,master,musicBus,sfxBus,musicDuck,duckState=null,bank,scene='town',ambienceKey='town',candidateKey='',candidateAt=0,ready=false,steps=0,prefs={music:true,sfx:true};
+ try{const p=JSON.parse(localStorage.getItem(settingsKey)||'null');if(p){prefs.music=p.music!==false;prefs.sfx=p.sfx!==false;}}catch{}
+ const storySamples=Object.freeze({
+  cart:['step-wood',null,.27,.86],
+@@ -40,6 +41,12 @@ function ensure(){
+   ready=true;return true;
+  }catch{return false;}
+ }
++function duckMusic(request){
++ if(!request||!musicDuck||!prefs.music)return;
++ const t=context.currentTime,g=musicDuck.gain;duckState=mergeDuck(duckState,request,t);
++ if(typeof g.cancelAndHoldAtTime==='function')g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);}
++ g.setTargetAtTime(duckState.depth,t,duckState.attack);g.setTargetAtTime(1,duckState.until,duckState.release);
++}
+ export const sound={
+  async unlock(){if(!ensure())return false;try{if(context.state==='suspended')await context.resume();
+   if(context.state==='running'){if(prefs.music)void bank?.setMusic(scene);if(prefs.sfx){bank?.preload();void bank?.setAmbience(ambienceKey);}}return context.state==='running';
+@@ -61,24 +68,19 @@ export const sound={
+  // Never play an enemy/autonomous command confirm or a cue on hover.
+  commandFeedback(kind){
+   if(!ready||!prefs.sfx)return;
+-  const variants={select:[.38,1.04],target:[.31,1.16],confirm:[.64,.84],tactic:[.42,.93]};
+-  const q=variants[kind];if(q)bank?.play('choose',null,q[0],q[1]);
++  const q=commandCue(kind);if(q)bank?.play('choose',null,q[0],q[1]);
+  },
+  wishReveal(star){
+   if(!ready||!prefs.sfx)return;
+-  if(musicDuck&&prefs.music){const t=context.currentTime,g=musicDuck.gain;g.cancelScheduledValues(t);g.setTargetAtTime(star===5?.45:.72,t,.045);g.setTargetAtTime(1,t+.86,.22);}
++  duckMusic(wishDuck(star));
+   // These are already-authored original short sound effects, not music.
+   const cue=star===5?'evolve':star===4?'capture':'learn';
+   bank?.play(cue,null,star===5?.78:star===4?.69:.62,star===3?.94:1.0);
+  },
+  cue(kind,element=null,detail=null){
+   if(!ready||!prefs.sfx)return;
+-  if(musicDuck&&prefs.music&&(['win','capture','lose','evolve','perfect'].includes(kind)||kind==='hit'&&detail?.power>=15)){
+-   const t=context.currentTime,g=musicDuck.gain,major=['win','capture','lose','evolve'].includes(kind);
+-   g.cancelScheduledValues(t);g.setTargetAtTime(major?.46:.78,t,.036);g.setTargetAtTime(1,t+(major?.95:.18),.18);
+-  }
+   if(surveySamples[kind]){bank?.play(...surveySamples[kind]);return;}
+-  const sampleVol=kind==='wind'?.45:kind==='hit'?(detail?.power>=15?1.05:.76):kind==='choose'?.48:.82;
+-  bank?.play(kind,element,sampleVol);
++  const profile=cueProfile(kind,detail);duckMusic(profile.duck);
++  bank?.play(kind,element,profile.volume);
+  }
+ };
