@@ -1,0 +1,573 @@
+diff --git a/design/c413-field-camp.md b/design/c413-field-camp.md
+new file mode 100644
+index 0000000..c9ef34e
+--- /dev/null
++++ b/design/c413-field-camp.md
+@@ -0,0 +1,14 @@
++# C413 · 绒帆露营包
++
++生活技能提供独立且真正有用的产物，而非普通战斗获得且更不能变成劳动门槛。可选耐用营具由月绒纤丝×1、晴绒细纤×1、暖绒纤芯×2、木材×2制作。种植、牧作产物相互配合；制作一次，不反复刷材料。一个玩家始终只有一套，实际去往安全歇脚地搭起，回旧地收纳，再到另一处。不会传送，不影响战斗数值，不代替饲养中心，不影响主线。
++
++两处真实歇脚地：绒灯西林南林 (-115,108.5)、南风草岭南路 (30,97.5)，入口为北侧旧石圈。前面开敞、物理支柱、后帘、半高垫席、木箱、原创灯与帆布。54部件、7动态碰撞，测试人可从入口走入而不会穿柱/棚背，地坪高差 .07/.045。夜灯仅野外影响局部光照。随身伙伴满血及倒下恢复，不治疗存放的伙伴。棚内禁止拆除。手作工作台/驿站配方、行囊实体图像、地图及旅行手记一致。
++
++实际独立浏览器 QA：
++- 实际继续存档、E 工作台、切选露营配方、确认造1套，月绒纤丝1→0、晴绒细纤2→1、暖绒纤芯2→0、木11→9，行囊显示1套且重复制作禁用。
++- 林间用 E 真实展开帆棚，世界渲染可见、实际休息，芽角兽10→55/55、水泡獭0→60/60，刷新后两只血量、营地仍保存；没有用战斗数值补偿。
++- 首人称实际 W 走入棚内，E 界面内拆除禁用。S 退回棚外，E 撤营，模型消失，界面提示可以在别处再搭。南路已有林中营地的独立存档实际显示不能重复搭并提示具体位置。
++- 首次预览发现画布覆盖整屏，修正画布定位、局部裁切以及独立青绿/暖铜营地界面模式，刷新检查预览与伙伴图像均在卡片内、两只状态和操作按钮不被遮挡。桌面实测1363×936。移动端CSS有明确断点，但未做实体手机测试。
++- 独立逻辑测试验证两处可搭、7动态碰撞、休息、倒下恢复与存放伙伴不变、旧档默认、跨营地重复被拒、回收后再次部署成功。测试存档不交付，不发布旧体验版。
++
++最终源代码完整 429 项回归全部通过，零退出。此版本仍为开发源，旧体验版不更新。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index ce87eb8..d829e60 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -434,3 +434,18 @@
+ .weave-route-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .weave-route-stats article{display:grid;gap:5px;padding:9px 7px;border:1px solid #9eb4a370;background:#25464a;border-radius:4px;text-align:center}.weave-route-stats small{font-size:11px;color:#c5d8cc}.weave-route-stats b{font-size:18px;color:#e8c88d}.weave-route-stats article:nth-child(2){border-color:#c6b681;color:#f4d69b}
+ @media(max-width:750px){.weave-route-stats article{padding:6px 3px}.weave-route-stats small{font-size:10px}.weave-route-stats b{font-size:15px}}
++
++/* Field-camp has the same parchment/teal/bronze hierarchy as the home ledger,
++   not a new set of game buttons. The physical canopy preview gets priority. */
++.camp-ledger{display:grid;gap:14px}.camp-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:1px solid #a2b8ae48;padding:0 0 12px}.camp-header small{color:#bcccbb;font-size:12px;letter-spacing:.03em}.camp-header h2{font-size:23px;color:#f0d9ae;margin:5px 0}.camp-header p{font-size:13px;line-height:1.55;color:#cadbd2;margin:6px 0 0}.camp-status{border:1px solid #a7c3af76;background:#35574e;color:#f2dfae;text-align:center;padding:7px 11px;white-space:nowrap;border-radius:4px;font-size:12px}
++.camp-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}.camp-vista,.camp-actions{min-width:0;border:1px solid #91b4ac6b;background:#213d43;border-radius:6px;padding:13px}.camp-preview{min-height:180px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#55776b44,transparent 70%);border-bottom:1px solid #a7b9ab38}.camp-preview canvas{display:block;width:min(100%,240px);height:auto;object-fit:contain}.camp-vista-label{font-size:12px;color:#d3d8bb;display:flex;justify-content:space-between;gap:7px;padding-top:9px}.camp-actions h3{color:#eadbc0;font-size:16px;margin:1px 0 12px}.camp-actions .home-primary{width:100%}.camp-location{color:#c7d9cd;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.camp-pets{display:grid;gap:6px;margin-bottom:12px;max-height:240px;overflow-y:auto}.camp-pet{display:grid;grid-template-columns:39px 1fr auto;gap:7px;align-items:center;background:#315054;border:1px solid #86a9a64d;padding:5px;border-radius:4px;min-width:0}.camp-pet [data-home-pet-art]{width:39px;height:34px;display:inline-block;overflow:hidden}.camp-pet canvas{width:100%;height:100%;object-fit:contain}.camp-pet b{font-size:12px;color:#e6e3cb}.camp-pet small{font-size:11px;color:#b3ccc3}.camp-pet strong{font-size:12px;color:#c7e4b7}.camp-bar{height:4px;background:#122d33;margin:4px 0 2px;border-radius:3px;overflow:hidden}.camp-bar i{display:block;background:#a2cf9b;height:100%}#panelBody .camp-secondary{width:100%;margin-top:7px;background:#284f53;border:1px solid #9fb9ab7a;color:#e4ddd0;padding:9px;border-radius:4px}
++@media(max-width:740px){.camp-layout{grid-template-columns:1fr}.camp-header{flex-wrap:wrap;gap:8px}.camp-header h2{font-size:19px}.camp-preview{min-height:134px}.camp-preview canvas{width:min(100%,190px)}.camp-status{padding:5px 9px}.camp-pets{max-height:180px}.camp-vista,.camp-actions{padding:10px}}
++
++/* The camp portrait is anchored to its own frame, never the fullscreen panel. */
++#panel[data-panel-mode=camp] .panel-card{width:min(830px,94vw);max-width:min(830px,94vw);max-height:90vh;background:linear-gradient(148deg,#223e43,#172f3b 82%);border:1px solid #b8be9472;border-radius:9px;color:#efe4c9;box-shadow:0 22px 74px #07191ec9}
++#panel[data-panel-mode=camp] .panel-top{background:linear-gradient(105deg,#31534e,#233e43);border-bottom:1px solid #d5c59a51}
++#panel[data-panel-mode=camp] #panelBody{padding:18px 22px}
++.camp-preview{height:200px;position:relative;isolation:isolate;overflow:hidden}
++.camp-pet [data-home-pet-art]{position:relative;isolation:isolate}
++#panelBody .camp-preview canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;object-fit:contain!important}
++@media(max-width:740px){#panel[data-panel-mode=camp] #panelBody{padding:12px}.camp-preview{height:144px}}
+diff --git a/lab/field-camp-check.mjs b/lab/field-camp-check.mjs
+new file mode 100644
+index 0000000..e9406de
+--- /dev/null
++++ b/lab/field-camp-check.mjs
+@@ -0,0 +1,56 @@
++import assert from 'node:assert/strict';
++import {createWorld,ground,canWalk,stepSupportHeight,roadDistance,pondAt,cameraClear} from '../src/world.mjs';
++import {newHome,restoreHome,claim,plant,harvest,tickHome,build} from '../src/home.mjs';
++import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED} from '../src/moon-ridge.mjs';
++import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
++import {ranchBuild,ranchAssign,tickRanch,ranchCollect} from '../src/ranch.mjs';
++import {makePet} from '../src/battle.mjs';
++import {CAMP_KIT,campKitPreview,craftCampKit} from '../src/life-craft.mjs';
++import {CAMP_SITES,campAt,campSiteModel,campReachable,campKitKnown,inspectCamp,campView,deployCamp,packCamp,restAtCamp,campSolids,fieldCampModels,campPreviewBoxes,campPlaces,campLight} from '../src/field-camp.mjs';
++import {renderFieldCamp} from '../src/field-camp-view.mjs';
++import {renderFacilityUse,facilityUseView} from '../src/facility-view.mjs';
++import {renderInventory} from '../src/inventory-view.mjs';
++import {inventoryArtBoxes} from '../src/inventory-art.mjs';
++import {itemPreviewBoxes,ITEMS} from '../src/item-models.mjs';
++import {box} from '../src/render.mjs';
++const w=createWorld(),[west,south]=CAMP_SITES,base=w.solids.slice(),s={home:newHome(),party:[makePet('bud',3,'main'),makePet('brook',4,'water')],box:[makePet('ember',3,'warm')],capture:5,sideFacts:{},story:{step:12}};
++const stand=p=>({x:p.x,z:p.approachZ-1,y:ground(p.x,p.approachZ-1),yaw:Math.PI,bodyYaw:Math.PI});
++const interior=p=>({x:p.x,z:p.z-.44,y:ground(p.x,p.z-.44)});
++assert(!campKitKnown(s)&&!craftCampKit(s));assert(inspectCamp(s,west));assert(campKitKnown(s));assert(!inspectCamp(s,south));assert.equal(campPlaces(s).length,2);
++assert(!deployCamp(s,west.id,stand(west),ground));assert(!restAtCamp(s,west.id,stand(west),ground));
++const h=s.home;assert(claim(h));h.wood=16;h.stone=12;
++assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&learnSunFlax(s));
++assert(plant(h,'plot-1','moon')&&plant(h,'plot-2','flax'));tickHome(h,201);assert(harvest(h,'plot-1')&&harvest(h,'plot-2'));
++assert(ranchBuild(s,'pasture')&&ranchAssign(s,'pasture','warm'));for(let n=0;n<130;n++)tickRanch(s,1);const got=ranchCollect(s,'pasture');assert.equal(got.warmDown,2);
++assert(campKitPreview(s).can);assert(!craftCampKit(s),'actual workbench required');assert(build(h,'build-1','table'));
++const before={wood:h.wood,stone:h.stone,moon:h.moonLint,sun:h.sunLint,down:h.warmDown,seed:h.seed,capture:s.capture},beforeStory=JSON.stringify(s.story);
++const ui=renderFacilityUse(facilityUseView(s,'table',{recipe:'camp'}));assert(ui.includes('绒帆露营包')&&ui.includes('lifeCampCraft')&&ui.includes('暖绒纤芯 ×2')&&ui.includes('月绒纤丝 ×1'));
++assert(craftCampKit(s));assert(!craftCampKit(s));assert.deepEqual([h.wood,h.stone,h.moonLint,h.sunLint,h.warmDown,h.seed,s.capture],[before.wood-2,before.stone,before.moon-1,before.sun-1,0,before.seed,before.capture]);
++assert(h.moonSeed===1&&h.flaxSeed===1);assert.equal(h.fieldCampKit,1);assert.equal(h.fieldCampAt,null);
++assert(ITEMS.fieldCampKit&&itemPreviewBoxes('fieldCampKit').length>=110&&inventoryArtBoxes('fieldCampKit').length>=110);
++assert(renderInventory(s,'all','fieldCampKit').html.includes('安全歇脚地'));
++assert.equal(restoreHome({claimed:true}).fieldCampKit,0);assert.equal(restoreHome({fieldCampKit:0,fieldCampAt:'woodland'}).fieldCampAt,null);assert.equal(restoreHome({fieldCampKit:1,fieldCampAt:'bad'}).fieldCampAt,null);
++let rescued=0;
++for(const p of CAMP_SITES){
++ assert(roadDistance(p.x,p.z)>3);let low=Infinity,high=-Infinity;
++ for(let x=-2;x<=2;x+=.4)for(let z=-2;z<=2;z+=.4){const X=p.x+x,Z=p.z+z,y=ground(X,Z);assert(!pondAt(X,Z)&&canWalk(w,X,Z,y,.33,2.3));low=Math.min(low,y);high=Math.max(high,y);}
++ assert(high-low<.11);const pos=stand(p),v=campView(s,p.id,pos,ground);assert(campReachable(p,pos,ground)&&v.canDeploy);assert(renderFieldCamp(v).includes('搭起营地'));
++ assert(!deployCamp(s,p.id,interior(p),ground));assert(deployCamp(s,p.id,pos,ground));assert.equal(campAt(s).id,p.id);assert(!deployCamp(s,p.id,pos,ground));assert(!deployCamp(s,CAMP_SITES.find(q=>q.id!==p.id).id,stand(CAMP_SITES.find(q=>q.id!==p.id)),ground));
++ const solids=campSolids(s,ground);assert(solids.length===7);
++ const out=[];fieldCampModels(out,s,2,pos,ground,box);assert(out.length/11>50&&out.every(Number.isFinite));
++ const activeLight=campLight(s,pos,ground);assert(activeLight&&activeLight.power>.4);assert(!campLight(s,{x:0,z:0},ground));
++ w.landmarkSolids=solids;w.solids=[...base,...solids];let prior=null;
++ for(let z=p.approachZ;z<p.z+.20;z+=.035){const y=stepSupportHeight(w,p.x,z,ground(p.x,z));assert(canWalk(w,p.x,z,y,.33,2.3));if(prior!=null)assert(Math.abs(prior-y)<.06);prior=y;}
++ assert(!canWalk(w,p.x,p.z+1.08,ground(p.x,p.z+1.08),.33,2.3));assert(!canWalk(w,p.x+1.31,p.z-1.04,ground(p.x+1.31,p.z-1.04),.33,2.3));
++ assert(!packCamp(s,p.id,interior(p),ground));
++ s.party[0].hp=10;s.party[1].hp=0;s.box[0].hp=2;const full=campView(s,p.id,pos,ground);assert(full.canRest&&renderFieldCamp(full).includes('让随身伙伴休息 · 免费'));
++ assert(restAtCamp(s,p.id,pos,ground));assert(s.party.every(a=>a.hp===a.maxHp));assert(s.box[0].hp===2);assert(!restAtCamp(s,p.id,pos,ground));assert(!restAtCamp(s,p.id,{x:0,y:0,z:0},ground));rescued+=2;
++ const saved=restoreHome(JSON.parse(JSON.stringify(h)));assert.equal(saved.fieldCampKit,1);assert.equal(saved.fieldCampAt,p.id);assert.equal(campSolids({home:saved},ground).length,7);
++ assert(renderInventory(s,'all','fieldCampKit').html.includes(p.name));
++ assert(packCamp(s,p.id,pos,ground));assert(!campAt(s)&&!campSolids(s,ground).length&&h.fieldCampKit===1);assert(!packCamp(s,p.id,pos,ground));
++ w.landmarkSolids=[];w.solids=base;
++}
++assert.equal(JSON.stringify(s.story),beforeStory);assert.equal(s.capture,before.capture);assert.equal(h.fieldCampAt,null);
++assert(campPreviewBoxes().every(Number.isFinite)&&campPreviewBoxes().length/11>50);
++console.log({sites:CAMP_SITES.length,enteredShelter:true,realPostsAndWall:true,previewParts:campPreviewBoxes().length/11,actualCarryRecovery:rescued,oneKit:true,storedPetUnchanged:true,oldSave:true});
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+index 1d256fe..e3b5d08 100644
+--- a/src/facility-view.mjs
++++ b/src/facility-view.mjs
+@@ -1,4 +1,4 @@
+-import {lifeCraftPreview,bridgeKitPreview,travelLampPreview} from './life-craft.mjs';
++import {lifeCraftPreview,bridgeKitPreview,travelLampPreview,campKitPreview} from './life-craft.mjs';
+ // One physical-facility presentation shared by the fixed stone pads and
+ // player-arranged terrace. This is a read-only forecast; build(), remove()
+ // and craftCapture() remain the state mutation authority.
+@@ -22,8 +22,8 @@ export function facilityUseView(state,kind,{rot=0,slot=null,petNames={},recipe='
+  const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
+  const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
+  const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
+- const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,lifeRecipe=recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':'care';
+- return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lamp:lamp?.known?lamp:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
++ const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,camp=work?campKitPreview(state):null,lifeRecipe=recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':recipe==='camp'&&camp?.known?'camp':'care';
++ return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lamp:lamp?.known?lamp:null,camp:camp?.known?camp:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
+ }
+ function materialRows(cost,{refund=false}={}){
+  return '<div class="facility-materials">'+cost.map(r=>'<div class="facility-material '+(!refund&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+r.name+' '+(refund?'+':'×')+r.need+'</b><small>'+(refund?'现有 '+r.amount+' → '+(r.amount+r.need):'现有 '+r.amount+(r.after>=0?' → '+r.after:' · 还差 '+(-r.after)))+'</small></div></div>').join('')+'</div>';
+@@ -36,15 +36,15 @@ export function renderBuildSlot(v){
+ export function renderFacilityUse(v){
+  const rest=v.hasRest?'<section class="facility-operation"><div class="facility-section-head"><h3>让伙伴歇息</h3><span>免费 · '+(v.rest===Infinity?'完全恢复':'最多恢复 '+v.rest+' 生命')+'</span></div><div class="facility-pet-list">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></section>':'';
+  const work=v.work?'<section class="facility-operation"><div class="facility-section-head"><h3>制作捕捉器</h3><span class="facility-state '+(!v.canCraft?'blocked':'')+'">'+esc(v.craftReason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="capture" aria-hidden="true"></span><div><b>捕捉器 +1</b><small>持有 '+v.capture+(v.canCraft?' → '+(v.capture+1):'')+' · 制作上限 12</small></div></div>'+materialRows(v.craftCost)+'<button class="home-primary" id="parcelCraft" data-use-build="craft" '+(!v.canCraft?'disabled':'')+'>确认制作 1 枚</button></section>':'';
+- const bridge=v.lifeRecipe==='bridge'&&v.bridge,lamp=v.lifeRecipe==='lamp'&&v.lamp,lifeSelected=bridge||lamp||v.lifeCraft;
+- const recipeName=bridge?'绒纹桥绳套件':lamp?'荫铃旅灯':'林野护理包',recipeKey=bridge?'mistWeaveKit':lamp?'fieldLamp':'wildCareKit',recipeUse=bridge?'一次架设 · 溪雾谷永久联络桥':lamp?'耐用照明 · 夜路和洞窟':'非战斗恢复 42 生命';
+- const known=[['care','wildCareKit','林野护理包'],...(v.bridge?[['bridge','mistWeaveKit','绒纹桥绳']]:[]),...(v.lamp?[['lamp','fieldLamp','荫铃旅灯']]:[])];
++ const bridge=v.lifeRecipe==='bridge'&&v.bridge,lamp=v.lifeRecipe==='lamp'&&v.lamp,camp=v.lifeRecipe==='camp'&&v.camp,lifeSelected=bridge||lamp||camp||v.lifeCraft;
++ const recipeName=bridge?'绒纹桥绳套件':lamp?'荫铃旅灯':camp?'绒帆露营包':'林野护理包',recipeKey=bridge?'mistWeaveKit':lamp?'fieldLamp':camp?'fieldCampKit':'wildCareKit',recipeUse=bridge?'一次架设 · 溪雾谷永久联络桥':lamp?'耐用照明 · 夜路和洞窟':camp?'可移动耐用营具 · 随身伙伴休息':'非战斗恢复 42 生命';
++ const known=[['care','wildCareKit','林野护理包'],...(v.bridge?[['bridge','mistWeaveKit','绒纹桥绳']]:[]),...(v.lamp?[['lamp','fieldLamp','荫铃旅灯']]:[]),...(v.camp?[['camp','fieldCampKit','绒帆露营']]:[])];
+  const choices=known.length>1?'<div class="facility-recipe-tabs" role="group" aria-label="生活特产配方">'+known.map(([key,art,name])=>'<button type="button" data-life-recipe="'+key+'" aria-pressed="'+(v.lifeRecipe===key)+'"><span data-home-item-art="'+art+'" aria-hidden="true"></span><b>'+name+'</b></button>').join('')+'</div>':'';
+- const singleton=!!(bridge||lamp),owned=singleton&&lifeSelected?.amount>=1,complete=!!lifeSelected?.built;
++ const singleton=!!(bridge||lamp||camp),owned=singleton&&lifeSelected?.amount>=1,complete=!!lifeSelected?.built;
+  const resultLabel=complete?'联络桥已架设':owned?recipeName+'已备好':recipeName+' +1';
+- const buttonLabel=complete?'联络桥已架设':owned?(lamp?'已拥有旅灯':'套件已备好'):bridge?'制作桥绳套件':lamp?'制作荫铃旅灯':'制作护理包';
+- const hint=bridge?'持有套件到溪雾谷桥桩安装。无需重复制造，普通战斗不掉落两种特产。':lamp?'在行囊里点亮或收起旅灯。无消耗燃料，不影响战斗数值。':'两种材料来自种植与牧作，不是普通战斗掉落。';
+- const life=lifeSelected?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · '+recipeName+'</h3><span class="facility-state '+(!lifeSelected.can?'blocked':'')+'">'+esc(lifeSelected.reason)+'</span></div>'+choices+'<div class="facility-craft-product"><span data-home-item-art="'+recipeKey+'" aria-hidden="true"></span><div><b>'+resultLabel+'</b><small>'+recipeUse+' · 持有 '+lifeSelected.amount+'</small></div></div>'+(complete?'<p class="home-note">联络桥已经架好，无需任何追加材料。</p>':owned?'<p class="home-note">'+(lamp?'旅灯已在行囊，可以随时点亮。':'套件已在行囊，可以出发去溪雾谷。')+'</p>':'<div class="facility-materials">'+lifeSelected.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div>')+'<button class="home-primary" id="'+(bridge?'lifeBridgeCraft':lamp?'lifeLampCraft':'lifeCareCraft')+'" '+(lifeSelected.can?'':'disabled')+'>'+buttonLabel+'</button><p class="home-note">'+hint+'</p></section>':'';
++ const buttonLabel=complete?'联络桥已架设':owned?(lamp?'已拥有旅灯':camp?'已拥有露营包':'套件已备好'):bridge?'制作桥绳套件':lamp?'制作荫铃旅灯':camp?'制作绒帆露营包':'制作护理包';
++ const hint=bridge?'持有套件到溪雾谷桥桩安装。无需重复制造，普通战斗不掉落两种特产。':lamp?'在行囊里点亮或收起旅灯。无消耗燃料，不影响战斗数值。':camp?'营具可在安全歇脚地搭起与收纳。同一时间仅能搭一处，不重复消耗资源。':'两种材料来自种植与牧作，不是普通战斗掉落。';
++ const life=lifeSelected?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · '+recipeName+'</h3><span class="facility-state '+(!lifeSelected.can?'blocked':'')+'">'+esc(lifeSelected.reason)+'</span></div>'+choices+'<div class="facility-craft-product"><span data-home-item-art="'+recipeKey+'" aria-hidden="true"></span><div><b>'+resultLabel+'</b><small>'+recipeUse+' · 持有 '+lifeSelected.amount+'</small></div></div>'+(complete?'<p class="home-note">联络桥已经架好，无需任何追加材料。</p>':owned?'<p class="home-note">'+(lamp?'旅灯已在行囊，可以随时点亮。':camp?(camp.active?'现已搭营：'+camp.active.name:'露营包已在行囊，去任何一处安全歇脚地。'):'套件已在行囊，可以出发去溪雾谷。')+'</p>':'<div class="facility-materials">'+lifeSelected.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div>')+'<button class="home-primary" id="'+(bridge?'lifeBridgeCraft':lamp?'lifeLampCraft':camp?'lifeCampCraft':'lifeCareCraft')+'" '+(lifeSelected.can?'':'disabled')+'>'+buttonLabel+'</button><p class="home-note">'+hint+'</p></section>':'';
+ 
+  const observe=!rest&&!work?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
+  const maintenance=v.slot?'<section class="facility-maintenance"><div><h3>拆除设施</h3><p>空出当前石板，返还全部建造材料。</p></div>'+materialRows(v.refund,{refund:true})+'<button data-remove-build>拆除并返还材料</button></section>':'<p class="home-note">如需移动、转向或拆除，请回到庭院规划台。</p>';
+diff --git a/src/field-camp-view.mjs b/src/field-camp-view.mjs
+new file mode 100644
+index 0000000..8ffd52f
+--- /dev/null
++++ b/src/field-camp-view.mjs
+@@ -0,0 +1,11 @@
++const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++export function renderFieldCamp(v){
++ if(!v?.p)return '';
++ const status=v.here?'营地已搭好':v.at?'营具留在另一处':v.owned?'可搭营':'尚未制作营具';
++ const lead=v.here?'帆布挡住了风。带着伙伴回到这片歇脚地，就能在旅行间隙安静休息。':v.at?'同一套露营包已经在别处搭成营地。需回原地收起后再来。':v.owned?'这里的地面平整，旧石圈仍在。你可以支起这套营具，不需要再次消耗纤丝。':'过去的旅人曾在这片平地过夜。种养特产可以制作绒帆露营包，之后就能在这里扎营。';
++ const artwork='<div class="camp-preview" data-camp-art aria-hidden="true"></div>';
++ const use=v.here?'<div class="camp-pets">'+v.pets.map(p=>'<article class="camp-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+'</b><div class="camp-bar"><i style="width:'+(p.max>0?100*p.hp/p.max:0)+'%"></i></div><small>'+p.hp+' / '+p.max+(p.hp<p.max?' → '+p.after:'')+'</small></div><strong>'+(p.hp<p.max?'+'+(p.max-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="campRest" '+(v.canRest?'':'disabled')+'>'+(v.canRest?'让随身伙伴休息 · 免费':'随身伙伴已是满血')+'</button><button class="camp-secondary" id="campPack" '+(v.canPack?'':'disabled')+'>收起营具 · 不消耗材料</button>'+(v.inside?'<p class="home-note">先走到棚外的旧石圈前，再收起营具。</p>':''):
++ '<button class="home-primary" id="campDeploy" '+(v.canDeploy?'':'disabled')+'>'+(v.at?'营具留在另一处':v.owned?v.inside?'先站到石圈外':'搭起营地':'尚未制作露营包')+'</button>'+
++ (v.at?'<p class="camp-location">当前：'+esc(v.at.name)+'</p>':!v.owned?'<p class="camp-location">回家园手作工作台：月绒纤丝 ×1、晴绒细纤 ×1、暖绒纤芯 ×2、木材 ×2。</p>':'');
++ return '<div class="homestead-ledger camp-ledger"><header class="camp-header"><div><small>旅行 · 安全歇脚地</small><h2>'+esc(v.p.name)+'</h2><p>'+esc(lead)+'</p></div><span class="camp-status">'+esc(status)+'</span></header><div class="camp-layout"><section class="camp-vista">'+artwork+'<div class="camp-vista-label"><span>绒帆露营 · 一处可移动营地</span><span>非战斗</span></div></section><section class="camp-actions"><h3>'+(v.here?'旅途休息':'营具准备')+'</h3>'+use+'</section></div><p class="home-note">营地只恢复随身伙伴，不提供战斗免伤、临时数值或远程饲养中心。收起后可在其他歇脚地重新搭建。</p></div>';
++}
+diff --git a/src/field-camp.mjs b/src/field-camp.mjs
+new file mode 100644
+index 0000000..b0c143b
+--- /dev/null
++++ b/src/field-camp.mjs
+@@ -0,0 +1,136 @@
++// A durable, movable field shelter made of selected farm/ranch products.
++// Each clearing is honestly reachable and has its own ground support.
++import {box} from './render.mjs';
++import {MAT} from './render-lighting.mjs';
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {packRotation} from './pose.mjs';
++
++export const CAMP_SITES=Object.freeze([
++ Object.freeze({id:'woodland',name:'绒灯西林 · 南林歇脚地',x:-115,z:108.5,approachZ:106.35}),
++ Object.freeze({id:'southwind',name:'南风草岭 · 南路歇脚地',x:30,z:97.5,approachZ:95.35})
++]);
++export const CAMP_BY_ID=Object.freeze(Object.fromEntries(CAMP_SITES.map(q=>[q.id,q])));
++export const CAMP_SEEN='field-camp:seen';
++export function restoreCampHome(h){
++ h.fieldCampKit=Number.isFinite(h.fieldCampKit)&&h.fieldCampKit>=1?1:0;
++ h.fieldCampAt=h.fieldCampKit&&CAMP_BY_ID[h.fieldCampAt]?h.fieldCampAt:null;return h;
++}
++export const campAt=s=>s?.home?.fieldCampKit===1?CAMP_BY_ID[s.home.fieldCampAt]||null:null;
++export const campKitKnown=s=>!!(s?.sideFacts?.[CAMP_SEEN]||s?.home?.fieldCampKit===1||s?.home?.unlocks?.moonFleece&&s?.home?.unlocks?.sunFlax&&s?.home?.ranch?.pasture?.built);
++export function campSiteModel(p,ground){return {id:'field-camp-'+p.id,kind:'fieldCamp',campId:p.id,n:'歇脚地',x:p.x,z:p.approachZ,y:ground(p.x,p.approachZ)+.04};}
++export function campReachable(p,player,ground){
++ if(!p||!player)return false;const s=campSiteModel(p,ground);
++ return Math.hypot(player.x-s.x,player.z-s.z)<=2.15&&Math.abs(player.y-ground(player.x,player.z))<.65&&Math.abs(player.y-s.y)<.68;
++}
++export const campInside=(p,player)=>Math.abs(player.x-p.x)<1.53&&Math.abs(player.z-p.z)<1.30;
++export function campSiteLabel(s,p){const q=campAt(s);return q?.id===p.id?'绒帆营地':s?.home?.fieldCampKit===1&&!q?'支起绒帆营地':'查看歇脚地';}
++export function inspectCamp(s,p){
++ if(!s?.home||!p||s.sideFacts?.[CAMP_SEEN])return false;
++ s.sideFacts??={};s.sideFacts[CAMP_SEEN]=true;return true;
++}
++export function campView(s,id,player,ground){
++ const p=CAMP_BY_ID[id],at=campAt(s),owned=s?.home?.fieldCampKit===1,here=at?.id===id,reach=campReachable(p,player,ground);
++ const canDeploy=!!(owned&&!at&&reach&&!campInside(p,player)),canPack=!!(here&&reach&&!campInside(p,player)),pets=(s?.party||[]).map(q=>({name:q.n,id:q.id,species:q.species,hp:q.hp,max:q.maxHp,after:q.maxHp}));
++ const canRest=!!(here&&reach&&pets.some(q=>q.hp<q.max));
++ return {p,at,owned,here,reach,canDeploy,canPack,canRest,pets,inside:!!p&&!!player&&campInside(p,player),
++  state:here?'营地已搭好':at?'营具留在另一处':owned?'可搭营':'尚未制作营具'};
++}
++export function deployCamp(s,id,player,ground){
++ const v=campView(s,id,player,ground);if(!v.canDeploy)return false;
++ s.home.fieldCampAt=id;return true;
++}
++export function packCamp(s,id,player,ground){
++ const v=campView(s,id,player,ground);if(!v.canPack)return false;
++ s.home.fieldCampAt=null;return true;
++}
++export function restAtCamp(s,id,player,ground){
++ const v=campView(s,id,player,ground);if(!v.canRest)return false;
++ // Only the player's carried pets, not the full storage facility. No
++ // action points, contract bonuses or enemy state are modified.
++ for(const q of s.party||[])q.hp=q.maxHp;
++ return true;
++}
++export function campSolids(s,ground){
++ const p=campAt(s);if(!p)return [];const {x,z}=p,y=ground(x,z),arr=[];
++ for(const X of [-1.31,1.31])for(const Z of [-1.04,1.04])arr.push({x:x+X,z:z+Z,y:ground(x+X,z+Z),sx:.18,sz:.18,h:2.6,landmark:true});
++ // Open north entry; rear fabric windbreak and small low supply crate.
++ arr.push({x,z:z+1.08,y,sx:2.62,sz:.13,h:1.40,landmark:true});
++ arr.push({x:x+.82,z:z+.58,y,sx:.60,sz:.45,h:.38,landmark:true});
++ // The real roof is high enough that a normally sized traveler and
++ // companions can enter; conservative overhead slab stays above them.
++ arr.push({x,z,y:y+2.58,sx:2.84,sz:2.46,h:.58,landmark:true});
++ return arr;
++}
++export function drawCampKit(B){
++ const F=facetTag(0),H=hullTag(0),teal='#71988d',sand='#cbb48c',brass='#d4b87d',wood='#a78563';
++ // Round folded canvas, visible multiple wraps and two bound poles.
++ for(let i=0;i<8;i++){const a=i*Math.PI/4;B(-.08+Math.cos(a)*.16,.20+Math.sin(a)*.142,0,.13,.12,.49,i%2?teal:'#89aaa0',a,F);}
++ B(-.08,.20,0,.31,.30,.49,teal,0,H);
++ for(const z of [-.225,.225]){B(-.08,.20,z,.32,.27,.07,sand,0,F);B(-.08,.20,z+Math.sign(z)*.04,.18,.14,.022,'#806f58',0,H);B(-.08,.20,z+Math.sign(z)*.052,.075,.063,.015,brass,0,H);}
++ for(const X of [.20,.29]){B(X,.11,.01,.078,.08,.62,wood,0,F);B(X,.11,-.315,.084,.086,.055,brass,0,F);}
++ for(const z of [-.15,.15]){B(.04,.22,z,.07,.33,.09,'#887453',0,F);B(.04,.38,z,.12,.045,.11,brass,0,F);}
++ B(-.12,.382,0,.24,.055,.08,'#d1b680',0,F);
++}
++export function fieldCampModels(out,s,time,player,ground,boxFn=box){
++ const here=campAt(s),F=facetTag(MAT.WOOD),H=hullTag(MAT.WOOD),cloth=facetTag(0);
++ const B=(x,y,z,w,h,d,c,r=0,tag=F)=>boxFn(out,x,y,z,w,h,d,c,r,tag);
++ for(const p of CAMP_SITES){
++  if(Math.hypot(player.x-p.x,player.z-p.z)>48)continue;const {x,z}=p,y=ground(x,z);
++  // The little clearing is framed by worn stones, unobtrusive and low
++  // enough to walk over, with a travel stake at the front.
++  for(const [i,X,Z] of [[0,-1.65,-1.45],[1,1.65,-1.45],[2,-1.65,1.45],[3,1.65,1.45]]){
++   const Y=ground(x+X,z+Z);B(x+X,Y+.065,z+Z,.44,.13,.31,i%2?'#9d9c8b':'#86958c',.3+i*.4,hullTag(MAT.STONE));
++  }
++  B(x-1.62,ground(x-1.62,p.approachZ)+.23,p.approachZ,.09,.46,.09,'#877457');
++  B(x-1.62,ground(x-1.62,p.approachZ)+.49,p.approachZ,.28,.16,.055,'#bea67c',0,F);
++  if(here?.id!==p.id)continue;
++  const base='#9f8662',teal='#73958b',pale='#d0ba91',dark='#465f60',trim='#bd9a61';
++  // Real standing-height open shelter with four tapered posts and a
++  // roof whose pitched halves follow their ridge rather than an opaque cube.
++  for(const X of [-1.31,1.31])for(const Z of [-1.04,1.04]){
++   const yy=ground(x+X,z+Z);B(x+X,(yy+y+2.58)*.5,z+Z,.14,y+2.58-yy,.14,base,0,F);
++   B(x+X,y+2.53,z+Z,.22,.14,.18,trim,0,F);B(x+X,yy+.10,z+Z,.22,.20,.22,'#6d776d',0,hullTag(MAT.STONE));
++  }
++  const roofTag=facetTag(0),roofPitch=-Math.atan2(.52,1.48);
++  for(const side of [-1,1]){
++   // Two large eave halves, overlapping fabric seam, warm lining.
++   const X=side*.70,yy=y+2.84,roll=side*roofPitch;
++   B(x+X,yy,z,1.57,.12,2.55,teal,packRotation(0,0,roll),roofTag);
++   B(x+X,yy+.065,z,1.55,.024,2.45,pale,packRotation(0,0,roll),cloth);
++   for(const Z of [-1.22,1.22])B(x+X,yy-.004,z+Z,1.58,.077,.10,dark,packRotation(0,0,roll),F);
++   B(x+side*1.40,y+2.60,z,.16,.12,2.55,base,0,F);
++  }
++  B(x,y+3.11,z,.12,.11,2.56,base,0,F);B(x,y+3.18,z,.18,.075,2.53,trim,0,F);
++  B(x,y+1.55,z+1.08,2.59,.12,.14,base);
++  B(x,y+.79,z+1.08,2.56,1.33,.065,dark,0,cloth);
++  for(let i=0;i<5;i++)B(x+(i-2)*.48,y+.78,z+1.04,.045,1.30,.028,pale,0,cloth);
++  // Two padded places to rest with a woven flooring rug on the native
++  // ground. It never creates a hidden raised floor or new road barrier.
++  B(x,y+.046,z-.02,2.08,.075,1.78,'#a2a28a',0,cloth);
++  for(const X of [-.94,.94])B(x+X,y+.091,z-.02,.11,.021,1.74,teal,0,cloth);
++  for(const X of [-.52,.14]){B(x+X,y+.125,z+.03,.52,.105,1.26,'#d1b89a',0,H);B(x+X,y+.21,z+.52,.49,.14,.29,pale,0,H);B(x+X,y+.196,z-.44,.52,.05,.33,teal,0,cloth);}
++  B(x+.82,y+.19,z+.58,.58,.38,.43,base,0,F);B(x+.82,y+.40,z+.58,.60,.07,.44,teal,0,F);B(x+.82,y+.25,z+.34,.16,.11,.045,trim);
++  B(x-.88,y+.18,z+.72,.23,.32,.22,dark,0,H);B(x-.88,y+.32,z+.72,.24,.30,.23,'#e4d199',0,hullTag(.35));B(x-.88,y+.49,z+.72,.28,.09,.28,trim,0,F);
++  // Two low brass poles and tie bands; no dangling interactive overlay.
++  for(const X of [-1.31,1.31]){const a=.04*Math.sin(time*2.0+X);B(x+X,y+2.27,z-1.04,.36,.13,.07,pale,packRotation(0,0,a),cloth);}
++ }
++}
++
++export function campPreviewBoxes(){
++ const p=CAMP_SITES[0],out=[],s={home:{fieldCampKit:1,fieldCampAt:p.id}};
++ fieldCampModels(out,s,0,p,()=>0,(o,x,y,z,...a)=>box(o,x-p.x,y,z-p.z,...a));return out;
++}
++export function campPlaces(s){
++ if(!campKitKnown(s))return [];
++ const active=campAt(s);
++ return CAMP_SITES.map(p=>({id:'field-camp-'+p.id,n:active?.id===p.id?'绒帆营地 · '+p.name.split(' · ')[0]:p.name,x:p.x,z:p.approachZ}));
++}
++export function campJournal(s){
++ if(!campKitKnown(s))return '';
++ const at=campAt(s);
++ return '<div class="quest-choice"><b>绒帆营具</b><p>'+(at?'现在搭在'+at.name+'。可以在那里休息或收起。':'绒灯西林南林、南风草岭南路各有一处安全歇脚地。营具由种养特产制成，搭起后随身伙伴可以休息。')+'</p></div>';
++}
++export function campLight(s,player,ground){
++ const p=campAt(s);if(!p||!player||Math.hypot(p.x-player.x,p.z-player.z)>14)return null;
++ return {x:p.x-.88,y:ground(p.x,p.z)+.34,z:p.z+.72,color:[1,.86,.62],power:.52};
++}
+diff --git a/src/home.mjs b/src/home.mjs
+index f052612..d0a75b6 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -1,3 +1,4 @@
++import {restoreCampHome} from './field-camp.mjs';
+ import {initialCultivarFields,restoreCultivarInventory,seedAmount,takeSeed} from './cultivar-economy.mjs';
+ import {STARTER_FURNITURE,STARTER_PAD_LIFT,STARTER_LANTERN_LIGHT,starterFurnitureSolids,starterFurniture} from './home-starting-furniture.mjs';
+ import {ECOTONE_NODE} from './sun-ecotone.mjs';
+@@ -35,14 +36,14 @@ export const GOODS={
+  waystation:{n:'旅人协作工棚',parcelOnly:true,footprint:[2,2],need:{wood:6,stone:3,fiber:2},desc:'开放式旅伴工棚，既能让整个队伍歇息，也可制作捕捉器。占四格拓建庭院，使用牧栏纤绒。',size:[5.3,5.1]},
+  table:{n:'手作工作台',need:{wood:3,stone:1},desc:'用少量木材和矿石制作捕捉器。',size:[1.7,1.1]}
+ };
+-export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,mistWeaveKit:0,fieldLamp:0,fieldLampLit:false,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
++export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,mistWeaveKit:0,fieldLamp:0,fieldLampLit:false,fieldCampKit:0,fieldCampAt:null,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
+ // Preserve valid older save content and provide missing legacy collections.
+ export function restoreHome(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return newHome();
+  const defaults=newHome(),h={...defaults,...raw};
+  for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit','mistWeaveKit','fieldLamp'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
+  for(const k of ['plots','plotKinds','plotCare','harvestCounts','builds','nodes','unlocks'])if(!h[k]||typeof h[k]!=='object'||Array.isArray(h[k]))h[k]={};
+- restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.fieldLamp=Math.min(1,Math.floor(h.fieldLamp));h.fieldLampLit=h.fieldLamp===1&&h.fieldLampLit===true;h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
++ restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.fieldLamp=Math.min(1,Math.floor(h.fieldLamp));h.fieldLampLit=h.fieldLamp===1&&h.fieldLampLit===true;restoreCampHome(h);h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
+ }
+ export function claim(h){if(h.claimed)return false;h.claimed=true;return true;}
+ export function gather(h,node){let prev=h.nodes[node.id];if(prev!==undefined&&h.clock-prev<100)return false;h.nodes[node.id]=h.clock;h[node.type]+=nodeAmount(node.type);return true;}
+diff --git a/src/inventory-art.mjs b/src/inventory-art.mjs
+index b752f01..3578476 100644
+--- a/src/inventory-art.mjs
++++ b/src/inventory-art.mjs
+@@ -5,6 +5,7 @@ import {box} from './render.mjs';
+ import {itemPreviewBoxes} from './item-models.mjs';
+ import {LIFE_MATERIALS} from './cultivar-economy.mjs';
+ import {drawTravelLamp} from './travel-lamp-art.mjs';
++import {drawCampKit} from './field-camp.mjs';
+ import {facetTag,hullTag} from './faceted-geometry.mjs';
+ const F=facetTag(0),H=hullTag(0);
+ export function inventoryArtBoxes(kind){
+@@ -98,6 +99,7 @@ export function inventoryArtBoxes(kind){
+   }
+   B(.23,.347,.025,.095,.055,.23,'#839780',.15,F);B(.32,.27,.11,.085,.055,.11,'#ddce9a',.5,F);
+  }else if(kind==='fieldLamp'){drawTravelLamp((...a)=>B(...a.slice(0,9)),true);
++ }else if(kind==='fieldCampKit'){drawCampKit(B);
+  }else return itemPreviewBoxes(kind);
+  return p;
+ }
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index 87f2cfe..c6ca0e2 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,10 +1,10 @@
+ import {LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
+-import {bridgeKitKnown,MIST_WEAVE_BUILT,travelLampKnown,travelLampPreview} from './life-craft.mjs';
++import {bridgeKitKnown,MIST_WEAVE_BUILT,travelLampKnown,travelLampPreview,campKitKnown,campKitPreview} from './life-craft.mjs';
+ 
+ const tabs=[['all','全部'],['supplies','旅途补给'],['materials','家园材料']];
+ const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+-const lifeUse={rootGel:'在手作台与暖绒纤芯制成林野护理包。',shadeNectar:'在手作台与月绒纤丝制成荫铃旅灯。',moonLint:'可织成绒纹桥绳套件或荫铃旅灯。',sunLint:'在手作台与月绒纤丝、木材制成绒纹桥绳套件。'};
++const lifeUse={rootGel:'在手作台与暖绒纤芯制成林野护理包。',shadeNectar:'在手作台与月绒纤丝制成荫铃旅灯。',moonLint:'可用于绒纹桥绳、荫铃旅灯或露营包。',sunLint:'与月绒纤丝等特产制成绒纹桥绳或露营包。'};
+ const uses={
+  capture:{label:'野外结伴',where:'战斗 · 收服',note:'在战斗里选择收服；先削弱目标更容易结伴。此处不会消耗捕捉器。'},
+  berry:{label:'补充体力',where:'喂养 · 陪伴',note:'离开战斗后给自己的伙伴喂食；也可在野外对温和生灵友好使用。'},
+@@ -14,14 +14,15 @@ const uses={
+  stone:{label:'建筑资源',where:'家园 · 工坊',note:'在家园建设和制作时与其他材料一并消耗。'},
+  fiber:{label:'牧作资源',where:'家园 · 牧栏',note:'收取牧栏产品后用于纤绒休憩亭建造，不在行囊直接使用。'},
+  warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'拥有合适温绒伙伴后在牧栏整理纤芯，可用于生活制造。'},
++ fieldCampKit:{label:'远行器具',where:'大世界 · 安全歇脚地',note:'前往绒灯西林南林或南风草岭南路的歇脚地按 E。仅有一套营具，需收起旧营地才可换地方。'},
+  fieldLamp:{label:'远行器具',where:'旅行 · 挂在旅包边',note:'从行囊点亮或收起。光线照在真实夜路和附近物体上，不改变战斗数值与剧情门槛。'},
+  mistWeaveKit:{label:'远行器具',where:'溪雾谷 · 西岸或旧渡石桥桩',note:'持有套件后到桥桩按 E，确认架设。联络桥永久保留，无需重复制造。原岸路和渡石仍可通行。'},
+  wildCareKit:{label:'生活专属护理',where:'喂养 · 工作台',note:'苔铃菌髓和暖绒纤芯由家园种养取得，普通战斗不掉落成品。'},
+  ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{label:(k.endsWith('Seed')||k==='rootSpore')?'稀有种源':'生活特产',where:(k.endsWith('Seed')||k==='rootSpore')?'家园 · 专属作物':'家园 · 生活制造',note:lifeUse?.[k]||(k.endsWith('Seed')||k==='rootSpore'?'到田边按 E，选择对应的作物播种。':q.desc)}])),
+ };
+ export function inventoryItems(state){
+- const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[]),...(travelLampKnown(state)?['fieldLamp']:[])];
+- return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:uses[key]}));
++ const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[]),...(travelLampKnown(state)?['fieldLamp']:[]),...(campKitKnown(state)?['fieldCampKit']:[])];
++ return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:key==='fieldCampKit'&&campKitPreview(state).active?{...uses[key],note:'营具当前搭在'+campKitPreview(state).active.name+'。需要回去收起后再换地方。'}:uses[key]}));
+ }
+ export function resolveInventory(state,category='all',selected=''){
+  const items=inventoryItems(state);
+diff --git a/src/item-models.mjs b/src/item-models.mjs
+index 89cc210..21be0ba 100644
+--- a/src/item-models.mjs
++++ b/src/item-models.mjs
+@@ -4,6 +4,7 @@ import {LIFE_WORK_ITEMS} from './life-craft.mjs';
+ // UI thumbnails. Shared shapes provide immediate recognition.
+ import {box} from './render.mjs';
+ import {drawTravelLamp} from './travel-lamp-art.mjs';
++import {drawCampKit} from './field-camp.mjs';
+ export const ITEMS={
+  ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{n:q.name,group:q.group,desc:q.desc,color:q.color}])),...LIFE_WORK_ITEMS,
+  capture:{n:'捕捉器',group:'supplies',desc:'在战斗中弱化野生生灵或施加状态后使用。温和伙伴也可以不用捕捉器，友好结伴。',color:'#d8c191'},
+@@ -67,6 +68,7 @@ export function makeItem(B,k){
+   for(let i=0;i<3;i++)B(.19,.13+i*.075,.02,.19,.095,.25,i%2?'#afc0a3':'#d0c9a3',i*.13);
+   B(.19,.455-.08,.02,.13,.07,.10,'#b38e60');B(-.07,.27,.19,.10,.055,.037,'#d9b47b');
+  }else if(k==='fieldLamp'){drawTravelLamp((...a)=>B(...a.slice(0,9)),true);
++ }else if(k==='fieldCampKit'){drawCampKit(B);
+  }else if(k==='wood'){
+   for(const [x,y,z] of [[-.14,.11,.03],[.16,.11,.02],[0,.32,.025]]){
+    B(x,y,z,.24,.21,.62,'#9c7e60');
+diff --git a/src/life-craft.mjs b/src/life-craft.mjs
+index 8a3aa0d..e94ed97 100644
+--- a/src/life-craft.mjs
++++ b/src/life-craft.mjs
+@@ -1,3 +1,4 @@
++import {campAt,campKitKnown} from './field-camp.mjs';
+ // First example of genuinely lifestyle-exclusive manufacture: the plant
+ // residue and the suitable ranch worker's naturally shed warm down both
+ // come from the player's home activities, never ordinary battle loot.
+@@ -6,7 +7,8 @@ export const LIFE_WORK_ITEMS=Object.freeze({
+  warmDown:{n:'暖绒纤芯',group:'materials',color:'#d8a67a',desc:'暖绒型伙伴在暖草牧栏休憩时留下的柔软纤芯。来自实际牧作，与普通纤料不同。'},
+  wildCareKit:{n:CARE_KIT.name,group:'supplies',color:'#dabf91',heal:CARE_KIT.heal,desc:CARE_KIT.desc},
+  mistWeaveKit:{n:'绒纹桥绳套件',group:'materials',color:'#bdd0aa',desc:'月绒纤丝缠合晴绒细纤，配上折叠桥板。可在溪雾谷的旧桥桩架设一处永久联络桥。'},
+- fieldLamp:{n:'荫铃旅灯',group:'materials',color:'#d7ca91',desc:'荫铃花露的微光浸润月绒纤芯，封在青铜小灯里。挂在旅包边，照亮夜路。可随时点亮或收起，不消耗重复燃料。'}
++ fieldLamp:{n:'荫铃旅灯',group:'materials',color:'#d7ca91',desc:'荫铃花露的微光浸润月绒纤芯，封在青铜小灯里。挂在旅包边，照亮夜路。可随时点亮或收起，不消耗重复燃料。'},
++ fieldCampKit:{n:'绒帆露营包',group:'materials',color:'#9cbaac',desc:'以月绒纤丝和晴绒细纤织成风帆，暖绒纤芯作铺垫。可以在安全歇脚地搭起可收起的营地，让随身伙伴免费恢复体力。'}
+ });
+ export function lifeCraftPreview(state){
+  const h=state?.home||{},amount=Math.max(0,Math.floor(Number(h.wildCareKit)||0)),cost=Object.entries(CARE_KIT.need).map(([key,need])=>({key,name:key==='rootGel'?'苔铃菌髓':'暖绒纤芯',need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:key==='rootGel'?'种下伏根林径的苔铃菌孢囊':'暖草牧栏安排合适的暖绒伙伴'}));
+@@ -55,3 +57,18 @@ export function toggleTravelLamp(s){
+  const h=s?.home;if(!h||h.fieldLamp!==1)return {ok:false,lit:false};
+  h.fieldLampLit=!h.fieldLampLit;return {ok:true,lit:h.fieldLampLit};
+ }
++
++
++// One durable pack; only the safe clearing receives the actual shelter.
++export const CAMP_KIT=Object.freeze({key:'fieldCampKit',name:'绒帆露营包',need:{moonLint:1,sunLint:1,warmDown:2,wood:2},limit:1});
++export {campKitKnown};
++export function campKitPreview(s){
++ const h=s?.home||{},known=campKitKnown(s),amount=h.fieldCampKit===1?1:0,active=campAt(s),names={moonLint:'月绒纤丝',sunLint:'晴绒细纤',warmDown:'暖绒纤芯',wood:'木材'},sources={moonLint:'绒灯西林月绒花培育',sunLint:'晴穗村晴绒穗培育',warmDown:'暖草牧栏安排暖绒伙伴',wood:'采集或伙伴拾材'};
++ const cost=Object.entries(CAMP_KIT.need).map(([key,need])=>({key,name:names[key],need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:sources[key]}));
++ const reason=!known?'尚未学会配方':!h.claimed?'先领取家园':amount?'已拥有露营包':cost.some(x=>x.amount<x.need)?'缺少生活特产':'可制作';
++ return {known,amount,active,cost,reason,can:reason==='可制作',limit:1};
++}
++export function craftCampKit(s){
++ const v=campKitPreview(s),h=s?.home,work=Object.values(h?.builds||{}).includes('table')||h?.parcel?.placements?.some(p=>p.kind==='waystation');
++ if(!v.can||!work)return false;for(const c of v.cost)h[c.key]-=c.need;h.fieldCampKit=1;h.fieldCampAt=null;return true;
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index ba3a025..2df48c1 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,4 +1,6 @@
+-import {craftCareKit,craftBridgeKit,craftTravelLamp,toggleTravelLamp} from './life-craft.mjs';
++import {CAMP_SITES,CAMP_BY_ID,campSiteModel,campSiteLabel,campReachable,inspectCamp,campView,deployCamp,packCamp,restAtCamp,campSolids,fieldCampModels,campPreviewBoxes,campPlaces,campJournal,campLight} from './field-camp.mjs';
++import {renderFieldCamp} from './field-camp-view.mjs';
++import {craftCareKit,craftBridgeKit,craftTravelLamp,toggleTravelLamp,craftCampKit} from './life-craft.mjs';
+ import {travelLampLight,withTravelLampLight} from './travel-lamp-art.mjs';
+ import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from './mist-weave.mjs';
+ import {renderMistWeave} from './mist-weave-view.mjs';
+@@ -818,7 +820,7 @@ function nearest(shownId=null){
+  if(arrivalActive(state?.arrival)){const n=arrivalNearest();return shownId===null||n?.id===shownId?n:null;}
+  let guardianObserve=null;if(wardenArcScenery(state?.story)){const w=WILD.find(a=>a.story==='warden');if(w)guardianObserve={id:'guardian-observe',kind:'guardian-observe',n:'留意守钟兽',x:w.x,z:w.z,y:w.y,yaw:w.yaw,species:w.species,scale:w.scale};}
+  let q=null,dist=3.2,preferred=null,pdist=2.65,front=null,fdist=2.95,goal2=state?.story?.done?ch2Goal(state.story2):null,goal1=state?.story&&!state.story.done?mainObjective():null;
+- for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...(Math.hypot(player.x-SHADE_DRAIN.x,player.z-SHADE_DRAIN.z)<5&&!shadeDrainReady(state)?[shadeDrainSite(ground)]:[]),...(Math.hypot(player.x-MOON_RIDGE_SEED.x,player.z-MOON_RIDGE_SEED.z)<5&&!moonRidgeTaken(state)?[moonRidgeSite(ground)]:[]),...(Math.hypot(player.x+16.8,player.z-MIST_WEAVE.z)<10?mistWeaveSites(state,ground):[]),...NODES.filter(n=>availableNode(state?.home,n))]){
++ for(const source of [...NPC.filter(n=>n.id!==ARRIVAL.guideId||!state?.arrival?.legacy),...(Math.hypot(player.x-COMPANION_GARDEN.x,player.z-COMPANION_GARDEN.z)<15?gardenActors(state,time,ground,gardenCareFx,player):[]),...WILD.filter(w=>wildVisible(w)&&!w.entry),...(guardianObserve?[guardianObserve]:[]),...world.sites.filter(v=>(v.kind!=='story2Site'||ch2SiteVisible(state?.story2,v))&&(v.kind!=='landmarkPuzzle'||!['upper','reward'].includes(v.action)||!!state?.landmarks?.[v.landmark||GROTTO.id]?.open)),...parcelSites(state?.home,GOODS),...(Math.hypot(player.x-ROOT_YOUNG.x,player.z-ROOT_YOUNG.z)<5?[rootYoungSite(ground)]:[]),...(Math.hypot(player.x-SHADE_DRAIN.x,player.z-SHADE_DRAIN.z)<5&&!shadeDrainReady(state)?[shadeDrainSite(ground)]:[]),...(Math.hypot(player.x-MOON_RIDGE_SEED.x,player.z-MOON_RIDGE_SEED.z)<5&&!moonRidgeTaken(state)?[moonRidgeSite(ground)]:[]),...CAMP_SITES.filter(p=>Math.hypot(player.x-p.x,player.z-p.approachZ)<6).map(p=>campSiteModel(p,ground)),...(Math.hypot(player.x+16.8,player.z-MIST_WEAVE.z)<10?mistWeaveSites(state,ground):[]),...NODES.filter(n=>availableNode(state?.home,n))]){
+   const a=source.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang?clockRopeTarget(source):source;
+   if(!roostSitesVisible(state,a)||!windSiteVisible(state,a))continue;
+   if(!lakeRefugeCanTalk(state.story,a,player,(x,y,z,r)=>cameraClear(world,x,y,z,r)))continue;
+@@ -833,6 +835,7 @@ function nearest(shownId=null){
+    if(!visible)continue;
+   }
+   if(a.kind==='mistWeave'&&!mistWeaveReachable(a,player))continue;
++  if(a.kind==='fieldCamp'&&!campReachable(CAMP_BY_ID[a.campId],player,ground))continue;
+   if(a.kind==='survey-rest'&&!surveyRestReachable(player))continue;
+   if(a.kind==='contract-trial'&&(!contractTrialOpen(state)||Math.abs(player.y-CONTRACT_TRIAL.y)>.55))continue;
+   if(a.kind==='nest-survey'&&!nestSightOpen(state.story))continue;
+@@ -869,6 +872,7 @@ function interactionPresentation(n){
+  if(n?.id===ROOT_SEED.id||n?.id===ROOT_YOUNG.id)return {...n,n:rootSporeSiteLabel(state,n.id)};
+  if(n?.id===SHADE_SEED.id)return {...n,n:shadeBasinLabel(state,!shadeDrainFrame(state,time,shadeDrainRevealAt).seedVisible)};
+  if(n?.id===MOON_FLEECE_SEED.id)return {...n,n:'观察月绒花空壳'};
++ if(n?.kind==='fieldCamp')return {...n,n:campSiteLabel(state,CAMP_BY_ID[n.campId])};
+  if(n?.id==='bell'&&finaleTownEnabled(state?.story)&&!state.story.farewell.rang)return {...n,n:clockRopeReach(player,ground,(x,y,z,r)=>cameraClear(world,x,y,z,r))?'拉响晨钟':clockApproachCandidate(player,ground)?'靠近并拉响晨钟':'钟绳 · 铜纹脚踏板'};
+  if(n?.id===NORTH_RIDGE_SITES.roost.id&&state.sideFacts['north-ridge:harvest'])return {...n,n:'背风的草窝'};
+  if(n?.id===MIST_SITES.harvest.id&&state.sideFacts['mist-basin:harvest'])return {...n,n:'灯果新苗'};
+@@ -902,6 +906,18 @@ function mistWeavePanel(n){
+   sound.commandFeedback('confirm');toast('绒纹联络桥已架好。西岸与中央渡石可以直接通行。');
+  };
+ }
++function fieldCampPanel(n){
++ const p=CAMP_BY_ID[n.campId];if(!campReachable(p,player,ground))return;
++ if(inspectCamp(state,p))save();const v=campView(state,p.id,player,ground);
++ panel('旅行 · 野外营地',renderFieldCamp(v));drawHomeLedgerArt();
++ const art=$('panelBody').querySelector('[data-camp-art]');if(art)art.append(boxPortrait(campPreviewBoxes(),240,190));
++ $('panelBody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!campReachable(p,player,ground))return;
++  if(b.id==='campDeploy'){if(!deployCamp(state,p.id,player,ground)){fieldCampPanel(n);return;}
++   syncBuilds();ledgerOptional(state.journey,'camp:deployed');save();closePanel();gatherFx=beginBuildWork({...n,x:p.x,z:p.z},player,time,ground,'build','fiber');sound.commandFeedback('confirm');toast('绒帆营地已搭起。可以在这里让伙伴休息。');return;}
++  if(b.id==='campRest'){if(restAtCamp(state,p.id,player,ground)){setPartner();save();sound.commandFeedback('confirm');closePanel();toast('伙伴们在绒帆下歇息，体力恢复了。');}return;}
++  if(b.id==='campPack'){if(packCamp(state,p.id,player,ground)){syncBuilds();save();closePanel();gatherFx=beginBuildWork({...n,x:p.x,z:p.z},player,time,ground,'remove','fiber');sound.commandFeedback('confirm');toast('营具已经收好，可去另一处歇脚地。');}return;}
++ };
++}
+ function handleYard(n){
+  if(!['yard-keeper','yard-porter'].includes(n.id))return false;
+  if(!state.story?.yard&&state.story?.step>=YARD.sceneStep&&beginYard(state.story)){syncYardPeople();syncBuilds();save();}
+@@ -1569,6 +1585,7 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   openDialog('标石上的浅刻',['旧巡林路：向南，绕背风坡回听风树冠驿。朝西北，贴着灰岩去溪雾谷。','走林路的孩子，碰到伏在暖石上的生灵，记得从旁边绕过去。'],null,null,{...n,kind:'fieldIncident'});return;
+  }
+  if(n.kind==='mistWeave'){mistWeavePanel(n);return;}
++ if(n.kind==='fieldCamp'){fieldCampPanel(n);return;}
+  if(n.kind==='mistBasin'){
+   const q=mistBasinRecord(state,n.action);
+   if(q.first){ledgerOptional(state.journey,'mist-basin:found');save();}
+@@ -2142,7 +2159,7 @@ function openWildMeeting(w,u,risk,gentle){
+ }
+ function nextDialog(){if(!dialog||arrivalRepair||dialog.fieldReveal&&!dialog.fieldReveal.revealed)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+-function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
++function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行 · 野外营地'?'camp':title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({camp:'旅行 · 营地与休整',settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+ function graphicsLabel(){const g=renderer.graphics;const label=g.level==='auto'?'自动':g.level==='high'?'精致':'流畅';$('startGraphics').textContent='画质 · '+label;return label;}
+ function cycleGraphics(){const k=renderer.graphics.level;renderer.setQuality(k==='auto'?'high':k==='high'?'low':'auto');lastCanvasDraw=-Infinity;return graphicsLabel();}
+@@ -2393,7 +2410,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  const roost=roostState(state),roostDiscovery=roost.observed||roost.choice||roost.carrying||roost.wind?'<div class="quest-choice"><b>星种坡</b><small class="quest-badge">'+(roost.choice?(roost.choice==='shade'?'背风苗圃 · 栖蛾':'露天苗圃 · 留鹿'):roost.carrying?'已带上育种筐':'观察星绒种')+'</small><p>'+(roost.choice?'附近的野生精灵与新苗会继续生长。':'白色绒种沿坡散落；两处苗圃适合不同生灵。')+(roost.wind?' 石缝种子已取得。':'')+'</p></div>':'';
+  const mistDiscovery=state.sideFacts['mist-basin:seen']?'<div class="quest-choice"><b>溪雾谷</b><small class="quest-badge">'+(state.sideFacts['mist-basin:vista']?'远岸观景已记录':'北林水湾')+'</small><p>'+(state.sideFacts['mist-basin:harvest']?'已带回成熟灯果和种子，尚未成熟的嫩芽仍留在苔泥中。':'林场旧渡石通往远岸，西侧岸路也能绕行。')+'</p></div>':'';
+  const meadowDiscovery=state.sideFacts['meadow:sight']||state.sideFacts['meadow:weaver']||state.sideFacts['meadow:pods']?'<div class="quest-choice"><b>灯絮坡</b><p>'+(state.sideFacts['meadow:sight']?'在背风石座望见潮歌方向的草坡。':'')+'晨灯鹿在天然石门与老灯絮树之间迁行。'+(state.sideFacts['meadow:weaver']?'拾絮人的歇脚棚里，荞姨教了我灯絮绒灯的做法。':'')+(state.sideFacts['meadow:pods']?'从树下捡到风吹落的絮瓤。':'')+'</p></div>':'';
+- const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moon-trail']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'在北侧背风树根的分枝间解下饱满种籽；已能在家园种植月绒花。':state.sideFacts['woodland:moon-trail']?'花下空壳与沿北侧高坡飘动的绒丝提示：枝穹门背风树根可能留着熟种。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+mistWeaveJournal(state)+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
++ const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moon-trail']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'在北侧背风树根的分枝间解下饱满种籽；已能在家园种植月绒花。':state.sideFacts['woodland:moon-trail']?'花下空壳与沿北侧高坡飘动的绒丝提示：枝穹门背风树根可能留着熟种。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+mistWeaveJournal(state)+campJournal(state)+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
+  let body;
+  if(section==='journey')body='<div class="journal-section-head"><b>故事旅程</b><span>此刻去哪里，由你决定。</span></div>'+(state.story.done?ch2JournalHtml()+main1:main1)+'<div class="journal-focus">'+travelFocusButtons()+'<small>切换只影响导航，不改变故事进度或解锁。</small></div><h3>旅途见闻</h3>'+arrivalJournal(state.arrival,state.story,libraryExtraNote(state))+keepsakeJournal(state.story,state.arrival)+narrativeArcJournal(state.story)+(optionalCareAvailable(state.story)&&state.story.care>0?'<div class="quest-choice"><small>地方见闻 · 星灯疗养所</small><h3>桑辰的两盏灯</h3><p>'+(state.story.care===5?'两只幼兽都找到了熟悉的光。':state.story.care===4?'两只幼兽已安静下来，回前厅时可以告诉桑辰。':'有空时去护理室看看，两盏灯可以自由调整。')+'</p></div>':'')+libraryJournal(state)+roadJournal(state)+nestSurveyJournal(state.story)+farewellJournal(state.story)+(state.story.featherSeen?'<div class="quest-choice"><small>地方见闻 · 钟苔林</small><h3>褪色的羽毛</h3><p>羽毛从根部泛白；林道上有什么改变了钟翅鸟的羽色。</p></div>':'')+((state.story.chimeHeard&3)?'<div class="quest-choice"><small>地方见闻 · 断鸣台</small><h3>林中的两种铃声</h3><p>'+((state.story.chimeHeard&1)?'沉木铃是林站传消息的铃。 ':'')+((state.story.chimeHeard&2)?'铜叶铃是巡林路标，钟翅鸟沿它的北面飞向树巢。':'')+'</p></div>':'')+(state.story.yard?'<div class="quest-choice"><small>地方见闻 · 北门候行地 · '+(state.story.yard.phase==='done'?'已完成':'随时可回去')+'</small><h3>没听见钟的青团</h3><p>'+(state.story.yard.phase==='done'?YARD_ROUTES[state.story.yard.choice].after+' 芒芒看见林中两次白光，这也许和迟杳查出的信号异常有关。':state.story.yard.phase==='intro'?'芒芒正在北门照看受惊的青团，有空可以去问问。':state.story.yard.phase==='guide'?'青团会在走到一半的地方等着你。回北门后继续引它去安静的地方。':'青团已经抵达安静的地方，回去和芒芒道别。')+'</p></div>':'')+'<h3>地方委托</h3>'+(qs||'<div class="journal-empty">和居民交谈，认识各地区的小故事。委托不强制完成。</div>');
+  else if(section==='explore')body='<div class="journal-section-head"><b>附近的旅行提议</b><span>按距离排列；标记只帮助找路，不会自动传送。</span></div><div class="journal-focus">'+travelFocusButtons()+'</div>'+(cards||'<div class="journal-empty">附近没有新的旅行提议。沿道路前往另一个地区，或打开地图选择散步方向。</div>')+(known?'<h3>已发现的地标</h3>'+known:'<div class="journal-empty subtle">还没有地标记录。到达新的地点并亲自观察后，手记会更新。</div>');
+@@ -2412,7 +2429,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  };
+ }
+ 
+-function syncBuilds(){if(baseSolids){world.homeSolids=[...buildSolids(state?.home,ground),...ranchSolids(state,ground)];world.landmarkSolids=[...grottoGateSolid(state?.landmarks?.[GROTTO.id],grottoFx,time),...lakeBridgeRails(state?.landmarks?.[LAKE.id]),...canyonBridgeSolids(state?.landmarks?.[CANYON.id]),...coldSolids(state?.landmarks?.[COLD.id]),...escortSolids(state?.story,ground),...yardSolids(state?.story,ground),...archiveSolids(state?.story,ground,Number.isFinite(archiveRelease)&&time<archiveRelease),...mistWeaveSolids(state,ground)];world.solids=[...baseSolids,...world.homeSolids,...world.landmarkSolids];if(baseFloors)world.floors=[...baseFloors,...lakeBridgeFloors(state?.landmarks?.[LAKE.id]),...canyonBridgeFloors(state?.landmarks?.[CANYON.id]),...mistWeaveFloors(state)];renderer?.invalidateShadow();}}
++function syncBuilds(){if(baseSolids){world.homeSolids=[...buildSolids(state?.home,ground),...ranchSolids(state,ground)];world.landmarkSolids=[...grottoGateSolid(state?.landmarks?.[GROTTO.id],grottoFx,time),...lakeBridgeRails(state?.landmarks?.[LAKE.id]),...canyonBridgeSolids(state?.landmarks?.[CANYON.id]),...coldSolids(state?.landmarks?.[COLD.id]),...escortSolids(state?.story,ground),...yardSolids(state?.story,ground),...archiveSolids(state?.story,ground,Number.isFinite(archiveRelease)&&time<archiveRelease),...mistWeaveSolids(state,ground),...campSolids(state,ground)];world.solids=[...baseSolids,...world.homeSolids,...world.landmarkSolids];if(baseFloors)world.floors=[...baseFloors,...lakeBridgeFloors(state?.landmarks?.[LAKE.id]),...canyonBridgeFloors(state?.landmarks?.[CANYON.id]),...mistWeaveFloors(state)];renderer?.invalidateShadow();}}
+ function materials(){const h=state.home;return '<div class="resource-strip"><span>木材 <b>'+h.wood+'</b></span><span>石料 <b>'+h.stone+'</b></span><span>花种包 <b>'+h.seed+'</b></span><span>果实 <b>'+h.berry+'</b></span>'+((h.fiber||h.ranch&&RANCH.stations.some(st=>h.ranch[st.id]?.built))?'<span>纤料 <b>'+(h.fiber||0)+'</b></span>':'')+(h.dew?'<span>凝露果 <b>'+h.dew+'</b></span>':'')+'<span>路银 <b>'+state.coins+'</b></span></div>';}
+ let kitCategory='all',kitSelected='';
+ function drawKitArt(){
+@@ -2626,6 +2643,7 @@ function facilityPanel(kind,{slot=null,rot=0,parcelId=null,recipe='care'}={}){
+   if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
+   if(b.id==='lifeBridgeCraft'&&v.work){if(craftBridgeKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'bridge'});toast('绒纹桥绳套件 +1 · 可在溪雾谷桥桩架设。');}return;}
+   if(b.id==='lifeLampCraft'&&v.work){if(craftTravelLamp(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'lamp'});toast('荫铃旅灯 +1 · 可在行囊点亮。');}return;}
++  if(b.id==='lifeCampCraft'&&v.work){if(craftCampKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'camp'});toast('绒帆露营包 +1 · 可到安全歇脚地搭营。');}return;}
+   if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
+   if(b.id==='parcelObserve'&&!v.hasRest&&!v.work){if(kind==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else {closePanel();toast(v.desc);}return;}
+   if(slot&&b.hasAttribute('data-remove-build')&&remove(state.home,slot.id)){syncBuilds();save();sound.commandFeedback('confirm');closePanel();gatherFx=beginBuildWork(slot,player,time,ground,'remove',finishingMaterial(kind));toast('设施已拆除，材料全部返还。');}
+@@ -2758,7 +2776,7 @@ function startBattle(w){
+ }
+ const mapC=document.createElement('canvas');
+ function makeMap(){makeAtlas(mapC,{SIZE,ground,areaAt,roadDistance,pondAt,ROAD:[...ROAD,EAST_SADDLE_PATH,...SUN_HAMLET_PATHS],optionalTrails:[...ROOT_MAP_TRAILS,...FOREST_TRAILS,...NORTH_HILL_TRAILS,SILVER_TRAIL,SILVER_CROSS,WIND_TRAIL,WIND_LOW,SUN_PASS_MAP_TRAIL,SHOULDER_ROUTE,VALLEY_RIM_LINK,VALLEY_TRACK],world});}
+-function atlasModel(){const mistPlace=mistAtlasPlace(state),rimPlace=rimAtlasPlace(state),ravinePlace=ravineAtlasPlace(state);return {bound:SIZE,player,chartLines:[...chartLines(state?.trailChart),...mistWeaveChart(state)],localPlaces:[mistPlace,mistWeavePlace(state),rimPlace,ravinePlace,northSurveyRestPlace(state),southSurveyPlace(state)].filter(Boolean),places:[...PLACES,...(ravinePlace?[ravinePlace]:[]),...(rimPlace?[rimPlace]:[]),...(rootHollowSeen(state)?[ROOT_HOLLOW]:[]),...(windCutSeen(state)?[WINDCUT]:[]),...(groveSeen(state)?[DUSK_GROVE]:[]),...(surveySeen(state)?[OBSERVATORY_APPROACH]:[]),...(shadeCourtSeen(state)?[SHADE_COURT]:[]),...(state?.landmarks?.[TRACK.id]?.seen?[{id:TRACK.id,n:TRACK.n,x:TRACK.x,z:TRACK.z,color:'#e5bd8a',blurb:'风蚀山谷，巡泉人观察生灵的歇脚处'}]:[]),...(state?.sideFacts?.['orchard:found']?[ORCHARD]:[]),...(state?.sideFacts?.['amber:found']?[AMBER]:[]),...(state?.sideFacts?.['ochre:found']?[OCHRE]:[]),...(state?.sideFacts?.['sunhamlet:found']?[SUN_HAMLET]:[]),...(state?.sideFacts?.['meadow:sight']?[MEADOW]:[]),...(state?.sideFacts?.['woodland:glade']||state?.sideFacts?.['woodland:moonfleece']||state?.sideFacts?.['woodland:root-vista']?[WOODLAND]:[]),...(state?.sideFacts?.['silverfold:vista']||state?.sideFacts?.['silverfold:crystal']?[SILVERFOLD]:[]),...(state?.sideFacts?.['southwind:vista']||state?.sideFacts?.['southwind:cache']?[SOUTHWIND]:[])],ponds:PONDS,rooms:world.rooms,sites:world.sites,homeKnown:!!state?.home?.claimed,lakeDecks:world.floors.filter(f=>f.room===LAKE.id),canyonDecks:world.floors.filter(f=>f.room===CANYON.id),canopyDecks:world.floors.filter(f=>f.room===CANOPY.id),canopyKnown:!!state?.landmarks?.[CANOPY.id]?.seen,gardenDecks:world.floors.filter(f=>f.room===GARDENS.id),coastDecks:world.floors.filter(f=>f.room===COAST.id),leagueKnown:!!(state?.story?.done&&visited.has('city')),islandKnown:!!state?.landmarks?.[ISLAND.id]?.seen,gardenKnown:!!state?.landmarks?.[GARDENS.id]?.seen,canyonKnown:!!state?.landmarks?.[CANYON.id]?.seen,quest:manualTracking(state)?null:storyGuidance(state)?(navTarget?.color==='quest'?navTarget:state?.story?.done?activeGuide:mainObjective()):activeGuide,questColor:activeGuide&&!activeGuide.story2?'#a2dac4': '#ffcf7a',route:navEnabled?navOverlay:[],routeColor:navTarget?.color,waypoint:manualTracking(state)?state?.waypoint:null,grottoKnown:!!(state?.landmarks?.[GROTTO.id]?.seen||state?.landmarks?.[GROTTO.id]?.open),lakeKnown:!!(state?.landmarks?.[LAKE.id]?.seen||state?.landmarks?.[LAKE.id]?.open)};}
++function atlasModel(){const mistPlace=mistAtlasPlace(state),rimPlace=rimAtlasPlace(state),ravinePlace=ravineAtlasPlace(state);return {bound:SIZE,player,chartLines:[...chartLines(state?.trailChart),...mistWeaveChart(state)],localPlaces:[mistPlace,mistWeavePlace(state),rimPlace,ravinePlace,northSurveyRestPlace(state),southSurveyPlace(state),...campPlaces(state)].filter(Boolean),places:[...PLACES,...(ravinePlace?[ravinePlace]:[]),...(rimPlace?[rimPlace]:[]),...(rootHollowSeen(state)?[ROOT_HOLLOW]:[]),...(windCutSeen(state)?[WINDCUT]:[]),...(groveSeen(state)?[DUSK_GROVE]:[]),...(surveySeen(state)?[OBSERVATORY_APPROACH]:[]),...(shadeCourtSeen(state)?[SHADE_COURT]:[]),...(state?.landmarks?.[TRACK.id]?.seen?[{id:TRACK.id,n:TRACK.n,x:TRACK.x,z:TRACK.z,color:'#e5bd8a',blurb:'风蚀山谷，巡泉人观察生灵的歇脚处'}]:[]),...(state?.sideFacts?.['orchard:found']?[ORCHARD]:[]),...(state?.sideFacts?.['amber:found']?[AMBER]:[]),...(state?.sideFacts?.['ochre:found']?[OCHRE]:[]),...(state?.sideFacts?.['sunhamlet:found']?[SUN_HAMLET]:[]),...(state?.sideFacts?.['meadow:sight']?[MEADOW]:[]),...(state?.sideFacts?.['woodland:glade']||state?.sideFacts?.['woodland:moonfleece']||state?.sideFacts?.['woodland:root-vista']?[WOODLAND]:[]),...(state?.sideFacts?.['silverfold:vista']||state?.sideFacts?.['silverfold:crystal']?[SILVERFOLD]:[]),...(state?.sideFacts?.['southwind:vista']||state?.sideFacts?.['southwind:cache']?[SOUTHWIND]:[])],ponds:PONDS,rooms:world.rooms,sites:world.sites,homeKnown:!!state?.home?.claimed,lakeDecks:world.floors.filter(f=>f.room===LAKE.id),canyonDecks:world.floors.filter(f=>f.room===CANYON.id),canopyDecks:world.floors.filter(f=>f.room===CANOPY.id),canopyKnown:!!state?.landmarks?.[CANOPY.id]?.seen,gardenDecks:world.floors.filter(f=>f.room===GARDENS.id),coastDecks:world.floors.filter(f=>f.room===COAST.id),leagueKnown:!!(state?.story?.done&&visited.has('city')),islandKnown:!!state?.landmarks?.[ISLAND.id]?.seen,gardenKnown:!!state?.landmarks?.[GARDENS.id]?.seen,canyonKnown:!!state?.landmarks?.[CANYON.id]?.seen,quest:manualTracking(state)?null:storyGuidance(state)?(navTarget?.color==='quest'?navTarget:state?.story?.done?activeGuide:mainObjective()):activeGuide,questColor:activeGuide&&!activeGuide.story2?'#a2dac4': '#ffcf7a',route:navEnabled?navOverlay:[],routeColor:navTarget?.color,waypoint:manualTracking(state)?state?.waypoint:null,grottoKnown:!!(state?.landmarks?.[GROTTO.id]?.seen||state?.landmarks?.[GROTTO.id]?.open),lakeKnown:!!(state?.landmarks?.[LAKE.id]?.seen||state?.landmarks?.[LAKE.id]?.open)};}
+ function updateMini(){if(state){if(phase==='world'&&chartNearby(state.trailChart,player.x,player.z,player.y,ground))save();drawMini(mini.getContext('2d'),mapC,atlasModel(),mini.width);}}
+ function showMap(){
+  const carePin=careCenterDestination(world),careRelevant=carePin&&arrivalBonded(state.arrival);
+@@ -3393,7 +3411,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(state&&time-evolutionBurst>=0&&time-evolutionBurst<2.4){const u=time-evolutionBurst;for(let i=0;i<14;i++){const a=i*Math.PI/7+u*3.7,r=.35+u*.65;box(items,companion.x+Math.cos(a)*r,companion.y+.7+u*.7+Math.sin(i)*.5,companion.z+Math.sin(a)*r,.13,.16,.13,ELEM[lead()?.element]||'#ffe3a1',a,.9);}}
+  if(fieldAssist){const fx=fieldAssistFrame(fieldAssist,time,fieldAssist.deck?(x,z)=>supportHeight(world,x,z,CANOPY.deck+.12):ground,fieldAssistReplacesFollower(fieldAssist,lead(),time)&&Math.hypot(companion.x-fieldAssist.x,companion.z-fieldAssist.z)<5?companion:null);if(fx){animal(items,fx.pet,time,fx.walk);shadow(fx.pet.x,fx.pet.z,.84,.72,fx.pet.y,.75);for(const v of fx.particles)box(items,v.x,v.y,v.z,v.size,v.size,v.size,v.color,Math.PI/4,v.glow);}else fieldAssist=null;}
+  if(phase==='world'){footContacts=keepFootContacts(footContacts,[],time);drawFootContacts(items,footContacts,time,box);}
+- const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
++ const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);fieldCampModels(items,state,time,player,ground,box);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+@@ -3426,7 +3444,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(phase==='world')renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;
+  const nestLight=state&&nestPulseLight(state.story,phase==='dialog'&&dialog?.beat?.shot==='nest-pulse'?(performance.now()-dialog.lineStart)/1000:time,actorNear);
+  if(nestLight)a={...a,nestLight};
+- a=withTravelLampLight(a,travelLampLight(state,player,a,{active:phase==='world',socket:travelLampSocket}));
++ a=withTravelLampLight(a,phase==='world'?campLight(state,player,ground):null);a=withTravelLampLight(a,travelLampLight(state,player,a,{active:phase==='world',socket:travelLampSocket}));
+  renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));
+  if(t-uiAt>115){uiAt=t;updateHud();updateSettingsMetrics();}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
+ }
