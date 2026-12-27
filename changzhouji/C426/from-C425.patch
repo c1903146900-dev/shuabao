@@ -1,0 +1,539 @@
+diff --git a/design/c426-growing-garden.md b/design/c426-growing-garden.md
+new file mode 100644
+index 0000000..4e90304
+--- /dev/null
++++ b/design/c426-growing-garden.md
+@@ -0,0 +1,10 @@
++# C426 · 长昼纪的种植视觉与实在动作
++参考《Story of Seasons: Grand Bazaar》官方农场介绍 https://www.storyofseasons.com/grandbazaar/farm/ 与官方手册 https://www.storyofseasons.com/grandbazaar/manuals/ps5/01/ ，成熟果实、花头与收割对象必须可辨认；学习“看实体再操作”的直接反馈，不照搬每日浇水、枯死或重复劳作机制。原版《Palworld》官方介绍 https://www.pocketpair.jp/en/games-en/palworld-en/ 把生产和伙伴用途连起来，是后续伙伴生活行为可参考的方向；本次只重绘种植与播收反馈，不强加新工作。
++- 旧农田五类常见或专属作物以直角箱体和水平薄片组成，成熟外形过于类似 Minecraft。保留原地、四株、原配色家族和已有月绒花/荫铃花/苔铃菌共享野生模型，新绘灯芯果枝下暖果、晴枝藤三茎细叶、星穗花五瓣紫色花头、凝露果厚蜡叶翠色莲座、晴绒穗有实际棉絮的高杆。种子期、成长、成熟各自形态清晰。叶茎有地面锚定的细微不齐步风摆，无统一左右翻折；肖像仍保持静止，使用同一真实几何。
++- 对照旧的“立即消失/立即生成”播收画面，经济确认仍立即事务化存档，视觉单独取最近实际株而不是田中央空点：播种动作先落种、再短暂呈现幼苗；收获时成熟株保留至接触，近株优先依次退去。离开、跳跃、打开面板、携带剧情物件或切换真实田状态都直接返回正确状态。代表性萃取物分为八种实物，所有专属种源及稀有特产以真实种类分别展示，不再把菌髓/花露当成灯果、月绒/晴绒都当普通纤料。第一和第三人称拾取物采用共用原生小道具；未新增采集和掉落。
++- 成熟原生模型每株最多34件，五种重绘作物为14–19件。八类三阶段包围范围严格有限，真实模型高度约0.19–1.34米，根不漂浮，独立阶段轮廓；两套相机姿态、准确种源、成熟收获、真实家园渲染、无重复结算、打断和重种已在函数测试验证。维持原产量、原植物解锁条件，不增加经济等待。
++- 真实同位置旧版与新版本桌面1363×936对照：旧版灯芯果和凝露果是一堆方块，修改后第一版叶片太单薄，第二版加厚并改为更贴近世界的低多边形真实叶形。最终暖果、蜡质绿叶蓝果、淡紫星花与金色细藤从同一条田边可明显分辨。新稀有田以真实取得及种植函数准备独立测试存档（不是自然全地图旅程）；真实走入野外近田、E开启苔铃菌成熟面板，原生肖像正常，收获灯果1、孢囊1、菌髓1。再打开同一块空田，选择实际返还的苔铃孢囊（1→0），播种，真实见幼苗保留、其他三块稀有作物不变。行囊显示灯果1、花种12、菌髓1、孢囊0、其他稀有种籽0，刷新后田仍生长，物资准确。浏览器调用延迟较高，未捕捉到整个1.36秒中间动作的真实录像；该时序和两种手部几何由专项回归验收。旧试玩不变。
++
++全量首轮发现共享 cropModels 同时用于晴穗村的历史静态示范床，导致精确静态世界回归错位。没有重设旧几何证明：将那两处已验证的固定示范床单独保留为原几何，玩家家园和原生肖像仍使用新模型。独立构造 C425 和修订 C426 世界，boxes、shadows、solids、sites、rooms、lights、floors、contractLayer 八项全部精确 SHA 相同（152050 静态盒、3721 碰撞体），旧边界/林缘证明原样通过。后续静态村落美术可独立进行有范围的重绘，不在此次改动中。重新全量验收未以更改旧基准掩盖问题。
++
++C426 修订后最终独立全量回归 445 / 445 状态全为0。
+diff --git a/lab/crop-art-presentation-check.mjs b/lab/crop-art-presentation-check.mjs
+new file mode 100644
+index 0000000..7eb86d0
+--- /dev/null
++++ b/lab/crop-art-presentation-check.mjs
+@@ -0,0 +1,54 @@
++import assert from 'node:assert/strict';
++import {CROPS,CROP_POINTS,cropInstance,cropInfo,cropModels,cropPreviewBoxes,cropWorkSpot} from '../src/crops.mjs';
++import {beginPlotWork,plotWorkVisual,gatherFrame,drawGatherToken,PLOT_WORK_DURATION} from '../src/field-gather.mjs';
++import {newHome,claim,plant,harvest,tickHome,homeModels,PLOTS} from '../src/home.mjs';
++import {grantCultivarSeed,CULTIVARS,seedKey} from '../src/cultivar-economy.mjs';
++import {facetedTag} from '../src/faceted-geometry.mjs';
++import {rotatePose} from '../src/pose.mjs';
++import {human} from '../src/creatures.mjs';
++import {box} from '../src/render.mjs';
++const p=PLOTS[0],player={x:p.x-.45,z:p.z-1.9,y:3,yaw:Math.PI,bodyYaw:Math.PI,walk:0,vy:0};
++const ground=()=>3,heights={},props=new Set();
++function bounds(a){
++ const b=[Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity];
++ for(let i=0;i<a.length;i+=11){
++  const [x,y,z,w,h,d,,,,rot,tag]=a.slice(i,i+11);
++  assert(a.slice(i,i+11).every(Number.isFinite)&&w>0&&h>0&&d>0&&facetedTag(tag));
++  for(let j=0;j<8;j++){
++   const r=rotatePose([(j&1?-1:1)*w/2,(j&2?-1:1)*h/2,(j&4?-1:1)*d/2],rot);
++   [x,y,z].forEach((q,k)=>{b[k*2]=Math.min(b[k*2],q+r[k]);b[k*2+1]=Math.max(b[k*2+1],q+r[k]);});
++  }
++ }
++ return b;
++}
++for(const k of Object.keys(CROPS)){
++ const a=[1,2,3].map(stage=>cropPreviewBoxes(k,stage));
++ const b=a.map(bounds),h=b.map(v=>v[3]-v[2]);
++ assert(h[1]>h[0]+.20&&h[2]>h[1]+.15,k+' stage silhouette must grow');
++ assert(b.every(v=>v[2]>-.09&&v[3]<1.46),k+' soil-anchored field height');
++ assert(b.every(v=>Math.max(-v[0],v[1],-v[4],v[5])<.64),k+' fits a cultivated bed');
++ assert(a[2].length/11<=35,k+' mature preview part budget');
++ const earlier=[],later=[],repeat=[];cropModels(earlier,k,3,p.x,3,p.z,2);cropModels(later,k,3,p.x,3,p.z,5);cropModels(repeat,k,3,p.x,3,p.z,2);
++ assert.deepEqual(earlier,repeat);if(k==='rootcap')assert.deepEqual(earlier,later);else assert.notDeepEqual(earlier,later,k+' visible rooted breeze');
++ const root=cropInstance(p.x,p.z,0),work=cropWorkSpot(p,player,k,ground,true);
++ assert.equal(work.order[0],0);assert.equal(work.x,root.x);assert.equal(work.z,root.z);
++ const h0=newHome();claim(h0);if(CULTIVARS[k]){h0.unlocks[CULTIVARS[k].unlock]=true;grantCultivarSeed(h0,k);}
++ const seed=seedKey(k),stock=h0[seed];assert(plant(h0,p.id,k));assert.equal(h0[seed],stock-1);
++ const pf=beginPlotWork(p,player,0,ground,'plant',k),info=cropInfo(h0,p.id),plot=(fx,t,active=true,pl=player)=>plotWorkVisual(fx,p,cropInfo(h0,p.id),pl,t,active);
++ assert.equal(pf.type,seed);
++ assert.deepEqual(plot(pf,.20).amount,[0,0,0,0]);assert(plot(pf,1.16).amount.some(x=>x>0));
++ assert(!plot(pf,1.4)&&!plot(pf,.2,false)&&!plot(pf,.2,true,{...player,x:player.x+1}));
++ tickHome(h0,info.grow+3);assert(harvest(h0,p.id));
++ const hf=beginPlotWork(p,player,1,ground,'harvest',k),after=JSON.stringify(h0),beforeTouch=plot(hf,1.1),contact=plot(hf,1.61),afterTouch=plot(hf,2.03);
++ assert.deepEqual(beforeTouch.amount,[1,1,1,1]);assert(contact.amount[0]<1&&contact.amount.some(n=>n===1));assert(afterTouch.amount.every(n=>n===0));
++ const full=[],none=[],actual=[];homeModels(full,h0,ground,player,1.1,{skipNodes:true,plotFx:hf});homeModels(none,h0,ground,player,1.1,{skipNodes:true,plotFx:hf,plotWorkActive:false});homeModels(actual,h0,ground,player,1.1,{skipNodes:true});
++ assert(full.length>none.length&&none.length===actual.length);assert.deepEqual(none,actual);assert(!plot(hf,2.5));
++ const frame=gatherFrame(hf,player,1.6),first=gatherFrame(hf,player,1.65,{first:true,camera:{eye:[player.x,4.9,player.z],at:[p.x,3.8,p.z]}}),held=gatherFrame(hf,player,2.03);
++ assert(frame.token&&first.viewArm&&held.storyProp==='gather-'+hf.type);
++ const out=[],body=[];drawGatherToken(box,out,frame);human(body,{...player,pack:true,...held},2.03,0);assert(out.length>11&&out.every(Number.isFinite)&&body.every(Number.isFinite));
++ props.add(hf.type);assert.equal(JSON.stringify(h0),after);assert(!harvest(h0,p.id));assert.equal(h0[seed],stock+(k==='star'?2:0));
++ assert(plant(h0,p.id,k)&&!plot(hf,1.3),'new planting cannot redisplay already harvested crop');
++ heights[k]=h.map(v=>+v.toFixed(2));
++}
++assert.equal(props.size,8,'all eight harvested representatives are distinct');
++console.log({heights,distinctHarvestProps:props.size,allEightRootedBreezeAndStaticPreviews:true,seedBeforeSproutAndCropBeforeContact:true,interruptionAndDuplicateSafe:true});
+diff --git a/lab/plot-work-motion-check.mjs b/lab/plot-work-motion-check.mjs
+index eea4b1b..e04d760 100644
+--- a/lab/plot-work-motion-check.mjs
++++ b/lab/plot-work-motion-check.mjs
+@@ -15,7 +15,7 @@ h.clock+=56;const stock=h.berry;assert(harvest(h,plot.id));assert.equal(h.berry,
+ const after=JSON.stringify(h),hfx=beginPlotWork(plot,player,2,()=>3,'harvest','lamp'),grab=gatherFrame(hfx,player,2.65);
+ assert(grab.token&&grab.type==='berry');assert(gatherFrame(hfx,player,2.95).storyProp==='gather-berry');
+ assert(!harvest(h,plot.id));assert.equal(JSON.stringify(h),after);
+-for(const [crop,type] of [['reed','wood'],['dew','dew'],['flax','fiber'],['moon','fiber'],['star','seed']]){
++for(const [crop,type] of [['reed','wood'],['dew','dew'],['flax','sunLint'],['moon','moonLint'],['star','seed'],['rootcap','rootGel'],['shade','shadeNectar']]){
+  const f=beginPlotWork(plot,player,0,()=>3,'harvest',crop);assert.equal(f.type,type);
+  const pose=gatherFrame(f,player,.99),a=[];human(a,{...player,pack:true,...pose},1,0);assert(a.every(Number.isFinite));
+ }
+diff --git a/src/creatures.mjs b/src/creatures.mjs
+index 5d8d5f8..bf3fd42 100644
+--- a/src/creatures.mjs
++++ b/src/creatures.mjs
+@@ -1,3 +1,4 @@
++import {specialCropProp} from './crop-hand-art.mjs';
+ import {drawSandback} from './sandback-art.mjs';
+ import {drawTravelLamp} from './travel-lamp-art.mjs';
+ import {flightBeat} from './flight-motion.mjs';
+@@ -149,7 +150,8 @@ export function human(out,e,t=0,move=0){
+    };
+    if(e.storyProp.startsWith('gather-')){
+     const kind=e.storyProp.slice(7);
+-    if(kind==='berry'){J(.02,-.52,-.15,.23,.24,.22,'#eda775',hullTag(.05));J(.02,-.40,-.15,.11,.055,.11,'#769b75',facetTag(0));}
++    if(specialCropProp(kind,(x,y,z,w,h,d,c,tag)=>J(.02+x,-.52+y,-.15+z,w,h,d,c,tag))){/* original crop organ */}
++    else if(kind==='berry'){J(.02,-.52,-.15,.23,.24,.22,'#eda775',hullTag(.05));J(.02,-.40,-.15,.11,.055,.11,'#769b75',facetTag(0));}
+     else if(kind==='seed'){J(.02,-.52,-.15,.19,.25,.18,'#d4bd82',hullTag(.10));J(.02,-.39,-.15,.085,.067,.08,'#efe1a9',facetTag(.08));}
+     else if(kind==='moonSeed'){J(.02,-.52,-.15,.15,.15,.19,'#ddd8ae',hullTag(.06));J(.045,-.44,-.175,.18,.07,.22,'#c2d7c9',hullTag(.10));for(let j=0;j<3;j++)J(.02+(j-1)*.062,-.37+j*.02,-.21-j*.035,.045,.05,.19,'#ede7c9',sailTag(.12));}
+     else if(kind==='wood'){J(.02,-.52,-.15,.16,.16,.43,'#987856',hullTag(0));J(.02,-.52,-.36,.11,.10,.05,'#d1b083',facetTag(0));}
+diff --git a/src/crop-art.mjs b/src/crop-art.mjs
+new file mode 100644
+index 0000000..badd720
+--- /dev/null
++++ b/src/crop-art.mjs
+@@ -0,0 +1,132 @@
++// Five cultivated plants belong to the same world as the already authored
++// wild moon, shade and root crops. Their silhouettes (fruit, reed, star,
++// succulent and spinning flax) and harvested organs are recognizable from
++// the path. No new resource, growth-time or collision rule is introduced.
++import {MAT} from './render-lighting.mjs';
++import {facetTag,hullTag,sailTag} from './faceted-geometry.mjs';
++import {packRotation} from './pose.mjs';
++const F=facetTag(MAT.LEAF),H=hullTag(MAT.LEAF),L=sailTag(MAT.LEAF),wood=facetTag(MAT.WOOD);
++const palettes={
++ lamp:['#577b55','#8ba86b','#b8bf77','#dd975f','#f2c998'],
++ reed:['#6f8750','#9bad69','#bfba76','#ba965f','#e4c995'],
++ star:['#538d83','#83b4a3','#b5cdb8','#bca9d0','#e4d9ed'],
++ dew:['#3b7965','#6d9872','#a9c79d','#70c1cb','#c3e8df'],
++ flax:['#6b875c','#9caf79','#c6c28a','#d4ae76','#ebd9ad']
++};
++const polar=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r];
++export function cultivatedPlant(B,kind,x,y,z,scale,stage,seed=0){
++ if(!stage||!palettes[kind])return;
++ const [deep,leaf,young,fruit,highlight]=palettes[kind],rise=stage===1?.30:stage===2?.68:1,phase=seed*1.73;
++ const b=(X,Y,Z,w,h,d,c,a=0,tag=H)=>B(x+X*scale,y+Y*scale,z+Z*scale,w*scale,h*scale,d*scale,c,a,tag);
++ const branch=(A,C,width,color=deep,tag=F)=>{
++  let [a,e]=[A,C];if(e[1]<a[1])[a,e]=[e,a];
++  const v=e.map((q,i)=>q-a[i]),p=a.map((q,i)=>(q+e[i])*.5);
++  b(...p,width,Math.hypot(...v)+.024,width,color,packRotation(Math.atan2(-v[0],v[2]),Math.atan2(Math.hypot(v[0],v[2]),v[1]),0),tag);
++ };
++ // The long axis of a tapered leaf points out from its stalk. The curved
++ // raised tip makes its plane visible from the low exploration camera.
++ const blade=(A,a,len,width,lift=.13,c=leaf)=>{
++  const [X,Z]=polar(len*.43,a);
++  const broad=kind==='lamp'||kind==='dew'||kind==='star';
++  b(A[0]+X,A[1]+lift*len*.38,A[2]+Z,len,broad?.095:.060,width*(broad?1.28:1),c,packRotation(-a,.04,lift),broad?H:L);
++ };
++ const floraRoot=(radius=.09)=>b(0,.035,0,radius*2,.07,radius*2,deep,0,H);
++ // Seedlings keep distinctive coleoptile/rosette shapes without displaying
++ // prematurely harvestable fruit or flower heads.
++ if(stage===1){
++  floraRoot();
++  if(kind==='dew'){
++   for(let j=0;j<4;j++)blade([0,.07,0],phase+j*Math.PI/2,.20,.14,.27,j%2?young:leaf);
++   b(0,.115,0,.11,.15,.10,young,0,H);
++  }else if(kind==='reed'||kind==='flax'){
++   for(let j=0;j<3;j++){
++    const a=phase+j*2.1,[X,Z]=polar(.075,a),Y=.25+j*.024;
++    branch([X*.2,.03,Z*.2],[X,Y,Z],.046,j%2?leaf:deep);
++    blade([X,Y*.65,Z],a+.8,.15,.075,.28,young);
++   }
++  }else{
++   branch([0,.03,0],[.035,.24,0],.058);
++   blade([.012,.14,0],phase,.22,.14,.26,leaf);blade([.023,.19,0],phase+Math.PI,.20,.13,.44,young);
++   b(.035,.25,0,.086,.115,.09,young,.3,H);
++  }
++  return;
++ }
++ floraRoot(.13);
++ if(kind==='lamp'){
++  // Short, asymmetrically forked woody shrub; two warm fruit heads hang
++  // from real side branches rather than float above a straight square stem.
++  const top=[.025,.70*rise,0];branch([0,.04,0],top,.078,deep,wood);
++  for(let j=0;j<5;j++){const a=phase+j*2.40,Y=(.24+j*.095)*rise,[X,Z]=polar(.015,a);blade([X,Y,Z],a,.38*rise+.12,.215,.24,j%2?young:leaf);}
++  for(let j=0;j<2;j++){
++   const a=phase+j*2.70,[X,Z]=polar(.19,a),Y=(.68+j*.13)*rise;
++   branch([.012,(.46+j*.12)*rise,0],[X,Y,Z],.052,deep);
++   blade([X*.71,Y*.96,Z*.71],a+.6,.22,.12,.12,leaf);
++   if(stage===2)b(X,Y-.025,Z,.155,.16,.15,young,.2,H);
++   else{
++    b(X,Y-.025,Z,.23,.245,.225,j?highlight:fruit,a,hullTag(.045));
++    b(X,Y+.10,Z,.088,.058,.097,deep,a,F);
++    b(X-.055,Y+.015,Z-.072,.042,.070,.041,highlight,a,facetTag(.06));
++   }
++  }
++ }else if(kind==='reed'){
++  // Three stems of differing height and direction, narrow blade leaves,
++  // compact caramel seed heads in the mature silhouette.
++  for(let j=0;j<3;j++){
++   const a=phase+j*2.18,[X,Z]=polar(.085+j*.025,a),[tx,tz]=polar(.05,a+.7),Y=(.90+j*.12)*rise,end=[X+tx,Y,Z+tz];
++   branch([X*.7,.04,Z*.7],end,.067,stage===3?fruit:deep,wood);
++   blade([X,Y*.43,Z],a+.3,.35,.10,.24,leaf);
++   blade([X+tx*.65,Y*.68,Z+tz*.65],a+2.5,.28,.093,.55,young);
++   b(end[0],Y+.045,end[2],.118,.17,.105,stage===3?highlight:young,a,H);
++   if(stage===3)b(end[0],Y+.14,end[2],.076,.08,.075,fruit,a,F);
++  }
++ }else if(kind==='star'){
++  // Stem bends gently outward, with a five-point lilac star above a narrow
++  // daughter stalk. It differs from the open, cream lunar nectar flowers.
++  const end=[.08,.87*rise,-.03];branch([0,.04,0],[.025,.43*rise,0],.065);
++  branch([.025,.43*rise,0],end,.060,leaf);
++  for(let j=0;j<4;j++)blade([.03,(.18+j*.135)*rise,0],phase+j*2.2,.30,.13,.31,j%2?young:leaf);
++  const [X,Z]=polar(.21,phase+2.1);branch([.02,.34*rise,0],[X,.63*rise,Z],.047);
++  b(X,.66*rise,Z,.13,.17,.13,stage===3?fruit:young,phase,H);
++  if(stage===2){b(...end,.18,.23,.18,young,0,H);b(end[0],end[1]+.095,end[2],.12,.09,.12,fruit,.2,H);}
++  else{
++   b(...end,.20,.14,.20,'#879ead',phase,H);
++   for(let j=0;j<5;j++){
++    const a=phase+j*Math.PI*2/5,[dx,dz]=polar(.153,a);
++    b(end[0]+dx,end[1]+.055,end[2]+dz,.28,.085,.136,j%2?fruit:highlight,packRotation(-a,.02,.24),L);
++   }
++   b(end[0],end[1]+.102,end[2],.12,.085,.13,'#e1cb94',0,hullTag(.10));
++  }
++ }else if(kind==='dew'){
++  // Cool waxy rosette on a stout green stem. Widening leaves cupping the
++  // center are markedly different from the warm shrub's hanging fruits.
++  const C=[0,.61*rise,0];branch([0,.04,0],C,.12,deep);
++  for(let j=0;j<5;j++){
++   const a=phase+j*2.4,Y=(.15+.075*j)*rise,[dx,dz]=polar(.06,a);
++   blade([dx,Y,dz],a,.48*rise+.055,.21,.36,j%2?leaf:young);
++  }
++  for(let j=0;j<3;j++){
++   const a=phase+1.2+j*Math.PI*2/3,[dx,dz]=polar(.075,a);
++   blade([dx,.58*rise,dz],a,.40,.20,.50,j%2?young:leaf);
++  }
++  if(stage===2){b(0,.67*rise,0,.21,.23,.21,young,0,H);b(0,.76*rise,0,.12,.11,.12,deep,0,F);}
++  else{
++   b(0,.72,0,.30,.37,.30,fruit,.1,hullTag(.085));b(0,.87,0,.21,.13,.21,highlight,.1,H);
++   b(-.08,.76,-.13,.045,.15,.038,'#def3ea',.13,facetTag(.14));b(0,.955,0,.09,.075,.10,leaf,.25,F);
++  }
++ }else if(kind==='flax'){
++  // Tall triplet of narrow panicles. Each mature warm capsule bursts into
++  // two pale lobes: the visually recognizable textile resource.
++  for(let j=0;j<3;j++){
++   const a=phase+j*2.21,[X,Z]=polar(.13,a),[tx,tz]=polar(.047,a),Y=(.93+j*.09)*rise,end=[X+tx,Y,Z+tz];
++   branch([X*.7,.04,Z*.7],end,.061,deep);
++   blade([X,Y*.42,Z],a+.5,.28,.094,.30,leaf);
++   blade([X+tx*.65,Y*.65,Z+tz*.65],a+2.6,.26,.092,.50,young);
++   b(end[0],Y+.065,end[2],.145,.185,.135,stage===3?fruit:young,a,H);
++   if(stage===3){
++    const [dx,dz]=polar(.068,a+.72);
++    b(end[0]+dx,Y+.125,end[2]+dz,.17,.16,.15,highlight,a,H);
++    b(end[0]-dx,Y+.14,end[2]-dz,.15,.18,.16,'#e6d8b7',a+.35,H);
++   }
++  }
++ }
++}
+diff --git a/src/crop-hand-art.mjs b/src/crop-hand-art.mjs
+new file mode 100644
+index 0000000..b55895b
+--- /dev/null
++++ b/src/crop-hand-art.mjs
+@@ -0,0 +1,26 @@
++// Physical small harvested organs and cultivar seeds, shared by the actual
++// hand joint and the world-space pickup arc. These match material families
++// in the ledger. They are only visual props, never resources on the ground.
++import {facetTag,hullTag,sailTag} from './faceted-geometry.mjs';
++const H=hullTag(0),F=facetTag(0),G=hullTag(.07);
++export function specialCropProp(kind,B){
++ if(kind==='rootGel'){
++  B(0,-.02,0,.25,.14,.21,'#c29b70',H);
++  B(0,.055,0,.205,.12,.178,'#e0c89a',G);
++  B(-.05,.11,-.026,.10,.075,.11,'#f2dda6',F);return true;
++ }
++ if(kind==='shadeNectar'){
++  B(0,-.035,0,.18,.17,.18,'#778f81',H);
++  for(let j=0;j<4;j++){const a=j*Math.PI/2;B(Math.cos(a)*.065,.018,Math.sin(a)*.065,.15,.093,.145,j%2?'#bac4d3':'#a2b1ce',H);}
++  B(0,.078,0,.135,.135,.13,'#d8c68f',G);return true;
++ }
++ if(kind==='moonLint'||kind==='sunLint'){
++  const moon=kind==='moonLint',bottom=moon?'#9daf9f':'#c5a577',fluff=moon?'#dbdfc7':'#e6d1a2',bright=moon?'#eef0db':'#f3e2b9';
++  B(0,-.07,0,.15,.19,.14,bottom,F);
++  for(let j=0;j<5;j++){const a=j*2.4,r=.066;B(Math.cos(a)*r,.04+(j%3)*.035,Math.sin(a)*r,.15,.135,.145,j%2?bright:fluff,H);}
++  return true;
++ }
++ const seed={rootSpore:['#b69773','#ead7b0'],shadeSeed:['#9cabbd','#d1dace'],flaxSeed:['#c2a06e','#e7d3a6'],dewSeed:['#75a9a0','#c7e3d2']}[kind];
++ if(seed){B(0,-.005,0,.17,.20,.165,seed[0],H);B(0,.09,0,.108,.070,.105,seed[1],F);return true;}
++ return false;
++}
+diff --git a/src/crops.mjs b/src/crops.mjs
+index 9db4c4e..ffb531d 100644
+--- a/src/crops.mjs
++++ b/src/crops.mjs
+@@ -5,6 +5,8 @@ import {shadeBloomPlant} from './shade-court.mjs';
+ // supplies the seed; knowledge from the world unlocks the cultivar.
+ import {box} from './render.mjs';
+ import {moonFleecePlant} from './moonfleece.mjs';
++import {cultivatedPlant} from './crop-art.mjs';
++import {packRotation,unpackRotation} from './pose.mjs';
+ export const CROPS=Object.freeze({
+  lamp:{n:'灯芯果',role:'伙伴照料',sprout:18,grow:46,yield:{berry:2,seed:1},intro:'暮铃镇的甜果。成熟后可喂伙伴，也能在野外结伴。',colors:['#648654','#a2b770','#e4a26c']},
+  reed:{n:'晴枝藤',role:'木材',sprout:26,grow:74,yield:{wood:2,seed:1},intro:'晴原居民晒干藤枝来编棚。留出一截苗，枝条可用作建造材料。',colors:['#778e52','#afba68','#b79a64']},
+@@ -33,67 +35,68 @@ export function cropInfo(h,id){
+  const elapsed=planted?Math.max(0,(h.clock||0)-raw)+(care?.advance||0):0;
+  return {kind,...crop,...duration,care,stage:!planted?0:elapsed<duration.sprout?1:elapsed<duration.grow?2:3,remaining:planted?Math.max(0,duration.grow-elapsed):0,elapsed};
+ }
+-export function cropModels(out,kind,stage,x,y,z,time=0,preview=false){
++// Stable root locations: all four plants on a bed are physically grounded.
++// The breeze flexes the above-ground parts only; the same mature model is
++// shown in the farm ledger and in the world. Previews deliberately do not sway.
++export const CROP_POINTS=Object.freeze([[-.5,-.51],[.47,-.49],[-.45,.48],[.48,.49]]);
++// Exact same planting point, seed and scale as the crop artwork; picking
++// near a bed edge targets its closest visible plant rather than an empty
++// spot in the middle of the four-root plot.
++export function cropInstance(x,z,i,preview=false){
++ const p=preview?[0,0]:CROP_POINTS[i];
++ return {x:x+p[0],z:z+p[1],seed:i*2.17+(preview?0:Math.sin(x*.34+z*.23)*.91),scale:preview?1:.89+(i%3)*.045};
++}
++export function cropWorkSpot(plot,player,kind,ground,planting=false){
++ const ranked=CROP_POINTS.map((p,i)=>({i,d:Math.hypot(plot.x+p[0]-player.x,plot.z+p[1]-player.z)})).sort((a,b)=>a.d-b.d);
++ const i=ranked[0].i,p=cropInstance(plot.x,plot.z,i),phase=p.seed*1.73,base=ground(plot.x,plot.z)+.34,s=p.scale;
++ const target=planting?[0,.025,0]:kind==='lamp'?[Math.cos(phase)*.19,.655,Math.sin(phase)*.19]:
++  kind==='reed'?[Math.cos(phase)*.135,.95,Math.sin(phase)*.135]:kind==='star'?[.08,.93,-.03]:
++  kind==='dew'?[0,.72,0]:kind==='flax'?[Math.cos(phase)*.177,1.065,Math.sin(phase)*.177]:
++  kind==='moon'?[0,.94,0]:kind==='shade'?[0,.82,0]:[0,.58,0];
++ return {x:p.x+target[0]*s,y:base+target[1]*s,z:p.z+target[2]*s,order:ranked.map(v=>v.i)};
++}
++export function cropModels(out,kind,stage,x,y,z,time=0,preview=false,amount=null){
+  if(!stage)return;
+- const crop=CROPS[kind]||CROPS.lamp,[leaf,tip,fruit]=crop.colors;
+- const B=(X,Y,Z,w,h,d,c,glow=0)=>box(out,X,Y,Z,w,h,d,c,0,glow);
+- const base=y+.34,points=preview?[[0,0]]:[[-.5,-.51],[.47,-.49],[-.45,.48],[.48,.49]];
++ const crop=Object.hasOwn(CROPS,kind)?kind:'lamp',base=y+.34;
++ const points=preview?[[0,0]]:CROP_POINTS;
+  for(const [i,p] of points.entries()){
+-  if(kind==='rootcap'){rootCapPlant((...q)=>box(out,...q),x+p[0],base,z+p[1],preview?1.0:.87+(i%3)*.05,stage,i*2.03);continue;}
+-  if(kind==='shade'){const X=x+p[0],Z=z+p[1];shadeBloomPlant((...q)=>box(out,...q),X,base,Z,preview?.89:.82+(i%3)*.05,stage,i*2.17);continue;}
+-  if(kind==='moon'){const X=x+p[0],Z=z+p[1];moonFleecePlant((...q)=>box(out,...q),X,base,Z,preview?.82:.78+(i%3)*.05,stage,i*2.17);continue;}
+-  const X=x+p[0],Z=z+p[1],v=(i%3)*.035,H=stage===1?.23:stage===2?.61:kind==='reed'?1.09:kind==='star'?.94:kind==='dew'?.91:kind==='flax'?1.22:.82;
++  const part=Array.isArray(amount)?amount[i]:1;if(!Number.isFinite(part)||part<=.01)continue;
++  const {x:X,z:Z,seed,scale}=cropInstance(x,z,i,preview),s=scale*part;
++  // The scene uses a tiny height-proportional bend, anchored to the soil.
++  // No movement of rigid roots or fungal caps; preserve wild species art.
++  const amplitude=preview||crop==='rootcap'?0:Math.sin(time*.91+seed)*.035;
++  const B=(cx,cy,cz,w,h,d,c,a=0,tag=0)=>{
++   let turn=a,dx=0,dz=0;
++   if(amplitude){const lift=Math.max(0,cy-base);dx=amplitude*lift*lift;dz=amplitude*.42*lift*lift;const r=unpackRotation(a);
++    turn=packRotation(r[0],r[1]+amplitude*.34*lift,r[2]-amplitude*.72*lift);}
++   box(out,cx+dx,cy,cz+dz,w,h,d,c,turn,tag);
++  };
++  if(crop==='rootcap'){rootCapPlant(B,X,base,Z,s,stage,seed);continue;}
++  if(crop==='shade'){shadeBloomPlant(B,X,base,Z,s*.89,stage,seed);continue;}
++  if(crop==='moon'){moonFleecePlant(B,X,base,Z,s*.82,stage,seed);continue;}
++  cultivatedPlant(B,crop,X,base,Z,s,stage,seed);
++ }
++}
++// The established static demonstration bed in Qing-sui Village is part of
++// the immutable historic world geometry. It has its own exact legacy art,
++// while dynamic player plots and portraits use the shared new cultivar rig.
++// Keep the fixed map proof intact until a deliberately authored scene pass.
++export function staticSunFlaxModels(out,x,y,z){
++ const kind='flax',[leaf,tip,fruit]=CROPS[kind].colors,base=y+.34,H=1.22;
++ const B=(X,Y,Z,w,h,d,c,glow=0)=>box(out,X,Y,Z,w,h,d,c,0,glow);
++ for(const [i,p] of CROP_POINTS.entries()){
++  const X=x+p[0],Z=z+p[1],v=(i%3)*.035,side=i%2?-1:1;
+   B(X,base+.055,Z,.33,.10,.31,'#594837');
+   B(X,base+H*.50,Z,.11,H,.11,leaf);
+-  const side=i%2?-1:1;
+   B(X+side*.115,base+H*.38,Z,.29,.12,.24,tip);
+   B(X-side*.12,base+H*.55,Z-.07,.28,.115,.26,leaf);
+-  if(stage===1)continue;
+-  if(kind==='lamp'){
+-   B(X+.17,base+H*.71,Z+.08,.28,.13,.31,tip);
+-   B(X-.17,base+H*.82,Z-.08,.29,.14,.28,tip);
+-   for(const [j,dx,dz] of [[0,-.16,.13],[1,.17,-.14]]){
+-    if(stage===2){B(X+dx,base+H*.92+j*.08,Z+dz,.15,.11,.15,'#e2d69a',.04);continue;}
+-    B(X+dx,base+H*.89+j*.10,Z+dz,.22,.21,.22,j?'#eec184':fruit,.04);
+-    B(X+dx,base+H*.89+j*.10+.125,Z+dz,.17,.065,.15,'#77915c');
+-   }
+-  }else if(kind==='reed'){
+-   for(let j=0;j<3;j++){
+-    const d=(j-1)*.115,hh=H*(.9-j*.13)+v;
+-    B(X+d,base+hh*.5,Z+.07*j-.08,.077,hh,.08,stage===3?fruit:leaf);
+-    B(X+d+side*.12,base+hh*.69,Z+.07*j-.08,.29,.07,.16,tip);
+-    B(X+d,base+hh+.03,Z+.07*j-.08,.14,.13,.13,stage===3?'#e3c387':tip);
+-   }
+-   if(stage===3){B(X,base+.40,Z,.38,.07,.08,'#ad8258');B(X,base+.43,Z,.38,.065,.08,'#c4a36e');}
+-  }else if(kind==='flax'){
+-   for(const [k,dx] of [[0,-.17],[1,.17],[2,.025]]){
+-    const hh=H*(.84+k*.06)+v,zz=Z+(k===1?.12:-.08);
+-    B(X+dx,base+hh*.5,zz,.065,hh,.07,leaf);
+-    B(X+dx+side*.10,base+hh*.59,zz,.23,.07,.17,tip);
+-    if(stage===2){B(X+dx,base+hh,zz,.12,.18,.13,'#c7c299');continue;}
+-    B(X+dx,base+hh,zz,.15,.24,.16,fruit);
+-    for(const off of [-.09,.09])B(X+dx+off,base+hh+.025,zz+.02,.15,.14,.17,'#e8ddbc');
+-    B(X+dx,base+hh+.16,zz,.10,.13,.11,'#f2e4ba');
+-   }
+-  }else if(kind==='dew'){
+-   // A spreading, waxy-leaved succulent around a cool aquamarine fruit.
+-   for(const [dx,dz] of [[-.24,0],[.24,0],[0,-.24],[0,.24]]){
+-    B(X+dx*.64,base+H*.67,Z+dz*.64,.20,.13,.20,leaf);
+-    B(X+dx,base+H*.81,Z+dz,dx?.32:.17,.09,dz?.32:.17,tip);
+-   }
+-   if(stage===2){B(X,base+H*.94,Z,.18,.22,.18,'#d6e6d7');B(X,base+H*1.08,Z,.20,.065,.20,'#d8e2bd');}
+-   else{B(X,base+H*.85,Z,.26,.32,.26,fruit,.16);B(X,base+H*1.05,Z,.19,.14,.19,'#c0efea',.13);
+-    B(X-.10,base+H*.90,Z-.14,.07,.18,.04,'#e2f9e8',.25);B(X,base+H*.61,Z,.19,.11,.19,'#4b998c');}
+-  }else{
+-   // A tall square blue-green stalk with pale, slightly luminous petals.
+-   for(let j=0;j<2;j++){
+-    const dx=(j-.5)*.18,D=H*(1-j*.19)+v;
+-    B(X+dx,base+D*.63,Z-.04+.09*j,.075,D*.65,.075,leaf);
+-    if(stage===2){B(X+dx,base+D,Z,.17,.20,.17,tip);continue;}
+-    B(X+dx,base+D,Z,.20,.15,.20,'#b1caba',.08);
+-    for(const [a,b] of [[-.125,0],[.125,0],[0,-.125],[0,.125]])B(X+dx+a,base+D+.04,Z+b,.16,.065,.16,fruit,.13);
+-    B(X+dx,base+D+.094,Z,.08,.08,.08,'#f2deb0',.24);
+-   }
++  for(const [k,dx] of [[0,-.17],[1,.17],[2,.025]]){
++   const hh=H*(.84+k*.06)+v,zz=Z+(k===1?.12:-.08);
++   B(X+dx,base+hh*.5,zz,.065,hh,.07,leaf);
++   B(X+dx+side*.10,base+hh*.59,zz,.23,.07,.17,tip);
++   B(X+dx,base+hh,zz,.15,.24,.16,fruit);
++   for(const off of [-.09,.09])B(X+dx+off,base+hh+.025,zz+.02,.15,.14,.17,'#e8ddbc');
++   B(X+dx,base+hh+.16,zz,.10,.13,.11,'#f2e4ba');
+   }
+  }
+ }
+diff --git a/src/field-gather.mjs b/src/field-gather.mjs
+index f05b21d..c3a3b33 100644
+--- a/src/field-gather.mjs
++++ b/src/field-gather.mjs
+@@ -6,6 +6,8 @@ import {resourcePickY,resourceToken} from './resource-art.mjs';
+ import {cameraBasis} from './render-lighting.mjs';
+ import {packRotation} from './pose.mjs';
+ import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {cropWorkSpot,CROPS} from './crops.mjs';
++import {seedKey} from './cultivar-economy.mjs';
+ const E=v=>smooth(clamp(v,0,1));
+ const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+ export const GATHER_DURATION=.92;
+@@ -15,11 +17,30 @@ export function beginGather(n,player,time,ground){
+   at:{x:player.x,z:player.z,y:player.y},yaw:player.bodyYaw??player.yaw??0};
+ }
+ export const PLOT_WORK_DURATION=1.36;
++const CROP_HARVEST_PROP={lamp:'berry',reed:'wood',star:'seed',dew:'dew',flax:'sunLint',moon:'moonLint',rootcap:'rootGel',shade:'shadeNectar'};
+ export function beginPlotWork(n,player,time,ground,action,crop){
+- if(!n?.id||!['plant','harvest'].includes(action)||!Number.isFinite(n.x)||!Number.isFinite(n.z))return null;
+- const type=action==='plant'?'seed':crop==='reed'?'wood':crop==='dew'?'dew':crop==='flax'||crop==='moon'?'fiber':crop==='star'?'seed':'berry';
+- return {id:n.id,type,work:action,start:time,duration:PLOT_WORK_DURATION,x:n.x,z:n.z,
+-  y:ground(n.x,n.z)+(action==='plant'?.38:crop==='reed'||crop==='flax'?1.12:.98),at:{x:player.x,y:player.y,z:player.z},yaw:player.bodyYaw??player.yaw??0};
++ if(!n?.id||!['plant','harvest'].includes(action)||!Number.isFinite(n.x)||!Number.isFinite(n.z)||!Object.hasOwn(CROPS,crop))return null;
++ const type=action==='plant'?seedKey(crop):CROP_HARVEST_PROP[crop],spot=cropWorkSpot(n,player,crop,ground,action==='plant');
++ return {id:n.id,type,crop,work:action,start:time,duration:PLOT_WORK_DURATION,x:spot.x,y:spot.y,z:spot.z,order:spot.order,
++  at:{x:player.x,y:player.y,z:player.z},yaw:player.bodyYaw??player.yaw??0};
++}
++// Pure transient presentation, only after the actual transaction succeeded.
++// A seed reaches soil before four first leaves emerge; after harvest the
++// mature plot remains visible until actual hand contact, then its four
++// plants settle into their roots. Interruption shows the real state at once.
++export function plotWorkVisual(fx,plot,info,player,time,active=true){
++ if(!active||!fx?.crop||fx.id!==plot?.id||!['plant','harvest'].includes(fx.work)||!Object.hasOwn(CROPS,fx.crop)||
++    time<fx.start||time-fx.start>=fx.duration||player.airborne||Math.abs(player.vy||0)>.8||
++    Math.hypot(player.x-fx.at.x,player.z-fx.at.z)>.60||(player.walk||0)>.45)return null;
++ const u=(time-fx.start)/fx.duration,amount=[0,0,0,0];
++ if(fx.work==='plant'){
++  if(info.stage!==1||info.kind!==fx.crop)return null;
++  for(const [j,i] of fx.order.entries())amount[i]=E((u-(.65+j*.035))/.20);
++  return {kind:fx.crop,stage:1,amount};
++ }
++ if(info.stage!==0)return null;
++ for(const [j,i] of fx.order.entries())amount[i]=1-E((u-(.33+j*.080))/.16);
++ return {kind:fx.crop,stage:3,amount};
+ }
+ export const BUILD_WORK_DURATION=1.58;
+ export function beginBuildWork(n,player,time,ground,action,material='wood'){
+diff --git a/src/home.mjs b/src/home.mjs
+index 642edd8..e797589 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -1,3 +1,4 @@
++import {plotWorkVisual} from './field-gather.mjs';
+ import {restoreCampHome} from './field-camp.mjs';
+ import {initialCultivarFields,restoreCultivarInventory,seedAmount,takeSeed} from './cultivar-economy.mjs';
+ import {STARTER_FURNITURE,STARTER_PAD_LIFT,STARTER_LANTERN_LIGHT,starterFurnitureSolids,starterFurniture} from './home-starting-furniture.mjs';
+@@ -97,9 +98,9 @@ export function buildSolids(h,ground){return homeFacilityEntries(h).flatMap(o=>{
+  }
+  return [shape(0,0,g.size[0],g.size[1],k==='bench'||k==='tileBench'?.9:k==='flowerBox'?1.0:k==='starLamp'||k==='shellChime'||k==='lantern'||k==='leagueBanner'?2.6:1.75)];
+ });}
+-export function homeModels(out,h,ground,player,time,{skipNodes=false}={}){
++export function homeModels(out,h,ground,player,time,{skipNodes=false,plotFx=null,plotWorkActive=true}={}){
+  const B=(x,y,z,w,H,d,c,glow=0)=>box(out,x,y,z,w,H,d,c,0,glow),near=(o)=>Math.hypot(o.x-player.x,o.z-player.z)<100;
+- if(h?.claimed)for(const p of homePlotEntries(h)){if(!near(p))continue;const info=cropInfo(h,p.id);const y=ground(p.x,p.z);cropModels(out,info.kind,info.stage,p.x,y,p.z,time);
++ if(h?.claimed)for(const p of homePlotEntries(h)){if(!near(p))continue;const info=cropInfo(h,p.id);const y=ground(p.x,p.z),look=plotWorkVisual(plotFx,p,info,player,time,plotWorkActive);cropModels(out,look?.kind??info.kind,look?.stage??info.stage,p.x,y,p.z,time,false,look?.amount);
+   if(info.care){
+    if(info.care.role==='water')for(const [i,[dx,dz]] of [[-.47,-.48],[.47,-.49],[-.48,.48],[.49,.48]].entries())box(out,p.x+dx,y+.395,p.z+dz,.38,.024,.34,i%2?'#695d4a':'#6e624c',.06*i,facetTag(5));
+    else if(info.care.role==='leaf')for(const [dx,dz] of [[-.69,-.55],[.68,.52],[-.67,.58]]){box(out,p.x+dx,y+.45,p.z+dz,.12,.22,.12,'#91b06b',.2,hullTag(9));box(out,p.x+dx+.08,y+.53,p.z+dz-.08,.18,.08,.14,'#adc78a',.35,hullTag(9));}
+diff --git a/src/main.mjs b/src/main.mjs
+index cd2bf1c..188763d 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -3501,7 +3501,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(state&&time-evolutionBurst>=0&&time-evolutionBurst<2.4){const u=time-evolutionBurst;for(let i=0;i<14;i++){const a=i*Math.PI/7+u*3.7,r=.35+u*.65;box(items,companion.x+Math.cos(a)*r,companion.y+.7+u*.7+Math.sin(i)*.5,companion.z+Math.sin(a)*r,.13,.16,.13,ELEM[lead()?.element]||'#ffe3a1',a,.9);}}
+  if(fieldAssist){const fx=fieldAssistFrame(fieldAssist,time,fieldAssist.deck?(x,z)=>supportHeight(world,x,z,CANOPY.deck+.12):ground,fieldAssistReplacesFollower(fieldAssist,lead(),time)&&Math.hypot(companion.x-fieldAssist.x,companion.z-fieldAssist.z)<5?companion:null);if(fx){animal(items,fx.pet,time,fx.walk);shadow(fx.pet.x,fx.pet.z,.84,.72,fx.pet.y,.75);for(const v of fx.particles)box(items,v.x,v.y,v.z,v.size,v.size,v.size,v.color,Math.PI/4,v.glow);}else fieldAssist=null;}
+  if(phase==='world'){footContacts=keepFootContacts(footContacts,[],time);drawFootContacts(items,footContacts,time,box);}
+- const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);fieldCampModels(items,state,time,player,ground,box);sunScreenModels(items,state,time,player,ground,box,sunScreenRevealAt);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time);if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
++ const staticStart=items.length;plazaMotion(items,player,ground,time,box);meadowSeeds(items,time,player,box,ground);meadowHabitatModels(items,state,player,ground,time,box);moonWindModels(items,state,time,player,ground,box);moonSeeds(items,state,time,player,ground,box);fieldCampModels(items,state,time,player,ground,box);sunScreenModels(items,state,time,player,ground,box,sunScreenRevealAt);shadeHydrologyModels(items,state,time,player,ground,box,shadeDrainRevealAt);shadeSeedModels(items,state,time,player,ground,box,shadeDrainRevealAt);rootYoungModels(items,player,ground,box);rootSporeModels(items,state,time,player,ground,box,rootSporeRevealAt);silverLooseModels(items,state,player,ground,box);windLooseModels(items,state,player,ground,box);windVistaModels(items,player,ground,box,time);windMeadowModels(items,player,ground,box,time);ranchModels(items,state,ground,time,player);sideWorldModels(items,state,ground,time,player,sidePropFx);springMist(items,time,box,player);roadModels(items,state,ground,time,player);ridgeModels(items,state,ridgeRide,time,player);homeGardenModels(items,state,ground,time,player,gardenCareFx);cottageModels(items,state,ground,time,player);homeModels(items,state?.home,ground,player,time,{plotFx:gatherFx,plotWorkActive:phase==='world'&&!borderCarrying(state?.story)&&!roostState(state).carrying});if(state){if(!farewellReady(state.story)&&Math.hypot(player.x-ROUTE_TABLE.x,player.z-ROUTE_TABLE.z)<32)reviewMark(items,state.arrival,ground);farewellModels(items,state.story,time,ground,actorNear,storyFx.farewellStamp);fieldIncidentModels(items,state,player,time,box,ground,fieldAssist);roostModels(items,state,time,player,ground,roostChangedAt);}if(state&&Math.hypot(player.x-CANOPY.x,player.z-CANOPY.z)<100)canopyModels(items,state,time,box);if(state)leagueModels(items,state.league,player,time);if(Math.hypot(player.x-GROTTO_LAYOUT.x,player.z-GROTTO_LAYOUT.z)<85&&state)grottoModels(items,state,time,grottoFx);if(Math.hypot(player.x-LAKE_LAYOUT.x,player.z-LAKE_LAYOUT.z)<95&&state)lakeModels(items,state,time,player);if(state){coldModels(items,state,time,player);trackModels(items,state,time,player,ground);const p=trackPreview(trackRuntime,time,ground);if(p&&actorNear(p.x,p.z))animal(items,p,time,p.motion);}if(state&&Math.hypot(player.x-CANYON.x,player.z-CANYON.z)<120)canyonModels(items,canyonState(state),time,player);if(state&&Math.hypot(player.x-COAST.x,player.z-COAST.z)<125){coastModels(items,time);if(Math.hypot(player.x-HARBOR_YARD.x,player.z-HARBOR_YARD.z)<50)berthModels(items,state,ground,time,berthRepairedAt);chapter2Models(items,state.story2,time,player);}if(state&&Math.hypot(player.x-ISLAND.x,player.z-ISLAND.z)<100)islandModels(items,time,islandState(state),player,state.caughtWorld.includes('island-sailheron'));if(state&&Math.hypot(player.x-GARDENS.x,player.z-GARDENS.z)<90)gardenModels(items,gardenState(state),time);if(state&&Math.hypot(player.x-WATCHTOWER.x,player.z-WATCHTOWER.z)<150)lighthouseModels(items,ground,time,state.lighthouseMode);
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+diff --git a/src/resource-art.mjs b/src/resource-art.mjs
+index 6f5059b..4a8881c 100644
+--- a/src/resource-art.mjs
++++ b/src/resource-art.mjs
+@@ -5,6 +5,7 @@ import {facetTag,hullTag,sailTag} from './faceted-geometry.mjs';
+ import {packRotation} from './pose.mjs';
+ import {MAT} from './render-lighting.mjs';
+ import {hash,clamp,smooth} from './math.mjs';
++import {specialCropProp} from './crop-hand-art.mjs';
+ export const nodeAmount=type=>type==='wood'||type==='stone'?2:1;
+ const earth='#806a52';
+ function colors(n){return n.x<-42?{leaf:'#547e81',tip:'#83b0a8',stem:'#718d83',fruit:'#efb98e',lit:'#f4d4a4'}:n.x>43?{leaf:'#687b51',tip:'#9ea270',stem:'#858367',fruit:'#e6ac70',lit:'#f1d19d'}:{leaf:'#5d8a64',tip:'#9dba78',stem:'#7c9364',fruit:'#dd975c',lit:'#efbe85'};}
+@@ -72,6 +73,7 @@ export function resourcePickY(type){return type==='wood'?.20:type==='stone'?.25:
+ // fruit/seed/mineral/branch color family instead of a generic glow orb.
+ export function resourceToken(box,out,type,x,y,z,scale=1,yaw=0){
+  const B=(X,Y,Z,w,h,d,c,tag=0,r=0)=>box(out,x+X*scale,y+Y*scale,z+Z*scale,w*scale,h*scale,d*scale,c,packRotation(yaw+r,0,0),tag);
++ if(specialCropProp(type,B))return;
+  if(type==='berry'){B(0,0,0,.23,.24,.22,'#eda775',hullTag(.05));B(0,.12,0,.11,.06,.11,'#769b75',facetTag(MAT.LEAF));}
+  else if(type==='seed'){B(0,0,0,.19,.25,.18,'#d4bd82',hullTag(.10));B(0,.12,0,.085,.067,.08,'#efe1a9',facetTag(.08));}
+  else if(type==='moonSeed'){B(0,0,0,.15,.15,.19,'#ddd8ae',hullTag(.06));B(.025,.08,-.025,.18,.07,.22,'#c2d7c9',hullTag(.10));for(let j=0;j<3;j++)B((j-1)*.062,.15+j*.02,-.06-j*.035,.045,.05,.19,'#ede7c9',sailTag(.12),j*.18);}
+diff --git a/src/sun-hamlet.mjs b/src/sun-hamlet.mjs
+index 2f918c6..4b4274a 100644
+--- a/src/sun-hamlet.mjs
++++ b/src/sun-hamlet.mjs
+@@ -6,7 +6,7 @@ import {clamp,smooth,lerp,rgb,hash} from './math.mjs';
+ import {MAT} from './render-lighting.mjs';
+ import {facetTag,hullTag} from './faceted-geometry.mjs';
+ import {packRotation} from './pose.mjs';
+-import {cropModels} from './crops.mjs';
++import {staticSunFlaxModels} from './crops.mjs';
+ export const SUN_HAMLET={id:'sun-hamlet',n:'晴穗村',x:91,z:-185,x0:65,x1:112.5,z0:-220,z1:-167.5,base:6.5};
+ const Q=SUN_HAMLET;
+ export const SUN_HAMLET_PATHS=[
+@@ -122,7 +122,7 @@ export function buildSunHamlet({B,S,ground,sites,rooms,floors,lights,house,rock,
+   F(X-.08,g+.46,Z-.06,.17,.07,.105,'#aa925e',MAT.LEAF,.18);
+  }
+  const cropBox=[];
+- for(const z of [shade.z-.82,shade.z+.82])cropModels(cropBox,'flax',3,shade.x,ground(shade.x,z),z,0);
++ for(const z of [shade.z-.82,shade.z+.82])staticSunFlaxModels(cropBox,shade.x,ground(shade.x,z),z);
+  for(let i=0;i<cropBox.length;i+=11)B(cropBox[i],cropBox[i+1],cropBox[i+2],cropBox[i+3],cropBox[i+4],cropBox[i+5],cropBox.slice(i+6,i+9),cropBox[i+9],cropBox[i+10]);
+  // Taut striped reed canopy, actual solid columns with no invisible walls.
+  const X=shade.x,Z=shade.z,g=ground(X,Z);
