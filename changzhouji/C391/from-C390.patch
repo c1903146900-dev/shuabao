@@ -1,0 +1,410 @@
+diff --git a/build.mjs b/build.mjs
+index c219216..8fd8e2c 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -15,3 +15,4 @@ await copyFile('command-ui.css','dist/command-ui.css');
+ await copyFile('inventory-ui.css','dist/inventory-ui.css');
+ 
+ await copyFile('partner-ui.css','dist/partner-ui.css');
++await copyFile('travel-ui.css','dist/travel-ui.css');
+diff --git a/design/c391-atlas-and-travel-book.md b/design/c391-atlas-and-travel-book.md
+new file mode 100644
+index 0000000..53fb44c
+--- /dev/null
++++ b/design/c391-atlas-and-travel-book.md
+@@ -0,0 +1,20 @@
++# C391 · 地域卷轴与旅行手记
++
++**Purpose:** continue C381–C390's original dark jade ink / aged brass / ivory design language. Improve actual destination selection, not just restyle the panel. The terrain-derived C371 atlas remains unchanged; no new discovery, shortcut, reward, story flag or fast-travel eligibility is created by choosing a map mark.
++
++## References consulted
++- Genshin Impact official developer discussion, 2020-12-04: https://genshin.hoyoverse.com/m/en/news/detail/7170?s=09 — the tracked custom map pin was proposed to avoid repeated map reopening.
++- Official 1.2 update: https://genshin.hoyoverse.com/en/news/detail/103809 — tracked map pins and reviewable Travel Log were shipped as separate functions.
++- Official 5.6 update: https://genshin.hoyoverse.com/en/news/detail/155739 — a clicked domain has a contextual right sidebar. We borrow the separation of geography from actionable context, not assets/layout or reward logic.
++
++## Implementation
++- Drawn visible location labels and marker centers emit the exact hit regions. A labeled location targets its actual coordinate; a local building targets its real door, not a building center. Blank areas keep unconstrained point selection. Sidebar shows four nearest visible names, not undiscovered objectives. Unlabeled local site markers do not reveal new names.
++- Route status derives from existing navigation search, player distance and route overlay; story/free preference remains distinct from a temporary map pin. No false teleport, auto walking, hidden discovery or story completion.
++- New compass frame, consistent dark jade/brass trim, clear map scope, true scale, legend including both route colors, responsive destination cards, and accessible buttons. Existing care center and visited-station actions remain gated by the previous functions.
++- Travel book puts the current story goal first, leaves narrative records and optional exploration tabs separate, and links directly to the atlas. Narrative text and quest logic otherwise preserved. Responsive styling uses the same palette and keyboard/button states as the partner dossier.
++- Existing original command feedback cues reused; no new copyrighted assets, music, or sampled game sounds.
++
++## Validation scope
++Browser: independently cloned QA save in 赤阶渠谷, named label selected, route found, zoomed map showed actual blue route, clicked empty space retained raw marker, reload restored it, journal displayed actual current story and previously discovered records, direct journal-to-map link and clear restored free travel. Further desktop town / narrow layout and accessibility checks recorded in the checkpoint. Unit tests verify exact marker hits, visible labels, door route, no hidden names, raw empty map, navigation summaries, and existing atlas projection and travel focus.
++
++Final 390×844 viewport: town QA copy at 橡木杂货铺, full/near zoom, actual click on 晨光工坊 label resulted in 16m door target with blue route, keyboard-accessible 钟楼前厅 selection showed 26m entrance; care-center action marked real entrance 34m, world HUD correctly indicated first leave the room. Journal in new brass/teal tabs showed actual next objective at top; selected optional 南坡山脊风架 (54m) and world HUD changed to matching named mark. All occurred in isolated local preview; no actual online release or user gameplay claim.
+diff --git a/index.html b/index.html
+index b32d35c..e71e3e3 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+diff --git a/lab/atlas-navigation-view-check.mjs b/lab/atlas-navigation-view-check.mjs
+new file mode 100644
+index 0000000..427172e
+--- /dev/null
++++ b/lab/atlas-navigation-view-check.mjs
+@@ -0,0 +1,34 @@
++import assert from 'node:assert/strict';
++import {drawAtlas,mapProjection} from '../src/atlas.mjs';
++import {atlasDestination,atlasHit,atlasNearby,atlasWaypoint,renderAtlasDestinations,atlasNavSummary} from '../src/atlas-navigation-view.mjs';
++const ctx=new Proxy({measureText:n=>({width:n.length*15})},{get:(o,k)=>k in o?o[k]:(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
++const player={x:0,z:0,yaw:0},base={width:1280,height:1280},bound=248;
++const model={player,bound,places:[{id:'town',n:'暮铃镇',x:0,z:16}],rooms:[{id:'clinic',n:'饲养中心',x:10,z:10,w:5,d:6,door:{x:10,z:14},region:'town'}],sites:[{id:'bell',n:'钟塔',x:-12,z:4,kind:'chime'},{id:'secret',n:'远处未标名地点',x:48,z:48,kind:'clue'}],localPlaces:[],ponds:[],chartLines:[],route:[]};
++let p=mapProjection(0,0,bound,1),targets=drawAtlas(ctx,base,p,model);
++assert.deepEqual(targets.map(q=>q.id),['town']);
++let town=targets[0],r=town.labelRect;assert(r);
++assert.equal(atlasHit(targets,town.markerX,town.markerY).id,'town');
++assert.equal(atlasHit(targets,r.x+r.w-1,r.y+r.h/2,.54).id,'town');
++assert.equal(atlasHit(targets,12,12),null);
++assert.deepEqual(atlasWaypoint(town),{x:0,z:16,label:'暮铃镇',routeId:'atlas:town'});
++assert.equal(drawAtlas(ctx,base,p,{...model,grottoKnown:true}).filter(q=>q.id==='grotto').length,1);
++p=mapProjection(0,0,bound,4.7);targets=drawAtlas(ctx,base,p,model);
++const room=targets.find(q=>q.id==='room:clinic'),bell=targets.find(q=>q.id==='site:bell');
++assert(room&&bell&&!targets.some(q=>q.id==='site:secret')&&!targets.some(q=>q.id==='town'));
++assert.deepEqual([room.x,room.z],[10,14]);
++assert.equal(atlasHit(targets,...p.project(10,10),1).id,room.id);
++assert.equal(atlasHit(targets,...p.project(10,14),.5).id,room.id);
++assert(!atlasDestination('off','边界外',2,2,-2,320));
++assert.equal(atlasNearby(targets,player)[0].id,'site:bell');
++const html=renderAtlasDestinations(targets,player,atlasWaypoint(room),false);
++assert(html.includes('aria-pressed="true"')&&html.includes('入口 · 17 米'));
++assert(renderAtlasDestinations(targets,player,null,true).includes('disabled'));
++const pin=atlasWaypoint(room);
++assert.equal(atlasNavSummary({locked:true,waypoint:pin,player}).kind,'story');
++assert.equal(atlasNavSummary({waypoint:pin,player,ready:true}).status,'已找到步行路线');
++assert.equal(atlasNavSummary({waypoint:pin,player,unavailable:true}).status,'暂无可通行路线，仍可自行探索');
++assert.equal(atlasNavSummary({waypoint:pin,player,enabled:false,ready:true}).status,'步行路线已关闭');
++assert.equal(atlasNavSummary({waypoint:pin,player,pending:true}).title,'饲养中心');
++assert.equal(atlasNavSummary({story:true,quest:{n:'寻访迟杳'},player}).title,'寻访迟杳');
++assert.equal(atlasNavSummary({player}).title,'自由旅行');
++console.log('Atlas visible label/marker selection, building actual door target, no hidden named site leak, raw empty map, sidebar distances, lock and route statuses passed.');
+diff --git a/src/atlas-navigation-view.mjs b/src/atlas-navigation-view.mjs
+new file mode 100644
+index 0000000..0bfc161
+--- /dev/null
++++ b/src/atlas-navigation-view.mjs
+@@ -0,0 +1,39 @@
++// The map's interaction regions are emitted by drawAtlas itself. Nothing
++// hidden by the atlas is exposed in the destination list or hit testing.
++export function atlasDestination(id,n,x,z,markerX,markerY,{radius=10,labelRect=null,shape=null,kind='landmark',size=640}={}){
++ if(!id||!n||![x,z,markerX,markerY].every(Number.isFinite)||markerX<0||markerX>size||markerY<0||markerY>size)return null;
++ return {id,n,x,z,markerX,markerY,radius,labelRect,shape,kind};
++}
++const inRect=(x,y,r)=>r&&x>=r.x&&y>=r.y&&x<=r.x+r.w&&y<=r.y+r.h;
++export function atlasHit(targets,x,y,cssScale=1){
++ // Use a small touch tolerance, bounded in atlas-space to avoid snapping
++ // a genuinely empty cell on the full map. Exact marker takes precedence.
++ const padding=Math.min(8,Math.max(2,4/(cssScale||1)));
++ let best=null,dist=Infinity;
++ for(const q of targets){
++  let d=Math.hypot(q.markerX-x,q.markerY-y);
++  if(d<=q.radius+padding&&d<dist){best=q;dist=d;}
++ }
++ if(best)return best;
++ // Labels never overlap one another in drawAtlas; use reverse paint order
++ // where a building footprint and a visible marker label do intersect.
++ return [...targets].reverse().find(q=>inRect(x,y,q.labelRect))||[...targets].reverse().find(q=>inRect(x,y,q.shape))||null;
++}
++export function atlasNearby(targets,player,limit=4){
++ const unique=new Map();
++ for(const q of targets)if(q.labelRect&&!unique.has(q.id))unique.set(q.id,q);
++ return [...unique.values()].map(q=>({...q,distance:Math.round(Math.hypot(player.x-q.x,player.z-q.z))})).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id)).slice(0,limit);
++}
++export const atlasWaypoint=q=>({x:q.x,z:q.z,label:q.n,routeId:'atlas:'+q.id});
++function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
++export function renderAtlasDestinations(targets,player,waypoint,locked){
++ const list=atlasNearby(targets,player);
++ if(!list.length)return '<p class="atlas-muted">这一页没有地图地点标注。可点地图空白处自定方向。</p>';
++ return list.map(q=>'<button class="atlas-destination" data-atlas-destination="'+esc(q.id)+'" aria-pressed="'+(waypoint?.routeId==='atlas:'+q.id)+'" '+(locked?'disabled':'')+'><span class="atlas-place-glyph" data-kind="'+q.kind+'" aria-hidden="true"></span><span><b>'+esc(q.n)+'</b><small>'+(q.kind==='room'?'入口 · ':q.kind==='region'?'地区 · ':'地标 · ')+q.distance+' 米</small></span><span class="atlas-place-arrow" aria-hidden="true">›</span></button>').join('');
++}
++export function atlasNavSummary({locked=false,waypoint=null,story=false,enabled=true,pending=false,ready=false,unavailable=false,quest=null,player}){
++ if(locked)return {title:'跟随序章',body:'认识第一位伙伴后，可自由标记地图。',status:'序章引导',kind:'story'};
++ if(waypoint)return {title:waypoint.label||'自选地点',body:Math.round(Math.hypot(player.x-waypoint.x,player.z-waypoint.z))+' 米 · 直线距离',status:!enabled?'步行路线已关闭':pending?'正在寻找步行路线':ready?'已找到步行路线':unavailable?'暂无可通行路线，仍可自行探索':'已标记目的地',kind:'pin'};
++ if(story&&quest)return {title:quest.n||quest.label||quest.title||'故事目标',body:'跟随当前故事，不限制自由行动。',status:enabled?'主线指引开启':'步行路线已关闭',kind:'story'};
++ return {title:'自由旅行',body:'没有自选标记，沿途发现由你决定。',status:enabled?'可随时选择目的地':'步行路线已关闭',kind:'free'};
++}
+diff --git a/src/atlas.mjs b/src/atlas.mjs
+index ed0229a..bc55542 100644
+--- a/src/atlas.mjs
++++ b/src/atlas.mjs
+@@ -3,6 +3,7 @@
+ import {clamp,hash,lerp,rgb} from './math.mjs';
+ import {baseTag} from './faceted-geometry.mjs';
+ import {MAT} from './render-lighting.mjs';
++import {atlasDestination} from './atlas-navigation-view.mjs';
+ export const ATLAS_SIZE=640;
+ export const ATLAS_BASE_SIZE=ATLAS_SIZE*2;
+ const PALETTE={town:'#84916c',forest:'#4f7a63',sun:'#baa16e',city:'#c5ae8b',night:'#58718d',ruin:'#858598',coast:'#a3bdb1'};
+@@ -172,19 +173,27 @@ export function drawAtlas(ctx,base,proj,model){
+  drawTrailChart(ctx,proj.project,model.chartLines,{zoom:proj.zoom});
+  // Fine survey grid and compass tick marks.
+  ctx.strokeStyle='rgba(255,246,211,.11)';ctx.lineWidth=.65;for(let i=0;i<=s;i+=s/8){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,s);ctx.moveTo(0,i);ctx.lineTo(s,i);ctx.stroke();}
+- let placed=[];
++ let placed=[],destinations=[];
+  const avoidLabel=(text,x,y,prefer='left',small=false)=>{
+   ctx.font=(small?'600 13px':'700 17px')+' system-ui';let W=ctx.measureText(text).width+16,H=small?22:27;
+   for(let dy of [0,-H-3,H+3,-2*H,2*H]){let Y=y+dy,X=prefer==='right'?x-W:x;if(X<5)X=5;if(X+W>s-5)X=s-W-5;if(Y-H*.5<5||Y+H*.5>s-5)continue;
+    if(placed.some(r=>X<r.x+r.w+4&&X+W+4>r.x&&Y-H*.5<r.y+r.h+3&&Y+H*.5+3>r.y))continue;
+-   placed.push({x:X,y:Y-H*.5,w:W,h:H});label(ctx,text,X,Y,'left',small);return true;}
+-  return false;
++   const rect={x:X,y:Y-H*.5,w:W,h:H};placed.push(rect);label(ctx,text,X,Y,'left',small);return rect;}
++  return null;
+  };
++ const add=(id,n,X,Z,x,y,labelRect,opts={})=>{let q=atlasDestination(id,n,X,Z,x,y,{size:s,labelRect,...opts});if(q)destinations.push(q);};
++ const poi=(id,n,X,Z,type,side='left',radius=10)=>{const [x,y]=proj.project(X,Z);if(clipped(x,y,s))return;icon(ctx,type,x,y,radius);const rect=avoidLabel(n,x+(side==='right'?-14:14),y,side,true);add(id,n,X,Z,x,y,rect,{radius});};
+  if(proj.zoom===1){
+-  for(const a of model.places){const [x,y]=proj.project(a.x,a.z);icon(ctx,a.id,x,y,11);const side=a.id==='city'||a.id==='sun'?'right':'left';avoidLabel(a.n,x+(side==='right'?-17:17),y,side);}
++  for(const a of model.places){const [x,y]=proj.project(a.x,a.z);icon(ctx,a.id,x,y,11);const side=a.id==='city'||a.id==='sun'?'right':'left';const rect=avoidLabel(a.n,x+(side==='right'?-17:17),y,side);add(a.id,a.n,a.x,a.z,x,y,rect,{radius:11,kind:'region'});}
+   for(const p of model.ponds||[]){if(p.id==='star-bay'||(p.id==='mist-pool'&&!model.localPlaces?.some(q=>q.id===p.id)))continue;let [x,y]=proj.project(p.x,p.z);if(!clipped(x,y,s)){ctx.font='italic 13px system-ui';ctx.strokeStyle='rgba(25,53,53,.77)';ctx.lineWidth=2.5;ctx.strokeText(p.n,x+8,y-6);ctx.fillStyle='#eaf8e6';ctx.fillText(p.n,x+8,y-6);}}
+-  if(model.homeKnown){const [x,y]=proj.project(29,44);icon(ctx,'town',x,y,10);avoidLabel('旅人家园',x+15,y,'left',true);}
+-  if(model.canopyKnown){const [x,y]=proj.project(21,-106);icon(ctx,'forest',x,y,10);avoidLabel('听风树冠驿',x+14,y,'left',true);}if(model.leagueKnown){const [x,y]=proj.project(193,16);icon(ctx,'city',x,y,10);avoidLabel('明昼竞技所',x-14,y,'right',true);}if(model.islandKnown){const [x,y]=proj.project(48,214);icon(ctx,'coast',x,y,10);avoidLabel('白帆岛',x+14,y,'left',true);}if(model.grottoKnown){const [x,y]=proj.project(-29,-78);icon(ctx,'grotto',x,y,10);avoidLabel('钟苔回廊',x+14,y,'left',true);}if(model.gardenKnown){const [x,y]=proj.project(155,-29);icon(ctx,'city',x,y,10);avoidLabel('日廊花庭',x-14,y,'right',true);}if(model.canyonKnown){const [x,y]=proj.project(115,86);icon(ctx,'ruin',x,y,10);avoidLabel('赤阶渠谷',x+14,y,'left',true);}if(model.lakeKnown){const [x,y]=proj.project(-145,43);icon(ctx,'night',x,y,10);avoidLabel('星镜灯岛',x+14,y,'left',true);}
++  if(model.homeKnown)poi('home','旅人家园',29,44,'town');
++  if(model.canopyKnown)poi('canopy','听风树冠驿',21,-106,'forest');
++  if(model.leagueKnown)poi('league','明昼竞技所',193,16,'city','right');
++  if(model.islandKnown)poi('island','白帆岛',48,214,'coast');
++  if(model.grottoKnown)poi('grotto','钟苔回廊',-29,-78,'grotto');
++  if(model.gardenKnown)poi('garden','日廊花庭',155,-29,'city','right');
++  if(model.canyonKnown)poi('canyon','赤阶渠谷',115,86,'ruin');
++  if(model.lakeKnown)poi('lake','星镜灯岛',-145,43,'night');
+  }else{
+   for(const d of model.coastDecks||[]){let [x,y]=proj.project(d.x,d.z),W=d.sx/(2*model.bound)*s*proj.zoom,H=d.sz/(2*model.bound)*s*proj.zoom;if(clipped(x,y,s,Math.max(W,H)))continue;ctx.fillStyle='#bba98a';ctx.fillRect(x-W*.5,y-H*.5,W,H);ctx.strokeStyle='#537b75';ctx.lineWidth=.8;ctx.strokeRect(x-W*.5,y-H*.5,W,H);}
+   if(model.canopyKnown)for(const d of model.canopyDecks||[]){let [x,y]=proj.project(d.x,d.z),W=d.sx/(2*model.bound)*s*proj.zoom,H=d.sz/(2*model.bound)*s*proj.zoom;if(clipped(x,y,s,Math.max(W,H)))continue;ctx.fillStyle='#b7a07a';ctx.fillRect(x-W*.5,y-H*.5,W,H);ctx.strokeStyle='#52775b';ctx.lineWidth=.8;ctx.strokeRect(x-W*.5,y-H*.5,W,H);}
+@@ -196,16 +205,18 @@ export function drawAtlas(ctx,base,proj,model){
+    ctx.strokeStyle='#3d4c45';ctx.lineWidth=1.4;ctx.strokeRect(x-W*.5,y-H*.5,W,H);
+    ctx.strokeStyle='rgba(255,238,195,.42)';ctx.beginPath();ctx.moveTo(x-W*.5,y);ctx.lineTo(x+W*.5,y);ctx.stroke();
+    let [dx,dy]=proj.project(r.door.x,r.door.z);ctx.fillStyle='#f3d49b';ctx.fillRect(dx-3,dy-3,6,6);
+-   if(Math.hypot(x-s*.5,y-s*.5)<s*.43)avoidLabel(r.n,x+W*.5+5,y,'left',true);
++   const rect=Math.hypot(x-s*.5,y-s*.5)<s*.43?avoidLabel(r.n,x+W*.5+5,y,'left',true):null;
++   add('room:'+r.id,r.n,r.door.x,r.door.z,dx,dy,rect,{radius:4,kind:'room',shape:{x:x-W*.5,y:y-H*.5,w:W,h:H}});
+   }
+-  for(const a of model.localPlaces||[]){const [x,y]=proj.project(a.x,a.z);if(!clipped(x,y,s))avoidLabel(a.n,x+8,y-16,'left',true);}
+-  for(const a of (model.places||[]).filter(p=>p.id==='root-hollow')){const [x,y]=proj.project(a.x,a.z);if(!clipped(x,y,s)){icon(ctx,a.id,x,y,9);avoidLabel(a.n,x+13,y-14,'left',true);}}
+-  for(const q of model.sites.filter(q=>['landmark','chime','pond','clue'].includes(q.kind))){const [x,y]=proj.project(q.x,q.z);if(clipped(x,y,s))continue;marker(ctx,x,y,'#e5c78c',4,'circle');if(Math.hypot(x-s*.5,y-s*.5)<s*.32)avoidLabel(q.n,x+8,y,'left',true);}
+-  if(model.leagueKnown){let [x,y]=proj.project(193,16);if(!clipped(x,y,s)){icon(ctx,'city',x,y,10);avoidLabel('明昼竞技所',x+14,y,'left',true);}}
+-  if(model.canopyKnown){let [x,y]=proj.project(21,-106);if(!clipped(x,y,s)){icon(ctx,'forest',x,y,10);avoidLabel('听风树冠驿',x+14,y,'left',true);}}
+-  if(model.gardenKnown){let [x,y]=proj.project(155,-29);if(!clipped(x,y,s)){icon(ctx,'city',x,y,10);avoidLabel('日廊花庭',x+14,y,'left',true);}}
+-  if(model.canyonKnown){let [x,y]=proj.project(115,86);if(!clipped(x,y,s)){icon(ctx,'ruin',x,y,10);avoidLabel('赤阶渠谷',x+14,y,'left',true);}}
+-  if(model.grottoKnown){let [x,y]=proj.project(-29,-78);if(!clipped(x,y,s)){icon(ctx,'grotto',x,y,11);avoidLabel('钟苔回廊',x+14,y,'left',true);}}if(model.lakeKnown){let [x,y]=proj.project(-145,43);if(!clipped(x,y,s)){icon(ctx,'night',x,y,11);avoidLabel('星镜灯岛',x+14,y,'left',true);}}
++  for(const a of model.localPlaces||[]){const [x,y]=proj.project(a.x,a.z);if(!clipped(x,y,s)){const rect=avoidLabel(a.n,x+8,y-16,'left',true);if(rect)add(a.id,a.n,a.x,a.z,x,y,rect,{radius:3});}}
++  for(const a of (model.places||[]).filter(p=>p.id==='root-hollow')){const [x,y]=proj.project(a.x,a.z);if(!clipped(x,y,s)){icon(ctx,a.id,x,y,9);const rect=avoidLabel(a.n,x+13,y-14,'left',true);add(a.id,a.n,a.x,a.z,x,y,rect,{radius:9});}}
++  for(const q of model.sites.filter(q=>['landmark','chime','pond','clue'].includes(q.kind))){const [x,y]=proj.project(q.x,q.z);if(clipped(x,y,s))continue;marker(ctx,x,y,'#e5c78c',4,'circle');const rect=Math.hypot(x-s*.5,y-s*.5)<s*.32?avoidLabel(q.n,x+8,y,'left',true):null;if(rect)add('site:'+q.id,q.n,q.x,q.z,x,y,rect,{radius:4});}
++  if(model.leagueKnown)poi('league','明昼竞技所',193,16,'city');
++  if(model.canopyKnown)poi('canopy','听风树冠驿',21,-106,'forest');
++  if(model.gardenKnown)poi('garden','日廊花庭',155,-29,'city');
++  if(model.canyonKnown)poi('canyon','赤阶渠谷',115,86,'ruin');
++  if(model.grottoKnown)poi('grotto','钟苔回廊',-29,-78,'grotto','left',11);
++  if(model.lakeKnown)poi('lake','星镜灯岛',-145,43,'night','left',11);
+  }
+  routeLine(ctx,proj.project,model);
+  if(model.quest){let [x,y]=proj.project(model.quest.x,model.quest.z);if(!clipped(x,y,s))marker(ctx,x,y,model.questColor||'#ffcf7a',10);}
+@@ -213,6 +224,7 @@ export function drawAtlas(ctx,base,proj,model){
+  const [x,y]=proj.project(model.player.x,model.player.z);playerMark(ctx,x,y,model.player.yaw,10);
+  // Map border on canvas is intentionally subtle to match UI trim.
+  ctx.strokeStyle='rgba(34,51,45,.65)';ctx.lineWidth=2;ctx.strokeRect(1,1,s-2,s-2);
++ return destinations;
+ }
+ export function drawMini(ctx,base,model,size=156){
+  const p=model.player,[px,pz]=worldToMap(p.x,p.z,model.bound),r=ATLAS_SIZE/(model.bound*2)*48;
+diff --git a/src/main.mjs b/src/main.mjs
+index 70ee923..ae8bcee 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -138,6 +138,7 @@ import {orientArenaStageScene} from './arena-stage-orientation.mjs';
+ import {chooseArena,habitatName,habitatEnvironment} from './habitat-arenas.mjs';
+ import {roomAt,clockTerraceAt,balconyAt} from './architecture.mjs';
+ import {ATLAS_SIZE,makeAtlas,mapProjection,mapCoordinateText,drawAtlas,drawMini} from './atlas.mjs';
++import {atlasHit,atlasWaypoint,renderAtlasDestinations,atlasNavSummary} from './atlas-navigation-view.mjs';
+ import {GROTTO,LAKE,initLandmarks,landmarkState,grottoAction,lakeRelay,lakeAction,canyonState,canyonAction,gardenState,gardenAction} from './landmarks.mjs';
+ import {GARDENS,GARDEN_VIEWS,gardenAt,gardenModels} from './city-gardens.mjs';
+ import {COAST,coastModels} from './coast-world.mjs';
+@@ -1967,7 +1968,7 @@ function openWildMeeting(w,u,risk,gentle){
+ }
+ function nextDialog(){if(!dialog||arrivalRepair)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+-function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
++function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+ function graphicsLabel(){const g=renderer.graphics;const label=g.level==='auto'?'自动':g.level==='high'?'精致':'流畅';$('startGraphics').textContent='画质 · '+label;return label;}
+ function cycleGraphics(){const k=renderer.graphics.level;renderer.setQuality(k==='auto'?'high':k==='high'?'low':'auto');lastCanvasDraw=-Infinity;return graphicsLabel();}
+@@ -2191,15 +2192,16 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  const meadowDiscovery=state.sideFacts['meadow:sight']||state.sideFacts['meadow:weaver']||state.sideFacts['meadow:pods']?'<div class="quest-choice"><b>灯絮坡</b><p>'+(state.sideFacts['meadow:sight']?'在背风石座望见潮歌方向的草坡。':'')+'晨灯鹿在天然石门与老灯絮树之间迁行。'+(state.sideFacts['meadow:weaver']?'拾絮人的歇脚棚里，荞姨教了我灯絮绒灯的做法。':'')+(state.sideFacts['meadow:pods']?'从树下捡到风吹落的絮瓤。':'')+'</p></div>':'';
+  const known=rootHollowJournal(state)+windCutJournal(state)+groveJournal(state)+surveyJournal(state)+southSurveyJournal(state)+shadeCourtJournal(state)+sunPassJournalHtml(state)+orchardJournalHtml(state)+amberJournalHtml(state)+ochreJournalHtml(state)+northRidgeJournal(state)+meadowDiscovery+windJournalHtml(state)+(state.sideFacts['silverfold:vista']||state.sideFacts['silverfold:crystal']?'<div class="quest-choice"><b>银褶山谷</b><p>越过西林，北侧山脊通向测风台，南侧低谷有雨洗矿纹。'+(state.sideFacts['silverfold:crystal']?'已拾到脱落晶石，可以在家园建造星窗灯柱。':'')+'</p></div>':'')+(state.sideFacts['woodland:glade']||state.sideFacts['woodland:moonfleece']||state.sideFacts['woodland:root-vista']?'<div class="quest-choice"><b>绒灯西林</b><p>在风棚西侧沿草地进入树林，萤灯蛾循着月绒花往返。'+(state.sideFacts['woodland:moonfleece']?'拾到自然脱落的种籽；已能在家园种植月绒花。':'浅色花瓣在林荫中慢慢展开。')+(state.sideFacts['woodland:root-vista']?' 北侧高地的老树横生一道根桥，坡顶可见完整树冠。':'')+'</p></div>':'')+mistDiscovery+rimVistaJournal(state)+ravineVistaJournal(state)+lichenJournal(state)+ridgeJournal(state)+trackJournal(state)+coldJournal(state)+fishwayJournal(state)+berthJournal(state)+roostDiscovery+drillDiscovery+borderDiscovery+clockDiscovery+discovery.replace('<h3>地标探索</h3>','')+lakeDiscovery+canyonDiscovery+gardenDiscovery+coastDiscovery+islandDiscovery+canopyJournalHtml().replace('<h3>树冠探索</h3>','');
+  let body;
+- if(section==='journey')body='<div class="journal-section-head"><b>故事旅程</b><span>沿着主线，也可以随时探索。</span></div>'+arrivalJournal(state.arrival,state.story,libraryExtraNote(state))+keepsakeJournal(state.story,state.arrival)+narrativeArcJournal(state.story)+(optionalCareAvailable(state.story)&&state.story.care>0?'<div class="quest-choice"><small>地方见闻 · 星灯疗养所</small><h3>桑辰的两盏灯</h3><p>'+(state.story.care===5?'两只幼兽都找到了熟悉的光。':state.story.care===4?'两只幼兽已安静下来，回前厅时可以告诉桑辰。':'有空时去护理室看看，两盏灯可以自由调整。')+'</p></div>':'')+libraryJournal(state)+roadJournal(state)+nestSurveyJournal(state.story)+farewellJournal(state.story)+(state.story.featherSeen?'<div class="quest-choice"><small>地方见闻 · 钟苔林</small><h3>褪色的羽毛</h3><p>羽毛从根部泛白；林道上有什么改变了钟翅鸟的羽色。</p></div>':'')+((state.story.chimeHeard&3)?'<div class="quest-choice"><small>地方见闻 · 断鸣台</small><h3>林中的两种铃声</h3><p>'+((state.story.chimeHeard&1)?'沉木铃是林站传消息的铃。 ':'')+((state.story.chimeHeard&2)?'铜叶铃是巡林路标，钟翅鸟沿它的北面飞向树巢。':'')+'</p></div>':'')+(state.story.yard?'<div class="quest-choice"><small>地方见闻 · 北门候行地 · '+(state.story.yard.phase==='done'?'已完成':'随时可回去')+'</small><h3>没听见钟的青团</h3><p>'+(state.story.yard.phase==='done'?YARD_ROUTES[state.story.yard.choice].after+' 芒芒看见林中两次白光，这也许和迟杳查出的信号异常有关。':state.story.yard.phase==='intro'?'芒芒正在北门照看受惊的青团，有空可以去问问。':state.story.yard.phase==='guide'?'青团会在走到一半的地方等着你。回北门后继续引它去安静的地方。':'青团已经抵达安静的地方，回去和芒芒道别。')+'</p></div>':'')+(state.story.done?ch2JournalHtml()+main1:main1)+'<div class="journal-focus">'+travelFocusButtons()+'<small>切换只影响导航，不改变故事进度或解锁。</small></div><h3>地方委托</h3>'+(qs||'<div class="journal-empty">和居民交谈，认识各地区的小故事。委托不强制完成。</div>');
++ if(section==='journey')body='<div class="journal-section-head"><b>故事旅程</b><span>此刻去哪里，由你决定。</span></div>'+(state.story.done?ch2JournalHtml()+main1:main1)+'<div class="journal-focus">'+travelFocusButtons()+'<small>切换只影响导航，不改变故事进度或解锁。</small></div><h3>旅途见闻</h3>'+arrivalJournal(state.arrival,state.story,libraryExtraNote(state))+keepsakeJournal(state.story,state.arrival)+narrativeArcJournal(state.story)+(optionalCareAvailable(state.story)&&state.story.care>0?'<div class="quest-choice"><small>地方见闻 · 星灯疗养所</small><h3>桑辰的两盏灯</h3><p>'+(state.story.care===5?'两只幼兽都找到了熟悉的光。':state.story.care===4?'两只幼兽已安静下来，回前厅时可以告诉桑辰。':'有空时去护理室看看，两盏灯可以自由调整。')+'</p></div>':'')+libraryJournal(state)+roadJournal(state)+nestSurveyJournal(state.story)+farewellJournal(state.story)+(state.story.featherSeen?'<div class="quest-choice"><small>地方见闻 · 钟苔林</small><h3>褪色的羽毛</h3><p>羽毛从根部泛白；林道上有什么改变了钟翅鸟的羽色。</p></div>':'')+((state.story.chimeHeard&3)?'<div class="quest-choice"><small>地方见闻 · 断鸣台</small><h3>林中的两种铃声</h3><p>'+((state.story.chimeHeard&1)?'沉木铃是林站传消息的铃。 ':'')+((state.story.chimeHeard&2)?'铜叶铃是巡林路标，钟翅鸟沿它的北面飞向树巢。':'')+'</p></div>':'')+(state.story.yard?'<div class="quest-choice"><small>地方见闻 · 北门候行地 · '+(state.story.yard.phase==='done'?'已完成':'随时可回去')+'</small><h3>没听见钟的青团</h3><p>'+(state.story.yard.phase==='done'?YARD_ROUTES[state.story.yard.choice].after+' 芒芒看见林中两次白光，这也许和迟杳查出的信号异常有关。':state.story.yard.phase==='intro'?'芒芒正在北门照看受惊的青团，有空可以去问问。':state.story.yard.phase==='guide'?'青团会在走到一半的地方等着你。回北门后继续引它去安静的地方。':'青团已经抵达安静的地方，回去和芒芒道别。')+'</p></div>':'')+'<h3>地方委托</h3>'+(qs||'<div class="journal-empty">和居民交谈，认识各地区的小故事。委托不强制完成。</div>');
+  else if(section==='explore')body='<div class="journal-section-head"><b>附近的旅行提议</b><span>按距离排列；标记只帮助找路，不会自动传送。</span></div><div class="journal-focus">'+travelFocusButtons()+'</div>'+(cards||'<div class="journal-empty">附近没有新的旅行提议。沿道路前往另一个地区，或打开地图选择散步方向。</div>')+(known?'<h3>已发现的地标</h3>'+known:'<div class="journal-empty subtle">还没有地标记录。到达新的地点并亲自观察后，手记会更新。</div>');
+  else body='<div class="journal-section-head"><b>旅人的足迹</b><span>回看你亲自观察和完成的内容。</span></div>'+journeyJournalHtml()+researchJournalHtml()+leagueJournalHtml()+fieldIncidentJournalHtml();
+- panel('旅行手记',nav+'<div class="journal-content">'+body+'</div>');
++ panel('旅行手记','<div class="atlas-journal"><div class="journal-book-head"><div><small>暮色边境 · 旅行者的卷册</small><b>沿途记下的故事</b></div><button id="journalMap">查看地图 <kbd>M</kbd></button></div>'+nav+'<div class="journal-content">'+body+'</div></div>');
+  $('panel').querySelector('.panel-card').scrollTop=0;
+  $('panelBody').onclick=e=>{
+   const focus=e.target.closest('[data-travel-focus]');if(focus){if(chooseTravelFocus(focus.dataset.travelFocus))journal(section);return;}
+   const tab=e.target.closest('[data-journal-tab]');if(tab){journal(tab.dataset.journalTab);return;}
+   const pin=e.target.closest('[data-route-pin]');if(pin){if(travelFocusLocked(state)){toast('完成序章后可以自己标记路线。');return;}const q=ideas.find(o=>o.id===pin.dataset.routePin);if(q){state.waypoint={x:q.x,z:q.z,label:q.title,routeId:q.id};save();closePanel();toast('已标记 · '+q.title);}return;}
++  if(e.target.closest('#journalMap')){sound.commandFeedback('select');showMap();return;}
+   if(e.target.closest('#roadAtlas')){roadAtlasPanel();return;}
+   if(e.target.closest('#roadPin')){const p=roadTarget(state);state.waypoint={x:p.x,z:p.z,label:p.n,routeId:'road-personal'};save();closePanel();toast('已标记 '+p.n);return;}
+   if(e.target.closest('#openResearch')){fieldDex('journal');return;}
+@@ -2559,21 +2561,38 @@ function atlasModel(){const mistPlace=mistAtlasPlace(state),rimPlace=rimAtlasPla
+ function updateMini(){if(state){if(phase==='world'&&chartNearby(state.trailChart,player.x,player.z,player.y,ground))save();drawMini(mini.getContext('2d'),mapC,atlasModel(),mini.width);}}
+ function showMap(){
+  const carePin=careCenterDestination(world),careRelevant=carePin&&arrivalBonded(state.arrival);
+- const careNavigation=careRelevant?'<div class="map-service"><div><small>伙伴服务</small><b>暮铃饲养中心</b><span>'+(!carryRoom(state)?'随身 8/8，寄存后可继续收服。':'寄存 '+state.box.length+' 位，可现场寄存、领回或诊疗。')+'</span></div><button id="mapCarePin" '+(travelFocusLocked(state)?'disabled':'')+'>标记地点</button></div>':'';
+- panel('暮色边境 · 旅行地图','<div class="atlas-workspace"><div class="atlas-main"><div class="map-toolbar"><button id="mapZoom">附近地图</button><button id="mapClear" '+(state.waypoint?'':'disabled')+'>清除标记</button><button id="mapGuide" aria-pressed="'+navEnabled+'">路线 · '+(navEnabled?'开启':'关闭')+'</button><span class="north-mark">北 ↑</span></div><canvas class="panel-map atlas-map" id="fullmap" width="'+ATLAS_SIZE+'" height="'+ATLAS_SIZE+'" aria-label="旅行地图，点击地图设定步行标记"></canvas></div><aside class="atlas-sidebar"><div class="atlas-side-heading"><small>探索暮色边境</small><b>旅行导航</b></div>'+travelFocusButtons()+'<p class="focus-explain" id="focusExplain"></p><div class="map-legend"><span><i class="legend-player"></i>你的位置</span><span><i class="legend-quest"></i>主线目标</span><span><i class="legend-local"></i>已发现的线索</span><span><i class="legend-pin"></i>自选标记</span><span><i class="legend-trail"></i>已绘林径 / 渡石</span><span><i class="legend-route"></i>建议步行路线</span></div><p class="map-caption"><b id="mapCoord">当前位置：'+mapCoordinateText(player.x,player.z)+'</b><span id="mapTip">点击地图设定步行标记。金色虚线为建议步行方向，可关闭。靠近林径自动记入地图。</span></p>'+careNavigation+(state.story.done?'<div class="travel-footer"><button id="openTravel">✦ 旅运通行</button><small>回到已到访的聚落，不跳过未知探索。</small></div>':'')+'</aside></div>');
+- let zoom=false,ctx=$('fullmap').getContext('2d'),projection,routeFrame=0;
+- const paint=()=>{projection=mapProjection(player.x,player.z,SIZE,zoom?4.7:1,ATLAS_SIZE);drawAtlas(ctx,mapC,projection,atlasModel());$('mapZoom').textContent=zoom?'全境地图':'附近地图';$('mapClear').disabled=!state.waypoint;$('mapTip').textContent=state.waypoint?'步行标记：'+(state.waypoint.label?state.waypoint.label+' · ':'')+mapCoordinateText(state.waypoint.x,state.waypoint.z)+' · '+Math.round(Math.hypot(player.x-state.waypoint.x,player.z-state.waypoint.z))+' 米':travelFocusLocked(state)?'完成序章后可设定自选路线。':'点击地图设定步行标记。'+(storyTracking(state)?'金色路线跟随主线。':'自由探索时不会强制追踪主线。');$('focusExplain').textContent=travelFocusLocked(state)?'跟随序章，认识第一位伙伴。':storyTracking(state)?'追踪故事目标；也可暂时自选路线。':'没有主线催促，发现地点后自行决定去哪里。';for(const b of $('panelBody').querySelectorAll('[data-travel-focus]'))b.setAttribute('aria-pressed',String(b.dataset.travelFocus===travelFocus(state)));};
++ const careNavigation=careRelevant?'<div class="map-service"><div><small>伙伴服务</small><b>暮铃饲养中心</b><span>'+(!carryRoom(state)?'随身 8/8，寄存后可继续收服。':'寄存 '+state.box.length+' 位，可现场寄存、领回或诊疗。')+'</span></div><button id="mapCarePin" '+(travelFocusLocked(state)?'disabled':'')+'>标记入口</button></div>':'';
++ panel('暮色边境 · 旅行地图','<div class="atlas-workspace"><div class="atlas-main"><div class="map-toolbar"><div class="atlas-scope"><small>暮色边境</small><b id="mapScope">全境卷轴</b></div><button id="mapZoom">附近地图</button><button id="mapGuide" aria-pressed="'+navEnabled+'">路线 · '+(navEnabled?'开启':'关闭')+'</button><span class="north-mark" aria-label="北方">北 ↑</span></div><div class="atlas-frame"><canvas class="panel-map atlas-map" id="fullmap" width="'+ATLAS_SIZE+'" height="'+ATLAS_SIZE+'" aria-label="旅行地图，点击地点或空白设定步行标记"></canvas></div><div class="atlas-map-foot"><b id="mapCoord">当前位置：'+mapCoordinateText(player.x,player.z)+'</b><span id="mapScale"></span></div><div class="map-legend" aria-label="地图图例"><span><i class="legend-player"></i>你的位置</span><span><i class="legend-quest"></i>主线目标</span><span><i class="legend-local"></i>已发现线索</span><span><i class="legend-pin"></i>自选标记</span><span><i class="legend-trail"></i>已绘林径</span><span><i class="legend-route"></i>建议步行路线</span></div></div><aside class="atlas-sidebar"><div class="atlas-side-heading"><small>行旅罗盘</small><b>此刻的旅程</b></div><div class="atlas-focus">'+travelFocusButtons()+'<p class="focus-explain" id="focusExplain"></p></div><div class="atlas-route" id="mapRoute" data-kind="free"><small id="mapRouteStatus"></small><b id="mapRouteTitle"></b><span id="mapTip"></span><button id="mapClear" '+(state.waypoint?'':'disabled')+'>清除标记</button></div><div class="atlas-place-list"><div class="atlas-list-head"><b>本页地点</b><small>可直接标记</small></div><div id="atlasDestinations"></div></div>'+careNavigation+(state.story.done?'<div class="travel-footer"><button id="openTravel">✦ 旅运通行</button><small>回到已到访的聚落，不跳过未知探索。</small></div>':'')+'</aside></div>');
++ let zoom=false,ctx=$('fullmap').getContext('2d'),projection,destinations=[],routeFrame=0,listMarkup='';
++ const paint=()=>{
++  projection=mapProjection(player.x,player.z,SIZE,zoom?4.7:1,ATLAS_SIZE);
++  const model=atlasModel();destinations=drawAtlas(ctx,mapC,projection,model)||[];
++  $('mapZoom').textContent=zoom?'全境地图':'附近地图';$('mapScope').textContent=zoom?'身边地势':'全境卷轴';
++  $('mapScale').textContent='本页宽约 '+Math.round(2*SIZE/projection.zoom)+' 米';
++  $('mapClear').disabled=!state.waypoint;
++  const summary=atlasNavSummary({locked:travelFocusLocked(state),waypoint:manualTracking(state)?state.waypoint:null,story:storyGuidance(state),enabled:navEnabled,pending:navigation?.search.status==='pending',ready:navOverlay.length>1,unavailable:navigation?.search.status==='unavailable',quest:model.quest,player});
++  $('mapRoute').dataset.kind=summary.kind;$('mapRouteStatus').textContent=summary.status;$('mapRouteTitle').textContent=summary.title;$('mapTip').textContent=summary.body;
++  $('focusExplain').textContent=travelFocusLocked(state)?'完成序章后可自选路线。':manualTracking(state)?'自选标记暂时优先于故事。':storyTracking(state)?'也可暂时标记自己的目的地。':'自由行走，不强制追踪主线。';
++  const nextMarkup=renderAtlasDestinations(destinations,player,state.waypoint,travelFocusLocked(state));if(nextMarkup!==listMarkup){const focused=document.activeElement?.dataset?.atlasDestination;$('atlasDestinations').innerHTML=nextMarkup;listMarkup=nextMarkup;if(focused)for(const b of $('atlasDestinations').querySelectorAll('button'))if(b.dataset.atlasDestination===focused)b.focus({preventScroll:true});}
++  for(const b of $('panelBody').querySelectorAll('[data-travel-focus]'))b.setAttribute('aria-pressed',String(b.dataset.travelFocus===travelFocus(state)));
++ };
+  const refreshRoute=()=>{if(routeFrame)cancelAnimationFrame(routeFrame);const node=$('fullmap');
+   const check=t=>{routeFrame=0;if(phase!=='panel'||!node||$('fullmap')!==node)return;navigationTick(t,true);
+-   if(navigation?.search.status==='pending')routeFrame=requestAnimationFrame(check);else paint();};
++   if(navigation?.search.status==='pending'){ $('mapRouteStatus').textContent='正在寻找步行路线';routeFrame=requestAnimationFrame(check);}else paint();};
+   routeFrame=requestAnimationFrame(check);};
+- for(const b of $('panelBody').querySelectorAll('[data-travel-focus]'))b.onclick=()=>{chooseTravelFocus(b.dataset.travelFocus);paint();refreshRoute();};
++ const resetRoute=()=>{navigation=null;navOverlay=[];navTarget=null;navLastTick=0;setQuest();save();paint();refreshRoute();};
++ const pin=q=>{if(travelFocusLocked(state)){toast('完成序章后可以自己标记路线。');return;}state.waypoint=q;sound.commandFeedback('target');resetRoute();};
++ for(const b of $('panelBody').querySelectorAll('[data-travel-focus]'))b.onclick=()=>{chooseTravelFocus(b.dataset.travelFocus);sound.commandFeedback('select');paint();refreshRoute();};
+  if($('openTravel'))$('openTravel').onclick=showTravel;
+- if($('mapCarePin'))$('mapCarePin').onclick=()=>{if(setCareRoute()){paint();refreshRoute();}};
+- $('mapZoom').onclick=()=>{zoom=!zoom;paint();};
+- $('mapClear').onclick=()=>{state.waypoint=null;navigation=null;navOverlay=[];navTarget=null;save();paint();refreshRoute();};
+- $('mapGuide').onclick=()=>{setNavEnabled(!navEnabled);$('mapGuide').textContent='路线 · '+(navEnabled?'开启':'关闭');$('mapGuide').setAttribute('aria-pressed',String(navEnabled));paint();refreshRoute();};
+- $('fullmap').onclick=e=>{if(travelFocusLocked(state)){toast('完成序章后可以自己标记路线。');return;}let r=e.currentTarget.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*ATLAS_SIZE,v=(e.clientY-r.top)/r.height*ATLAS_SIZE;let [x,z]=projection.unproject(u,v);state.waypoint={x:clamp(x,-SIZE+2,SIZE-2),z:clamp(z,-SIZE+2,SIZE-2)};navigation=null;navOverlay=[];navTarget=null;save();paint();refreshRoute();};
++ if($('mapCarePin'))$('mapCarePin').onclick=()=>{if(setCareRoute()){sound.commandFeedback('target');paint();refreshRoute();}};
++ $('atlasDestinations').onclick=e=>{const id=e.target.closest('[data-atlas-destination]')?.dataset.atlasDestination,q=destinations.find(a=>a.id===id);if(q)pin(atlasWaypoint(q));};
++ $('mapZoom').onclick=()=>{zoom=!zoom;sound.commandFeedback('select');paint();};
++ $('mapClear').onclick=()=>{state.waypoint=null;sound.commandFeedback('select');resetRoute();};
++ $('mapGuide').onclick=()=>{setNavEnabled(!navEnabled);$('mapGuide').textContent='路线 · '+(navEnabled?'开启':'关闭');$('mapGuide').setAttribute('aria-pressed',String(navEnabled));sound.commandFeedback('select');paint();refreshRoute();};
++ $('fullmap').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*ATLAS_SIZE,v=(e.clientY-r.top)/r.height*ATLAS_SIZE;
++  const q=atlasHit(destinations,u,v,r.width/ATLAS_SIZE);if(q){pin(atlasWaypoint(q));return;}
++  const [x,z]=projection.unproject(u,v);pin({x:clamp(x,-SIZE+2,SIZE-2),z:clamp(z,-SIZE+2,SIZE-2)});
++ };
+  paint();refreshRoute();
+ }
+ function showTravel(){
+diff --git a/travel-ui.css b/travel-ui.css
+new file mode 100644
+index 0000000..5cbc303
+--- /dev/null
++++ b/travel-ui.css
+@@ -0,0 +1,99 @@
++/* LONGDAY · field atlas and travel book. Same ink, brass, ivory as the
++   dossier and battle command. Map art remains terrain-derived. */
++#panel:is([data-panel-mode=map],[data-panel-mode=journal],[data-panel-mode=passage]) .panel-card{background:radial-gradient(ellipse at 72% 12%,#2c4a4d9c,transparent 48%),linear-gradient(135deg,#19343d,#132a34 80%);border:1px solid #c1ac8071;border-radius:8px;color:#f2e5cc;box-shadow:0 24px 80px #06171ebd}
++#panel:is([data-panel-mode=map],[data-panel-mode=journal],[data-panel-mode=passage]) .panel-top{border-bottom:1px solid #ddc58b49;background:linear-gradient(100deg,#26474aee,#19353ce9);border-radius:7px 7px 0 0}
++#panel[data-panel-mode=map] .panel-card{width:min(1030px,96vw);max-width:min(1030px,96vw);max-height:94vh}
++#panel[data-panel-mode=map] #panelBody{padding:13px 18px 17px}
++#panel[data-panel-mode=map] .atlas-workspace{grid-template-columns:minmax(0,1.65fr) minmax(265px,.85fr);gap:14px;align-items:start}
++#panel[data-panel-mode=map] .atlas-main{max-width:640px;justify-self:center;width:100%}
++#panel[data-panel-mode=map] .map-toolbar{display:grid;grid-template-columns:minmax(80px,1fr) auto auto auto;gap:7px;margin:0 0 8px}
++.atlas-scope{display:grid;align-content:center;gap:2px;min-width:0}.atlas-scope small{font-size:10px;letter-spacing:.14em;color:#b7cfc4}.atlas-scope b{font-size:17px;color:#f2dfb9;font-weight:750;white-space:nowrap}
++#panel[data-panel-mode=map] .map-toolbar button,#panel[data-panel-mode=map] .map-service button,#panel[data-panel-mode=map] #mapClear{border:1px solid #a3b2a373;border-radius:4px;background:linear-gradient(135deg,#304c4e,#244047);color:#e8e7d5;min-height:34px;padding:6px 11px;font-weight:650;font-size:12px;white-space:nowrap}
++#panel[data-panel-mode=map] .map-toolbar button[aria-pressed=true]{border-color:#d8bc83;background:linear-gradient(145deg,#506354,#364f4c);color:#f1dfb1}
++#panel[data-panel-mode=map] .north-mark{color:#f1d7a6;display:grid;place-items:center;width:35px;height:35px;border:1px solid #cbb88481;border-radius:50%;font-size:12px;letter-spacing:0;margin:0}
++.atlas-frame{position:relative;border:1px solid #c9b38291;padding:5px;background:#1a343b;border-radius:5px;box-shadow:0 8px 26px #021a2166}
++.atlas-frame::before,.atlas-frame::after{position:absolute;content:"";width:21px;height:21px;pointer-events:none;z-index:1;border-color:#f0d89c;border-style:solid}
++.atlas-frame::before{left:2px;top:2px;border-width:2px 0 0 2px}.atlas-frame::after{right:2px;bottom:2px;border-width:0 2px 2px 0}
++#panel[data-panel-mode=map] .atlas-map{width:100%;max-width:100%;border:1px solid #cab88f91;border-radius:2px;box-shadow:none;aspect-ratio:1;display:block;height:auto}
++.atlas-map-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:0 2px;font-size:11px;color:#a8c2b5}
++.atlas-map-foot b{font-weight:600;color:#e5d6b2}
++#panel[data-panel-mode=map] .map-legend{gap:5px 12px;display:flex;flex-wrap:wrap;margin:7px 0 0;font-size:11px;color:#b7ccc3;line-height:1.3}
++#panel[data-panel-mode=map] .atlas-sidebar{display:grid;align-content:start;align-self:start;gap:10px;padding:13px;background:linear-gradient(160deg,#26434a,#1a343c 75%);border:1px solid #9ab6aa45;border-radius:5px;min-width:0}
++#panel[data-panel-mode=map] .atlas-side-heading{padding:0 2px 7px;border-bottom:1px solid #a3b8ad34;gap:1px}
++#panel[data-panel-mode=map] .atlas-side-heading small{color:#b1cbbf;font-size:10px;letter-spacing:.17em}
++#panel[data-panel-mode=map] .atlas-side-heading b{color:#f1dfb9;font-size:20px;font-weight:700;letter-spacing:.025em}
++.atlas-focus{display:grid;gap:3px}.atlas-focus .focus-explain{font-size:10px!important;color:#bccdc4!important;margin:2px 0!important;line-height:1.45!important}
++#panel:is([data-panel-mode=map],[data-panel-mode=journal]) .travel-focus{gap:4px;padding:3px;background:#142f37;border:1px solid #8fae9d40;border-radius:4px;margin:0}
++#panel:is([data-panel-mode=map],[data-panel-mode=journal]) .travel-focus button{min-height:31px;padding:4px 6px;font-size:12px;border:1px solid transparent;color:#bdcfc4;border-radius:3px;background:transparent}
++#panel:is([data-panel-mode=map],[data-panel-mode=journal]) .travel-focus button[aria-pressed=true]{background:#435d55;color:#f4e2bd;border-color:#d0b77b;box-shadow:inset 0 -1px #d7bd8a}
++.atlas-route{position:relative;display:grid;gap:3px;padding:10px 10px 9px 13px;background:radial-gradient(ellipse at 100% 0,#7f8e7929,transparent 70%),#1c353c;border:1px solid #a7b59f4a;border-left:3px solid #a1c1b2;border-radius:4px}
++.atlas-route[data-kind=pin]{border-left-color:#9cdcec}.atlas-route[data-kind=story]{border-left-color:#e4c78a}
++.atlas-route>small{color:#b5cfbf;font-size:10px;letter-spacing:.05em}.atlas-route[data-kind=pin]>small{color:#9cdcec}.atlas-route[data-kind=story]>small{color:#e7cc9b}
++.atlas-route>b{color:#f4e2bf;font-size:21px;letter-spacing:.02em;overflow-wrap:anywhere}
++.atlas-route>span{font-size:12px;color:#c5d6ce;line-height:1.35}
++#panel[data-panel-mode=map] #mapClear{justify-self:start;margin:4px 0 0!important;min-height:28px;font-size:11px;padding:4px 9px}
++#panel[data-panel-mode=map] #mapClear:disabled{display:none}
++.atlas-list-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 5px;padding:0 1px;gap:5px}.atlas-list-head b{font-size:13px;color:#e7d8b9}.atlas-list-head small{font-size:10px;color:#a6bdb1}
++#atlasDestinations{display:grid;gap:4px}.atlas-destination{display:grid!important;grid-template-columns:24px minmax(0,1fr) 9px;gap:7px;align-items:center;text-align:left;padding:5px 7px!important;min-height:47px;max-width:100%;border:1px solid #97b1a05c!important;border-radius:4px!important;background:linear-gradient(150deg,#314c4d,#263f45)!important;color:#f0e0bd!important}
++.atlas-destination:hover,.atlas-destination:focus-visible,.atlas-destination[aria-pressed=true]{border-color:#dec48f!important;background:#405a51!important}.atlas-destination[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ddb97765}
++.atlas-place-glyph{display:grid;place-items:center;border:1px solid #cbb8887b;width:23px;height:23px;transform:rotate(45deg);border-radius:4px;margin-left:1px;color:#f0d8a7;background:#1c3940}
++.atlas-place-glyph::after{content:"";width:7px;height:7px;border:1px solid currentColor;background:#b1c9b28c;border-radius:50%}
++.atlas-place-glyph[data-kind=room]::after{border-radius:1px;width:9px;height:6px;transform:rotate(-45deg);background:transparent;border-top-width:3px}.atlas-place-glyph[data-kind=region]::after{width:8px;height:8px;border-radius:1px}
++.atlas-destination b,.atlas-destination small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.atlas-destination b{font-size:14px;color:#f4e6c6;line-height:1.3}.atlas-destination small{color:#c1d0c2;font-size:11px;line-height:1.3}.atlas-place-arrow{font-size:17px;color:#d6c395}
++.atlas-muted{font-size:11px!important;color:#a9bdb5!important;line-height:1.5!important;margin:3px 0!important}
++#panel[data-panel-mode=map] .map-service{margin:0;padding:7px 8px;border-radius:4px;border-color:#9bb4a85c;background:#244147;gap:6px;justify-content:space-between}
++#panel[data-panel-mode=map] .map-service>div{gap:2px}#panel[data-panel-mode=map] .map-service b{font-size:12px;color:#f4e0b7}#panel[data-panel-mode=map] .map-service small,#panel[data-panel-mode=map] .map-service span{font-size:10px;color:#c3d1c7;line-height:1.3}
++#panel[data-panel-mode=map] .map-service button{min-height:30px;padding:4px 6px;font-size:10px}
++#panel[data-panel-mode=map] .travel-footer{padding-top:7px;gap:3px;border-color:#9bb4a847;margin:0;display:grid}
++#panel[data-panel-mode=map] .travel-footer button,#panel[data-panel-mode=passage] .travel-actions .primary{border:1px solid #efdaaa;color:#263a3e;background:linear-gradient(110deg,#f0d9a4,#c3af7f);border-radius:4px;min-height:35px;font-weight:800;font-size:13px}
++#panel[data-panel-mode=map] .travel-footer small{font-size:10px;color:#b5c9bd;max-width:none}
++#panel[data-panel-mode=journal] .panel-card{width:min(820px,96vw);max-width:min(820px,96vw)}
++#panel[data-panel-mode=journal] #panelBody{padding:14px 19px}
++.journal-book-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px 12px;border-bottom:1px solid #c1ae7e49;margin-bottom:8px}
++.journal-book-head>div{display:grid;gap:3px}.journal-book-head small{font-size:11px;letter-spacing:.1em;color:#aac8b7}.journal-book-head b{font-size:21px;color:#f4e3c3;letter-spacing:.04em}
++#journalMap{min-height:34px;border:1px solid #b5c4ac73;border-radius:4px;background:#314d4b;color:#e9dfc1;font-size:12px;white-space:nowrap;padding:6px 10px}#journalMap kbd{font-size:10px;color:#b6cbbe;background:#213c41;border:1px solid #a4bca16c;border-radius:2px;padding:1px 4px;margin-left:4px}
++#panelBody .atlas-journal .journal-tabs{margin:0 0 12px;padding:3px;border-radius:4px;border-color:#8aa79c50;background:#16323a}
++#panelBody .atlas-journal .journal-tabs button{min-height:44px;padding:6px 4px;border-radius:3px}#panelBody .atlas-journal .journal-tabs button b{font-size:15px}#panelBody .atlas-journal .journal-tabs button[aria-pressed=true]{background:#405950;border-color:#d6bf86;box-shadow:inset 0 -1px #edd1a0;color:#f4e1bd}
++.atlas-journal .journal-section-head{margin:8px 0 9px;padding:0 2px 6px;border-bottom:1px solid #8eab9c45;gap:3px}
++.atlas-journal .journal-section-head b{font-size:20px;color:#eadaba}.atlas-journal .journal-section-head span{color:#b6cbc1;font-size:12px}
++#panelBody .atlas-journal .quest-choice{padding:11px 13px;border:1px solid #92ad9f4b;border-radius:4px;background:linear-gradient(140deg,#29464a,#20383f);box-shadow:none;margin:7px 0}
++#panelBody .atlas-journal .quest-choice.main-note{background:radial-gradient(ellipse at 80% 20%,#a4a56725,transparent 60%),linear-gradient(135deg,#3b554d,#264247);border-left:3px solid #e3c48b;border-color:#b9b17c9c;border-left-width:3px}
++#panelBody .atlas-journal .main-note>h3{font-size:20px;color:#f7e3bc;margin:5px 0}
++#panelBody .atlas-journal .quest-choice>small{color:#acc9bc;font-size:11px}
++#panelBody .atlas-journal .quest-choice p{font-size:13px;line-height:1.6;color:#d1dfd5}
++.atlas-journal .journal-focus{background:#203e42;border:1px solid #9eb5a65c;border-radius:4px;padding:7px 9px;gap:4px}
++.atlas-journal .journal-content>h3{border-bottom:1px solid #b9b89154;color:#ead7ac;margin:17px 0 9px;padding:0 2px 7px;font-size:16px}
++.atlas-journal .journal-idea{background:linear-gradient(120deg,#304e4d,#243e44);border-color:#91ae9d67;border-radius:4px;padding:9px 11px}
++.atlas-journal .journal-glyph{background:#213f43;border-color:#cdbb8d80;border-radius:4px;color:#f3dab0}
++.atlas-journal .journal-idea button{background:#425d52;color:#f6e3b9;border:1px solid #cabb8a;border-radius:4px}
++.atlas-journal .journal-empty{border-radius:4px;background:#213d422d;color:#c0d0c6}
++#panel[data-panel-mode=passage] .panel-card{width:min(730px,96vw)}
++#panel[data-panel-mode=passage] .travel-entry{background:linear-gradient(125deg,#304b4b,#233d42);border-radius:4px;border:1px solid #9ab2a468;min-height:70px}
++#panel[data-panel-mode=passage] .travel-entry[aria-pressed=true]{background:#405c52;border-color:#edcf96}
++#panel[data-panel-mode=passage] .travel-actions .primary:disabled{opacity:.45}
++@media (max-width:760px){
++ #panel[data-panel-mode=map] .panel-card{max-height:94vh}
++ #panel[data-panel-mode=map] #panelBody{padding:9px 10px}
++ #panel[data-panel-mode=map] .atlas-workspace{grid-template-columns:1fr;gap:10px}
++ #panel[data-panel-mode=map] .map-toolbar{grid-template-columns:minmax(0,1fr) auto auto auto;gap:5px;margin-bottom:5px}
++ .atlas-scope small{font-size:9px}.atlas-scope b{font-size:14px}
++ #panel[data-panel-mode=map] .map-toolbar button{font-size:10px;padding:4px 7px;min-height:31px}
++ #panel[data-panel-mode=map] .north-mark{width:31px;height:31px;font-size:10px}
++ .atlas-frame{padding:4px}.atlas-map-foot{font-size:10px;margin-top:4px}
++ #panel[data-panel-mode=map] .map-legend{font-size:10px;gap:4px 8px;margin-top:5px}
++ #panel[data-panel-mode=map] .atlas-side-heading b{font-size:16px}.atlas-side-heading small{font-size:9px}
++ #panel[data-panel-mode=map] .atlas-sidebar{padding:8px;gap:6px}
++ #atlasDestinations{grid-template-columns:repeat(2,minmax(0,1fr))}
++ .atlas-destination{padding:5px!important;min-height:38px;grid-template-columns:20px minmax(0,1fr) 6px;gap:5px}.atlas-place-glyph{width:18px;height:18px}.atlas-destination b{font-size:11px}
++ #panel[data-panel-mode=journal] #panelBody{padding:9px 10px}
++ .journal-book-head{padding:2px 2px 8px;gap:5px}.journal-book-head b{font-size:17px}.journal-book-head small{font-size:9px}#journalMap{font-size:11px;min-height:31px;padding:5px}#journalMap kbd{display:none}
++ #panelBody .atlas-journal .journal-tabs button{min-height:42px}#panelBody .atlas-journal .journal-tabs button b{font-size:13px}
++ .atlas-journal .journal-section-head b{font-size:17px}#panelBody .atlas-journal .main-note>h3{font-size:17px}#panelBody .atlas-journal .quest-choice{padding:8px 10px}
++}
++
++#panel[data-panel-mode=map] .legend-local{display:inline-block;width:8px;height:8px;flex:none;background:#a2dac4;border:1px solid #ecf7d4;transform:rotate(45deg);margin:0 2px}
++#panel[data-panel-mode=map] .legend-route{width:26px;background:linear-gradient(90deg,#f2cd89 0 22%,transparent 22% 34%,#f2cd89 34% 47%,transparent 47% 58%,#9ee4f0 58% 76%,transparent 76% 86%,#9ee4f0 86% 100%);height:2px;border:0}
++#panelBody .atlas-journal .journal-tabs button small{color:#abc7b9}
++#panelBody .atlas-journal .journal-tabs button[aria-pressed=true] small{color:#e4d5ac}
++#panelBody .atlas-journal .journal-tabs button[aria-pressed=true]{background:linear-gradient(125deg,#476155,#374f4a);border-color:#d9bd83;color:#fff0cd;box-shadow:inset 0 -2px #d6ba83}
++@media(min-width:761px){#panel[data-panel-mode=map] .atlas-sidebar .map-service{padding:9px}#panel[data-panel-mode=map] .map-service b{font-size:14px}#panel[data-panel-mode=map] .map-service span{font-size:11px}#panel[data-panel-mode=map] .atlas-side-heading b{font-size:22px}}
