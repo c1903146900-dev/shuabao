@@ -1,0 +1,901 @@
+diff --git a/build.mjs b/build.mjs
+index 93c42d0..323478d 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -9,3 +9,5 @@ await copyFile('ui.css','dist/ui.css');
+ await copyFile('battle-ui.css','dist/battle-ui.css');
+ 
+ await copyFile('identity.css','dist/identity.css');
++
++await copyFile('command-ui.css','dist/command-ui.css');
+diff --git a/command-ui.css b/command-ui.css
+new file mode 100644
+index 0000000..1b56491
+--- /dev/null
++++ b/command-ui.css
+@@ -0,0 +1,392 @@
++/* Longday Chronicles · Astral field commands (C386).
++   Original design vocabulary shared with C385's contract observatory:
++   ink-teal glass, quiet ivory, thin engraved bronze, restrained living
++   element tones. The battlefield, not a full-screen UI, is the hero. */
++#battleHud{
++ --cmd-ink:#102c35;--cmd-night:#0b2029;--cmd-ivory:#f6ebd2;--cmd-mist:#bed3cd;
++ --cmd-brass:#ddb77b;--cmd-border:#ac98735c;--cmd-line:#b4c5b02d;
++ --cmd-mint:#a6d9be;--cmd-coral:#f0ad98;
++ --cmd-surface:linear-gradient(145deg,#173840ed,#102a33f8 70%,#122d35f5);
++}
++#battleHud .battle-commands{
++ box-sizing:border-box;padding:12px 13px 10px;
++ background:var(--cmd-surface);border:1px solid #b99a626e;border-top-color:#e7c582a1;
++ border-radius:7px;box-shadow:0 8px 30px #07212c66,inset 0 1px #f5dfac17;
++ color:var(--cmd-ivory);scrollbar-color:#b99a6266 transparent;
++}
++#battleHud .battle-commands:before{
++ content:"";position:absolute;top:0;left:14px;right:14px;height:1px;
++ background:linear-gradient(90deg,transparent,#f1cd86,transparent);pointer-events:none;
++}
++#battleHud .battle-plan-header{
++ display:grid;align-items:center;gap:6px 9px;grid-template-columns:minmax(0,1fr) auto;
++ border-bottom:1px solid var(--cmd-line);padding-bottom:8px;margin:0 0 6px;
++}
++#battleHud .plan-label{display:flex;align-items:center;gap:9px;line-height:1.05;min-width:0}
++#battleHud .plan-copy{min-width:0}
++#battleHud .plan-label small{margin:0 0 4px;color:var(--cmd-brass);font-size:10px;letter-spacing:.12em}
++#battleHud .plan-label b{font-size:19px;color:var(--cmd-ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.035em}
++#battleHud .plan-portrait{
++ display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;
++ border:1px solid color-mix(in srgb,var(--pet-color,#d7bd89) 63%,#4a6567);
++ border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--pet-color,#d7bd89) 22%,#203e46),#17303b);
++ box-shadow:inset 0 0 0 3px #152b35;
++}
++#battleHud .plan-portrait img{width:39px;height:39px;object-fit:contain}
++#battleHud .plan-progress{align-items:end;justify-content:end;text-align:right;white-space:normal;max-width:133px;gap:3px}
++#battleHud .plan-progress b{font-size:13px;color:#ccdacb;font-weight:650}
++#battleHud .plan-progress span{font-size:10px;color:#b8cdc6;line-height:1.12}
++#battleHud .plan-progress.is-ready b{color:var(--cmd-brass)}
++#battleHud .battle-actors:not([hidden]){grid-row:2;grid-column:1/-1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
++#battleHud .battle-actors .actor-card{background:#25464b8c;border-color:var(--cmd-line)}
++#battleHud .battle-actors .actor-card[aria-pressed=true]{background:#335249;border-color:var(--cmd-brass)}
++#battleHud .skill-points:not([hidden]){
++ padding:4px 2px 8px;min-height:24px;color:#c0d1c7;letter-spacing:.025em;
++}
++#battleHud .skill-points b{color:#f4dda8;font-size:14px}
++#battleHud .point-pips{gap:7px;padding-right:3px}
++#battleHud .point-pips i{
++ width:11px;height:11px;background:#102832;border:1px solid #92aba587;box-shadow:inset 0 0 0 2px #172f36;
++}
++#battleHud .point-pips i.filled{background:#e0c185;border-color:#f4dfa8;box-shadow:0 0 7px #d4b16678}
++#battleHud .point-pips i.spending{background:#9c645c;border-color:#e4af9a;box-shadow:none}
++#battleHud .point-pips i.earning{background:#81bfa9;border-color:#bce5cd;box-shadow:0 0 4px #a9d2aa85}
++#battleHud .battle-commands .battle-skills[data-known]{
++ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(84px,auto);
++ align-items:stretch;gap:7px;margin:0;padding:0;min-width:0;
++}
++#battleHud .battle-commands .battle-skills[data-known="1"]{grid-template-columns:minmax(0,1fr)}
++#battleHud .battle-commands .battle-skills[data-known]:after{
++ content:attr(data-slots);grid-column:1/-1;display:block;padding:0 1px 2px;margin:0;color:#b7ccc4;
++ font-size:10px;letter-spacing:.025em;line-height:1.1;white-space:nowrap;
++}
++#battleHud .battle-commands .battle-skills[data-known="4"]:after{display:none}
++#battleHud .battle-commands .battle-skills[data-known] .command-card{
++ display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:1fr;align-items:center;
++ min-height:84px;min-width:0;padding:6px 7px 6px 5px;gap:5px;text-align:left;position:relative;isolation:isolate;
++ border:1px solid color-mix(in srgb,var(--move-color) 32%,#345359);
++ border-radius:6px;background:radial-gradient(ellipse at 12% 41%,color-mix(in srgb,var(--move-color) 16%,transparent),transparent 63%),linear-gradient(128deg,#2a4852,#1d3642 75%);
++ color:var(--cmd-ivory);box-shadow:0 2px 7px #03182257;overflow:hidden;
++ transition:background .12s,border-color .12s,box-shadow .12s;
++}
++#battleHud .battle-commands .battle-skills[data-known] .command-card:before{
++ content:"";display:block;width:auto;height:1px;position:absolute;top:0;left:7px;right:7px;
++ background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--move-color) 74%,#a69c72),transparent);opacity:.65;pointer-events:none;
++}
++#battleHud .command-glyph{
++ align-self:stretch;min-width:0;display:grid;place-items:center;color:var(--move-color);
++ border-right:1px solid color-mix(in srgb,var(--move-color) 26%,transparent);
++ background:radial-gradient(ellipse,color-mix(in srgb,var(--move-color) 8%,transparent),transparent 62%);
++ filter:drop-shadow(0 0 7px color-mix(in srgb,var(--move-color) 32%,transparent));
++}
++#battleHud .command-glyph svg{width:35px;height:35px}
++#battleHud .command-card .command-info{display:flex;flex-direction:column;align-self:stretch;justify-content:center;min-width:0;gap:5px}
++#battleHud .battle-commands .command-card .skill-top{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;height:auto;min-height:0}
++#battleHud .battle-commands .command-card .skill-top b{
++ display:block;font-size:15px;color:var(--cmd-ivory);font-weight:780;line-height:1.1;letter-spacing:.025em;
++ min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
++}
++#battleHud .battle-commands .command-card .skill-top kbd{
++ margin:0;flex:0 0 auto;display:inline-grid;place-items:center;line-height:1.2;min-width:16px;padding:2px 3px;
++ color:#cedbd1;font-size:9px;background:#132b35;border:1px solid #a6b8a34d;border-radius:3px;
++}
++#battleHud .command-meta{display:flex;min-width:0;align-items:center;gap:4px;color:#c0d1c5;font-size:10px;line-height:1.1;white-space:nowrap}
++#battleHud .command-element{display:flex;align-items:center;gap:2px;color:var(--move-color);font-size:10px;white-space:nowrap}
++#battleHud .command-element svg{width:10px;height:10px;flex:0 0 10px}
++#battleHud .command-role{overflow:hidden;text-overflow:ellipsis}
++#battleHud .command-bottom{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:3px;line-height:1.1}
++#battleHud .battle-commands .command-card .skill-numbers{
++ display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f2d9aa;font-size:13px;font-weight:780;
++ text-shadow:none;align-self:auto;justify-self:auto;line-height:1.15;
++}
++#battleHud .command-card .skill-numbers[data-forecast="strong"]{color:#bce5aa}
++#battleHud .command-card .skill-numbers[data-forecast="weak"]{color:#eab0a6}
++#battleHud .command-point{
++ font-size:10px;font-weight:750;line-height:1.1;color:#c7d6d0;padding:3px 4px;
++ background:#102a33;border:1px solid #739b9560;border-radius:3px;white-space:nowrap;flex-shrink:0;
++}
++#battleHud .command-card[data-point-kind="gain"] .command-point{color:#bbefce;border-color:#98d3ad68;background:#20443e}
++#battleHud .command-card[data-point-kind="cost"] .command-point{color:#ffdfac;border-color:#c3a57166;background:#413b30}
++#battleHud .command-condition{font-size:9px;color:#d1bf95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1;max-width:100%}
++#battleHud .command-full-desc{display:none}
++#battleHud .battle-commands .battle-skills[data-known] .command-card:not(:disabled):hover,
++#battleHud .battle-commands .battle-skills[data-known] .command-card:focus-visible{
++ background:radial-gradient(ellipse at 13% 45%,color-mix(in srgb,var(--move-color) 23%,transparent),transparent 70%),linear-gradient(130deg,#355762,#294652);
++ border-color:var(--move-color);box-shadow:inset 0 0 0 1px #dfcca44a,0 3px 9px #102a3266;
++}
++#battleHud .battle-commands .battle-skills[data-known] .command-card[aria-pressed="true"]{
++ background:radial-gradient(ellipse at 12% 43%,#dcb97721,transparent 70%),linear-gradient(130deg,#3e5852,#2a4747);
++ border:1px solid #f2d398;box-shadow:inset 0 0 0 1px #e6c58b77,0 0 12px #dfbd642e;color:var(--cmd-ivory);
++}
++#battleHud .battle-commands .command-card[aria-pressed="true"] .skill-top b,
++#battleHud .battle-commands .command-card[aria-pressed="true"] .skill-numbers{color:#ffedbd}
++#battleHud .battle-commands .command-card[aria-pressed="true"] .skill-top kbd{color:#ffe4ae;border-color:#e2c58c88;background:#37453a}
++#battleHud .battle-commands .command-card[aria-pressed="true"] .command-glyph{color:#fce2a4;border-right-color:#c6b78b70}
++#battleHud .battle-commands .battle-skills[data-known] .command-card[aria-pressed="true"]:after{
++ content:"";position:absolute;width:7px;height:7px;transform:rotate(45deg);top:-4px;left:calc(50% - 3px);background:#ffe2a4;
++ box-shadow:0 0 9px #f0bf65;pointer-events:none;
++}
++#battleHud .battle-commands .battle-skills[data-known] .command-card:disabled{
++ opacity:.63;cursor:not-allowed;filter:saturate(.7);box-shadow:none;
++}
++#battleHud .battle-commands .command-card:disabled .skill-numbers{color:#f3b4a0}
++#battleHud .battle-commands .skill-detail:not([hidden]){
++ display:flex;gap:7px;align-items:flex-start;
++ box-sizing:border-box;height:60px;min-height:60px;max-height:60px;margin:7px 0 0;padding:7px 7px 6px;
++ border:1px solid var(--cmd-line);border-left:2px solid #bba36e;border-radius:4px;
++ background:#102b348a;color:#d8e5dc;font-size:11px;line-height:1.32;overflow:auto;overscroll-behavior:contain;
++ scrollbar-width:thin;scrollbar-color:#a9b6a356 transparent;
++}
++#battleHud .skill-detail-mark{color:#e3c58e;flex:0 0 24px;display:grid;place-items:center}
++#battleHud .skill-detail>div{min-width:0}
++#battleHud .skill-detail b{color:#f5dfaa;font-size:12px;margin-right:7px}
++#battleHud .skill-detail .skill-contract-detail{font-size:11px;color:#edc994;margin-top:3px}
++#battleHud .battle-commands .battle-decision{display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:stretch}
++#battleHud .battle-commands .target-zone{
++ display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px;align-content:start;box-sizing:border-box;
++ min-height:66px;height:66px;max-height:66px;padding:0 0 4px;border-bottom:1px solid var(--cmd-line);overflow:hidden;
++}
++#battleHud #targetCaption{font-size:10px;color:#d7c79f;line-height:1.2;letter-spacing:.05em}
++#battleHud #targetChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:45px;overflow-y:auto;scrollbar-width:thin;min-width:0}
++#battleHud #targetChoices .target-pill{min-height:38px;border-radius:4px;border:1px solid #8bad9d44;background:#203f46;color:var(--cmd-ivory);padding:4px;display:flex;align-items:center;gap:4px}
++#battleHud #targetChoices .target-pill[aria-pressed="true"]{border-color:#e6cb95;background:#455d52;box-shadow:inset 0 0 0 1px #d4bd8840}
++#battleHud #targetChoices .target-pill.fixed-target{border-color:transparent;background:#17353c9f;cursor:default}
++#battleHud #targetChoices .target-pill.fixed-target:only-child,#battleHud #targetChoices .all-target:only-child{grid-column:1/-1}
++#battleHud #targetChoices .target-pill .battle-portrait{width:26px;height:26px;flex:0 0 26px}
++#battleHud #targetChoices .target-pill b{display:block;font-size:11px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++#battleHud #targetChoices .target-pill small{font-size:10px;color:#d2ded1;line-height:1.12;overflow-wrap:anywhere;white-space:normal}
++#battleHud #targetChoices .target-empty{grid-column:1/-1;display:flex;height:35px;align-items:center;color:#afc5bd;font-size:11px;padding:0 5px}
++#battleHud .battle-commands .battle-extras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:5px;width:100%}
++#battleHud .battle-commands .battle-extras button:not(#commitRound){
++ min-height:32px;padding:5px 3px;background:#1e3c43;border:1px solid #a2b5a44d;border-radius:4px;font-size:11px;line-height:1.1;white-space:normal;
++}
++#battleHud .battle-commands .battle-extras button:not(#commitRound).mode-selected{color:#fce2b1;border-color:var(--cmd-brass);background:#3b534b}
++#battleHud .battle-commands .battle-extras button:disabled{opacity:.65}
++#battleHud .battle-commands .battle-extras button[hidden]{display:none!important}
++#battleHud .battle-commands .battle-extras #commitRound{
++ grid-column:1/-1;min-height:39px;display:flex;align-items:center;justify-content:center;gap:12px;
++ background:linear-gradient(100deg,#f0d8a2,#c9ab75);border:1px solid #ffe0ac;color:#26333b;
++ border-radius:4px;font-size:14px;font-weight:800;letter-spacing:.05em;
++}
++#battleHud .battle-commands .battle-extras #commitRound:disabled{background:#18343d;color:#b3cbc1;box-shadow:none;border-color:#91aaa04a}
++#battleHud .battle-commands #battleHint{
++ margin:6px 0 0;padding:5px 0 0;min-height:32px;max-height:68px;overflow:auto;scrollbar-width:thin;
++ border-color:var(--cmd-line);color:#cee0d6;font-size:11px;line-height:1.3;overscroll-behavior:contain;
++}
++#battleHud .battle-hint-row{display:flex;flex-direction:column;gap:3px;align-items:start}
++#battleHud .battle-hint-row>small{font-size:10px;color:#a8c7bf}
++#battleHud .last-defense:not([hidden]){font-size:10px;color:#c0d4cc;margin:5px 0 0;max-height:53px}
++#battleHud .battle-bars .unit-status{
++ background:linear-gradient(115deg,#102c36e8,#15353db8);
++ border-top:1px solid #d3bd8c70;border-radius:4px;
++}
++#battleHud .battle-bars.ours .unit-status.is-current{border-top:1px solid #f0cc8b;box-shadow:inset 0 0 0 1px #c7b48040,0 0 9px #f3c87f22}
++#battleHud .battle-bars .unit-status.is-target{outline:1px solid #e8c188;outline-offset:1px}
++#battleHud .battle-bars .unit-status .health{height:7px;background:#0b2630;border:0}
++#battleHud .battle-bars.ours .unit-status .health i{background:linear-gradient(90deg,#6fb69d,#bee5b4)}
++#battleHud .battle-bars.theirs .unit-status .health i{background:linear-gradient(90deg,#c97769,#edba88)}
++#battleHud .battle-bars .unit-status .enemy-intent{border:0;border-left:2px solid #e4af82;border-radius:0;background:#3c3333b5;color:#f6d5ac}
++#battleHud .timeline-rail:not([hidden]){border-left:1px solid #d9c18e;background:linear-gradient(110deg,#102e37e0,#112b3799);border-radius:4px}
++#battleHud .timeline-entry{border-left:1px solid #a4c7b5;background:linear-gradient(90deg,#2849519c,#17323c2e);border-radius:3px;color:#f2e9d2}
++#battleHud .timeline-entry.foe{border-left-color:#d6a187;background:linear-gradient(90deg,#573d43a6,#2e343a2e)}
++#battleHud .timeline-entry.repeat{opacity:.64;border-left-color:#a2b8b573}
++#battleHud .timeline-entry.acting{background:linear-gradient(90deg,#d6bd86,#e2cda2);border-color:#f7e0aa;color:#233b40;box-shadow:0 0 10px #ead28a2c;opacity:1}
++#battleHud .timeline-entry.acting small{color:#324b4e}
++#battleHud .timeline-entry .battle-portrait{border-radius:50%;background:#15313a86}
++#battleHud .timeline-entry.acting .battle-portrait{background:#526d6636}
++#battleHud .timeline-entry b{font-weight:700}
++#battleHud .timeline-entry .timeline-gauge{height:2px}
++#battleHud .reaction-box,#battleHud .contact-result{
++ background:var(--cmd-surface);border:1px solid #d4be8b9e;border-radius:6px;box-shadow:0 8px 33px #10252c8c;
++}
++#battleHud .reaction-box .guard-action{background:#32483d;color:#e1d6a8;border-color:#ddc188}
++#battleHud .reaction-box .evade-action{background:#23474d;color:#c4ebd9;border-color:#89c9bc}
++#battleHud .reaction-box .guard-action:hover:not(:disabled){background:#465d4a}
++#battleHud .reaction-box .evade-action:hover:not(:disabled){background:#35636a}
++#battleHud .reaction-box .reaction-header b{color:var(--cmd-ivory)}
++#battleHud .reaction-box .reaction-header .reaction-kicker{color:#e8c997}
++#battleHud .battle-log{background:linear-gradient(100deg,#163640da,#17313bdc);border-color:#c1b18068;color:#f2dfb7}
++@media(min-width:1000px) and (min-height:650px) and (min-aspect-ratio:27/20){
++ #battleHud .battle-commands{width:clamp(328px,30vw,412px);right:22px;bottom:20px;max-height:calc(100vh - 225px)}
++ #battleHud .battle-commands .battle-skills[data-known="3"] .command-card:last-child{grid-column:1/-1}
++ #battleHud .battle-commands .battle-skills[data-known="3"] .command-card:last-child .command-info{max-width:100%}
++ #battleHud .battle-commands .battle-extras button:not(#commitRound){min-height:34px}
++ #battleHud .reaction-box,#battleHud .contact-result,#battleHud .battle-result{width:clamp(328px,30vw,412px)}
++ #battleHud .battle-bars.theirs{width:clamp(270px,30vw,412px)}
++ #battleHud .timeline-rail:not([hidden]){width:clamp(165px,14vw,188px);gap:4px;padding:7px}
++ #battleHud .timeline-entry{min-height:32px;grid-template-columns:28px minmax(0,1fr) 14px}
++ #battleHud .timeline-entry.repeat{min-height:27px}
++}
++@media(min-width:1000px) and (min-height:650px) and (max-height:780px) and (min-aspect-ratio:27/20){
++ #battleHud .battle-commands{max-height:calc(100vh - 190px);bottom:12px;padding:8px 9px 6px}
++ #battleHud .plan-portrait{width:34px;height:34px;flex-basis:34px}
++ #battleHud .plan-portrait img{width:30px;height:30px}
++ #battleHud .plan-label b{font-size:17px}
++ #battleHud .battle-plan-header{padding-bottom:5px;margin-bottom:4px}
++ #battleHud .battle-commands .battle-skills[data-known]{gap:5px;grid-auto-rows:minmax(72px,auto)}
++ #battleHud .battle-commands .battle-skills[data-known] .command-card{min-height:72px;padding:4px}
++ #battleHud .command-card .command-info{gap:4px}
++ #battleHud .battle-commands .skill-detail:not([hidden]){height:48px;min-height:48px;max-height:48px;padding:5px;margin-top:5px}
++ #battleHud .battle-commands .target-zone{height:58px;min-height:58px;max-height:58px}
++ #battleHud #targetChoices{max-height:39px}
++ #battleHud .battle-commands .battle-extras button:not(#commitRound){min-height:29px}
++ #battleHud .battle-commands .battle-extras #commitRound{min-height:33px}
++ #battleHud .battle-commands #battleHint{max-height:52px;font-size:10px;min-height:23px}
++ #battleHud .timeline-rail:not([hidden]){width:165px;padding:5px;gap:3px}
++ #battleHud .timeline-entry{min-height:28px;grid-template-columns:23px minmax(0,1fr) 12px}
++}
++@media(max-width:999px),(max-height:649px),(max-aspect-ratio:27/20){
++ #battleHud .battle-commands{padding:8px 8px 6px;max-height:calc(100vh - 200px);overflow-y:auto}
++ #battleHud .battle-commands .battle-skills[data-known]{grid-auto-rows:minmax(66px,auto);gap:5px}
++ #battleHud .battle-commands .battle-skills[data-known] .command-card{grid-template-columns:34px minmax(0,1fr);min-height:66px;padding:4px 5px;gap:4px}
++ #battleHud .command-glyph svg{width:28px;height:28px}
++ #battleHud .command-card .command-info{gap:3px}
++ #battleHud .battle-commands .command-card .skill-top b{font-size:13px}
++ #battleHud .command-meta,#battleHud .command-element,#battleHud .command-point{font-size:9px}
++ #battleHud .battle-commands .command-card .skill-numbers{font-size:12px}
++ #battleHud .plan-portrait{width:32px;height:32px;flex-basis:32px}
++ #battleHud .plan-portrait img{width:28px;height:28px}
++ #battleHud .plan-label small{font-size:9px;letter-spacing:.04em}
++ #battleHud .plan-label b{font-size:15px}
++ #battleHud .plan-progress span{font-size:9px}
++ #battleHud .battle-plan-header{padding:0 0 4px;margin-bottom:4px}
++ #battleHud .skill-points:not([hidden]){padding:0 1px 5px;min-height:0;font-size:10px}
++ #battleHud .skill-points b{font-size:11px}
++ #battleHud .point-pips{gap:5px}
++ #battleHud .point-pips i{width:8px;height:8px;box-shadow:none}
++ #battleHud .battle-commands .skill-detail:not([hidden]){height:43px;min-height:43px;max-height:43px;padding:4px 5px;margin-top:5px;gap:5px;font-size:10px}
++ #battleHud .skill-detail-mark{flex-basis:20px}
++ #battleHud .skill-detail-mark svg{width:20px;height:20px}
++ #battleHud .skill-detail b{font-size:11px}
++ #battleHud .skill-detail .skill-contract-detail{font-size:10px;margin-top:1px}
++ #battleHud .battle-commands .target-zone{height:53px;min-height:53px;max-height:53px;gap:3px;padding:0 0 2px}
++ #battleHud #targetChoices{max-height:35px}
++ #battleHud #targetChoices .target-pill{min-height:32px;padding:3px}
++ #battleHud #targetChoices .target-pill .battle-portrait{width:22px;height:22px;flex-basis:22px}
++ #battleHud #targetChoices .target-pill b{font-size:10px}
++ #battleHud #targetChoices .target-pill small{font-size:9px}
++ #battleHud .battle-commands .battle-decision{gap:4px;margin-top:4px}
++ #battleHud .battle-commands .battle-extras{gap:3px}
++ #battleHud .battle-commands .battle-extras button:not(#commitRound){min-height:29px;font-size:10px}
++ #battleHud .battle-commands .battle-extras #commitRound{min-height:33px;font-size:13px}
++ #battleHud .battle-commands #battleHint{margin-top:3px;padding-top:3px;font-size:10px;max-height:43px;min-height:23px}
++ #battleHud .battle-commands .battle-hint-row>small{font-size:9px;line-height:1.16}
++ #battleHud .last-defense:not([hidden]){max-height:31px;margin-top:3px}
++}
++@media(max-width:650px) and (min-height:651px){
++ #battleHud .battle-commands{max-height:calc(100vh - 245px)}
++ #battleHud .battle-commands .command-card .skill-top kbd{display:none}
++}
++@media(max-height:649px){
++ #battleHud .battle-commands{max-height:calc(100vh - 165px);padding:5px 6px}
++ #battleHud .battle-commands .battle-skills[data-known]{grid-auto-rows:minmax(48px,auto);gap:3px}
++ #battleHud .battle-commands .battle-skills[data-known] .command-card{min-height:48px;padding:3px;grid-template-columns:25px minmax(0,1fr)}
++ #battleHud .command-glyph svg{width:23px;height:23px}
++ #battleHud .command-card .command-info{gap:2px}
++ #battleHud .command-condition{display:none}
++ #battleHud .battle-commands .command-card .skill-top b{font-size:12px}
++ #battleHud .battle-commands .command-card .skill-top kbd{min-width:13px;padding:1px;font-size:8px}
++ #battleHud .battle-commands .command-card .skill-numbers{font-size:11px}
++ #battleHud .battle-commands .skill-detail:not([hidden]){height:35px;min-height:35px;max-height:35px;margin-top:3px;padding:3px;font-size:9px}
++ #battleHud .battle-commands .target-zone{height:44px;min-height:44px;max-height:44px}
++ #battleHud #targetChoices{max-height:29px}
++ #battleHud #targetChoices .target-pill{min-height:27px;padding:2px}
++ #battleHud .battle-commands .battle-extras #commitRound{min-height:28px}
++ #battleHud .battle-commands #battleHint{max-height:34px;min-height:18px;font-size:9px}
++}
++@media(min-width:480px) and (max-height:520px){
++ #battleHud .battle-commands .battle-skills[data-known="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
++ #battleHud .battle-commands .battle-skills[data-known="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
++ #battleHud .battle-commands .battle-decision{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
++}
++@media(prefers-reduced-motion:reduce){#battleHud .command-card,#battleHud .health i{transition:none!important}}
++/* Fit refinements from actual desktop and narrow-screen checks. */
++#battleHud .battle-commands .battle-skills[data-known]{grid-auto-rows:auto}
++#battleHud .battle-commands .battle-skills[data-known="3"] .command-card:last-child{grid-column:auto}
++#battleHud .battle-commands .battle-skills[data-known="3"]:after{
++ grid-column:auto;display:grid;place-content:center;text-align:center;white-space:normal;
++ border:1px dashed #829e965c;border-radius:6px;color:#adc5ba;background:#17343a50;
++ padding:10px;line-height:1.4;font-size:11px;letter-spacing:.04em;
++}
++#battleHud .battle-commands .battle-extras{grid-template-columns:repeat(var(--extra-count,3),minmax(0,1fr))}
++#battleHud .battle-commands .battle-extras #commitRound>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
++#battleHud .battle-commands .battle-extras #commitRound kbd{flex:0 0 auto}
++#battleHud .command-glyph{position:relative;isolation:isolate}
++#battleHud .command-glyph:before{
++ content:"";position:absolute;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--move-color) 22%,transparent);border-radius:50%;z-index:-1;
++}
++#battleHud .command-card[aria-pressed=true] .command-glyph:before{
++ border-color:#f0d28f88;box-shadow:0 0 9px #f0c36432;animation:command-sigil .26s ease-out both;
++}
++@keyframes command-sigil{0%{transform:scale(.75);opacity:.3}100%{transform:scale(1);opacity:1}}
++#battleHud .command-card .skill-numbers[data-forecast="support"]{color:#c4e5bf}
++#battleHud .battle-commands .target-zone[data-target-mode="idle"]>.target-empty{opacity:.8}
++#battleHud .battle-commands .target-zone[data-target-count="3"],
++#battleHud .battle-commands .target-zone[data-target-count="4"]{height:auto;max-height:111px;min-height:66px}
++#battleHud .target-zone[data-target-count="3"] #targetChoices,
++#battleHud .target-zone[data-target-count="4"] #targetChoices{max-height:85px}
++#battleHud .battle-commands .target-zone[data-target-count="5"],
++#battleHud .battle-commands .target-zone[data-target-count="6"],
++#battleHud .battle-commands .target-zone[data-target-count="7"],
++#battleHud .battle-commands .target-zone[data-target-count="8"]{height:auto;max-height:111px;min-height:66px}
++#battleHud .target-zone[data-target-count="5"] #targetChoices,
++#battleHud .target-zone[data-target-count="6"] #targetChoices,
++#battleHud .target-zone[data-target-count="7"] #targetChoices,
++#battleHud .target-zone[data-target-count="8"] #targetChoices{max-height:85px}
++#battleHud .reaction-box .reaction-choices button{min-height:64px;gap:7px}
++#battleHud .reaction-box .reaction-choices button svg{width:28px;height:28px;flex:0 0 28px}
++#battleHud .reaction-box .reaction-choices button>span{min-width:0}
++#battleHud .reaction-box .reaction-choices button small{font-size:11px;line-height:1.26;white-space:normal}
++#battleHud .reaction-box .reaction-choices button b{font-size:16px}
++@media(max-width:999px),(max-height:649px),(max-aspect-ratio:27/20){
++ #battleHud .command-glyph:before{width:29px;height:29px}
++ #battleHud .battle-commands .battle-skills[data-known="3"]:after{font-size:10px;padding:5px}
++ #battleHud .reaction-box .reaction-choices button{min-height:50px;padding:5px 4px}
++ #battleHud .reaction-box .reaction-choices button svg{width:24px;height:24px;flex-basis:24px}
++ #battleHud .reaction-box .reaction-choices button b{font-size:14px}
++ #battleHud .reaction-box .reaction-choices button small{font-size:9px}
++ #battleHud .battle-commands .target-zone[data-target-count="3"],
++ #battleHud .battle-commands .target-zone[data-target-count="4"],
++ #battleHud .battle-commands .target-zone[data-target-count="5"],
++ #battleHud .battle-commands .target-zone[data-target-count="6"],
++ #battleHud .battle-commands .target-zone[data-target-count="7"],
++ #battleHud .battle-commands .target-zone[data-target-count="8"]{max-height:83px;min-height:53px}
++ #battleHud .target-zone[data-target-count]:not([data-target-count="0"]):not([data-target-count="1"]):not([data-target-count="2"]) #targetChoices{max-height:63px}
++}
++@media(max-height:649px){#battleHud .command-glyph:before{width:24px;height:24px}}
++@media(prefers-reduced-motion:reduce){#battleHud .command-card[aria-pressed=true] .command-glyph:before{animation:none}}
++/* Resolved feedback: actual event type controls the accent, never rarity
++   decoration or a fake success. Distant effects remain compact in portrait. */
++#battleHud .battle-log:not(:empty){display:flex;align-items:center;justify-content:center;gap:8px}
++#battleHud .action-log-glyph{display:grid;place-items:center;flex:0 0 24px;height:24px;border-right:1px solid #ddd7b45c;padding-right:6px}
++#battleHud .action-log-glyph svg{width:22px;height:22px}
++#battleHud .damage-float{max-width:min(290px,46vw);white-space:normal;gap:3px;filter:drop-shadow(0 1px 3px #14272d)}
++#battleHud .damage-float b{
++ justify-self:center;white-space:nowrap;font-size:clamp(26px,3.2vw,42px);color:#fff0d8;
++ font-variant-numeric:tabular-nums;font-weight:850;line-height:1;text-shadow:0 2px 3px #132a35,1px 0 #314047,-1px 0 #314047,0 -1px #314047;
++}
++#battleHud .damage-float small{
++ justify-self:center;max-width:100%;border:1px solid #c4b7886a;background:#122c35df;border-radius:4px;
++ padding:3px 6px;color:#f1dfb5;font-size:11px;line-height:1.25;overflow-wrap:anywhere;
++}
++#battleHud .damage-float[data-tone="heal"] b{color:#c9efbe}
++#battleHud .damage-float[data-tone="shield"] b{color:#bce8e7;font-size:clamp(22px,2.9vw,37px)}
++#battleHud .damage-float[data-tone="defense"] b,#battleHud .damage-float[data-tone="evade"] b{color:#daeecf}
++#battleHud .damage-float[data-tone="strong"] b{color:#ffe3a0;text-shadow:0 2px 3px #52392b,0 0 12px #e9b86c80}
++#battleHud .damage-float[data-tone="resist"] b{color:#cfdbd0;font-size:clamp(22px,2.8vw,34px)}
++#battleHud .damage-float[data-tone="capture"] b{font-size:clamp(18px,2.5vw,31px);color:#f9dfaa}
++#battleHud .damage-float[data-contract="true"] small{border-color:#d7be80;background:linear-gradient(110deg,#2a4e47e8,#233c40df);color:#ffe1a0}
++#battleHud .defense-row[data-tone=guard] b{border-color:#dabb82;background:#56492c7e;color:#ffe1a3}
++#battleHud .defense-row[data-tone=evade] b{border-color:#82c7b7;background:#285148a0;color:#c3f1da}
++#battleHud .defense-row[data-tone=miss] b{border-color:#cc9582;background:#62423b7e;color:#f0c1af}
++@media(max-width:650px){
++ #battleHud .action-log-glyph{flex-basis:17px;height:18px;padding-right:3px}
++ #battleHud .action-log-glyph svg{width:16px;height:16px}
++ #battleHud .damage-float{max-width:min(165px,44vw);gap:2px}
++ #battleHud .damage-float b{font-size:25px}
++ #battleHud .damage-float small{font-size:9px;padding:2px 4px}
++}
++@media(prefers-reduced-motion:reduce){
++ #battleHud .damage-float{animation:command-float-reduced 1.05s linear both}
++}
++@keyframes command-float-reduced{0%,76%{opacity:1}to{opacity:0}}
+diff --git a/design/c386-command-engraving.md b/design/c386-command-engraving.md
+new file mode 100644
+index 0000000..077489d
+--- /dev/null
++++ b/design/c386-command-engraving.md
+@@ -0,0 +1,22 @@
++# C386 · 指令铭牌、行动轴与战斗反馈
++
++## 参考和原创统一方向
++研究了《光与影：33号远征队》Xbox 官方报道的实战：左侧小型行动顺序、战斗角色居中、命令靠近角色但不挡场景，[官方预览](https://news.xbox.com/ja-jp/2024/09/02/clair-obscur-expedition-33-combat-breakdown-preview/)；《崩坏：星穹铁道》实机：行动序列头像、敌人预告、技能点及主动作清晰分层，[HoYoWiki实机](https://wiki.hoyolab.com/pc/hsr/entry/1247?lang=en-us)，[官方行动轴调整说明](https://hsr.hoyoverse.com/en-us/news/123034)。沿用 C385 的墨青、暖白、旧铜、元素色点缀和逐层说明，不复制它们的界面/图标/音乐。用户提出所有 UI、特效、视听非常重要，须参考后形成统一独特风格。界面依然是单次选招式/目标/确认，不引入手牌抽取机制。
++
++## 完成的设计
++- 全部 53 个实际招式有各自的原生 SVG 铭刻轮廓，保留独立元素颜色与中文名称；叶片、藤缠、萌芽不再共用草元素图标。使用大图标、物理动作与能力意象，星仪一致的薄铜环与青色材质。
++- 双列指令牌每个独立显示快捷键、招式名、元素、用途、可执行的实际点数消耗/回收、当前可核实的预计伤害/治疗/护盾或不能使用的原因。三技能第四槽为非按钮的成长提示。选择高亮保留暗底与金色细边，键盘焦点真实保留，动态风格适度降低噪音。
++- 区分基础治疗与实际目标治疗；目标选择后动态更新卡片及说明：例如 露心盏使基准恢复14，浸湿目标预计恢复17，满生命目标显示“生命已满”。护盾按原结算22点上限算新增值；实际回点 at 5/5 =0，不给不存在的收益。所有数值严格来自已有公式、真实当前状态，无私有敌方意图推断。
++- 行动确认按钮明确写出行动名→目标；取消、变化、收服、援护、换宠、整息仍由已有合法性及点数逻辑管理。实际唯一目标为被动显示而不是第二次假选择。单个/双个目标说明区保留固定高度，选招式时卡片/确认保持同位置；三四目标可以滚动。显示危机警告优先；所有机制保留。
++- 行动顺序当前项淡金强调、后续再次行动弱化；血条、预告、角色描边，以及来袭格挡/闪避、实际防御结算色调一致。实战提示显示对应招式铭牌；治疗、护盾、克制、抵抗、格挡、契物触发各有真实事件的文字/色调标识。视觉 reduced-motion 保证浮字位置不移动。
++- 使用原有原创短音效 choose 的四种不同音量和播放速率，区分选招式、换目标、确认、战术动作；仅在真实合法玩家动作时播放，不在鼠标悬浮、自动敌方行动时播放，尊重静音。未创建新配乐，听感尚待真听验证。
++
++## 浏览器真实验证（隔离测试档非用户档）
++- 1363×936 初版：真实赤阶渠谷渠纹鳍蜥。4张指令牌，芽角兽出手 AP 3→2，萌芽切换两个目标后只预选不扣点；切回棱晶鼹，实际 42→59/61（+17、露心盏），后续岩砸预计 -19，执行敌方57→38/57，AP2→1。选择前后命令卡保持相同位置。实际来袭画面格挡/闪避两种控制，无人工倒计时条。观察到三技能的成长提示隐式栅格留出不必要高度，已改成第四格，不是可操作按钮。
++- 390×844 次版实际游戏：保持4张可操作卡、目标选择、AP与确认按钮，朋友状态可辨识。萌芽未选择基准+14；选择满血芽角兽显示“生命已满”，切回棱晶鼹立即显示预计+17，契物说明同步；实际恢复42→59，AP3→2。棱晶鼹三技能版保留第四块成长提示，整息预计2→4且实际变4；萌芽显示真实冷却2次行动，禁用；叶片对方格挡计入预计-13，实际57→44，点数4→5；满点撞击显示回0点，整息禁止。退回世界生命47/61持久。无调试层黑带。窄屏场景仍需更适配：底部面板可操作，但旧相机保守导致生灵过小、部分被遮，下一阶段按实测安全区域做相机和留白。
++- 校验：53 种图标独立，148 情景检查（治疗/护盾、点数上限、禁用、不伪造结果），252 真实估算一致，契物条件准确。音效仿真原有样本调用速率及静音验证。
++
++C386 仅开发源码，不发布，不改用户旧试玩。下一阶段将 UI 反馈和实际 3D 构图合在一起进一步优化、探索真实声音质量，并保持动作资源、状态和 PvP 信息边界。
++
++### 最终宽屏验证
++1280×720 实际浏览器：四张命令牌、行动轴、该回合目标和确认按钮全部同屏。用键盘4选择萌芽，目标棱晶鼹预计+17，确认后59/61（原42），AP3→2；用键盘3选择岩砸预计-19，确认后渠纹鳍蜥57→38/57，AP2→1。敌方来袭节点提供两套不同的格挡、闪避提示；下轮敌方有格挡时卡片即时显示格挡后估算，萌芽显示冷却2次行动。选择前后卡片位置一致；这个尺寸的三个宠物完全可见。实际音频调用测试不等同听感评价。
+diff --git a/index.html b/index.html
+index 4fabc38..dc9f96f 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+@@ -35,7 +35,7 @@
+ </div>
+ <div id="contactResult" class="contact-result" role="status" hidden></div>
+ <div id="battleCommands" class="battle-commands">
+-<div class="battle-plan-header"><div class="plan-label"><small id="planKicker">回合指挥 · Q/E</small><b id="planHeading">安排伙伴行动</b></div><div id="battleActors" class="battle-actors"></div><div id="planProgress" class="plan-progress"><b>0 / 1</b><span>已安排</span></div></div>
++<div class="battle-plan-header"><div class="plan-label"><span id="planPortrait" class="plan-portrait" aria-hidden="true"></span><div class="plan-copy"><small id="planKicker">回合指挥 · Q/E</small><b id="planHeading">安排伙伴行动</b></div></div><div id="battleActors" class="battle-actors"></div><div id="planProgress" class="plan-progress"><b>0 / 1</b><span>已安排</span></div></div>
+ <div id="skillPoints" class="skill-points" hidden></div><div id="battleSkills" class="battle-skills"></div>
+ <div id="skillDetail" class="skill-detail" aria-live="polite" hidden></div>
+ <div class="battle-decision"><div class="target-zone"><span id="targetCaption">行动目标</span><div id="targetChoices"></div></div><div class="battle-extras"><button id="tryCatch">收服</button><button id="switchPet">换宠</button><button id="coverPet" hidden>援护</button><button id="focusPet" hidden>整息</button><button id="commitRound" class="primary" disabled>确认本轮</button></div></div>
+diff --git a/lab/audio-effects-check.mjs b/lab/audio-effects-check.mjs
+index 0a36bfb..6aed48b 100644
+--- a/lab/audio-effects-check.mjs
++++ b/lab/audio-effects-check.mjs
+@@ -5,9 +5,9 @@ import {readFile} from 'node:fs/promises';
+ import {impactFx,windFx,targetMark,COLORS} from '../src/combat-effects.mjs';
+ import {MOVES,makePet,makeBattle,lockRound,resolveOne} from '../src/battle.mjs';
+ import {arenaFrame} from '../src/arena.mjs';
+-const calls={start:0,gain:0,decodes:0};let ac;
++const calls={start:0,gain:0,decodes:0,rates:[]};let ac;
+ class Param{constructor(){this.value=0}setValueAtTime(v){assert.ok(Number.isFinite(v));this.value=v;}exponentialRampToValueAtTime(v){assert.ok(v>0&&Number.isFinite(v));this.value=v;}cancelScheduledValues(){}setTargetAtTime(v){assert.ok(Number.isFinite(v));this.value=v;}}
+-class N{constructor(){this.gain=new Param();this.threshold=new Param();this.ratio=new Param();this.playbackRate=new Param();}connect(){return this;}disconnect(){}start(){calls.start++;queueMicrotask(()=>this.onended?.());}stop(){}}
++class N{constructor(){this.gain=new Param();this.threshold=new Param();this.ratio=new Param();this.playbackRate=new Param();}connect(){return this;}disconnect(){}start(){calls.start++;calls.rates.push(this.playbackRate.value);queueMicrotask(()=>this.onended?.());}stop(){}}
+ class AC{constructor(){this.state='running';this.currentTime=0;this.destination={};ac=this}createGain(){calls.gain++;return new N()}createDynamicsCompressor(){return new N()}createBufferSource(){return new N()}createOscillator(){throw Error('must not synthesize audio')}async decodeAudioData(b){calls.decodes++;return {duration:b.byteLength+1};}}
+ globalThis.window={AudioContext:AC};globalThis.localStorage={setItem(){},getItem(){return null}};
+ globalThis.fetch=async url=>{const b=await readFile(url);return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)};};
+@@ -21,7 +21,8 @@ let before=calls.start;for(const e of Object.keys(COLORS)){ac.currentTime+=1;sou
+ for(const n of ['choose','perfect','guard','heal','shield','capture','learn','win','lose','evolve','survey-wave','survey-wind','survey-song','chain','toss']){ac.currentTime+=1;sound.cue(n);await Promise.resolve();}
+ ac.currentTime+=1;sound.step('night',true);sound.chime(293);assert.ok(calls.start>before+20);
+ before=calls.start;for(const star of [3,4,5]){ac.currentTime+=1;sound.wishReveal(star);await Promise.resolve();}assert.equal(calls.start,before+3);
+-sound.toggle('sfx');before=calls.start;sound.cue('hit','火');sound.wishReveal(5);assert.equal(calls.start,before);sound.toggle('sfx');sound.toggle('music');assert.equal(sound.settings.music,false);sound.toggle('music');assert.equal(sound.settings.music,true);
++before=calls.start;for(const kind of ['select','target','confirm','tactic']){ac.currentTime+=1;sound.commandFeedback(kind);await Promise.resolve();}assert.equal(calls.start,before+4);assert.deepEqual(calls.rates.slice(-4),[1.04,1.16,.84,.93]);sound.commandFeedback('unknown');assert.equal(calls.start,before+4);
++sound.toggle('sfx');before=calls.start;sound.cue('hit','火');sound.wishReveal(5);sound.commandFeedback('confirm');assert.equal(calls.start,before);sound.toggle('sfx');sound.toggle('music');assert.equal(sound.settings.music,false);sound.toggle('music');assert.equal(sound.settings.music,true);
+ for(const k of Object.keys(MOVES)){let m=MOVES[k],a=[],b=[];windFx(a,{x:-3,z:0},.5,m,1.2);targetMark(a,{x:3,z:0},.5,COLORS[m.e||'neutral']);for(const q of [.2,.45,.8])impactFx(b,{x:-3,z:0},{x:3,z:1},m,k,q,m.p?{dealt:7,grade:'normal'}:m.kind==='heal'?{heal:8}:{shieldGain:3},1.7);assert.ok(a.length>=6*11&&a.every(Number.isFinite),k);assert.ok(b.length>=5*11&&b.every(Number.isFinite),k);}
+ let g=makeBattle([makePet('tidetail',5,'ally')],[makePet('sandback',4,'enemy')]);let p=g.teams[0].pets[0];p.moves=['torrent'];assert.ok(lockRound(g,[{type:'skill',user:'ally',move:'torrent',target:'enemy'}],[{type:'skill',user:'enemy',move:'guard',target:'enemy'}]));let e=resolveOne(g);e=resolveOne(g);assert.equal(e.name,'碎潮');let f=arenaFrame(g,{id:'ally',mode:'impact',move:'torrent',event:e,slots:[{id:'ally',s:0,j:0,n:1,species:'tidetail'},{id:'enemy',s:1,j:0,n:1,species:'sandback'}],start:performance.now()-340,dur:690},2);assert.ok(f.items.every(Number.isFinite)&&f.items.length>40*11);
+ console.log({existingTracks:MUSIC_KEYS.length,audioNodes:calls.start,skills:Object.keys(MOVES).length,renderEvents:'all effects finite, existing sample playback, gain and toggles passed'});
+diff --git a/lab/battle-skill-forecast-check.mjs b/lab/battle-skill-forecast-check.mjs
+index feb1452..0b1aaad 100644
+--- a/lab/battle-skill-forecast-check.mjs
++++ b/lab/battle-skill-forecast-check.mjs
+@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
+ import {skillRowForecast,skillNumbers} from '../src/battle-ui-presentation.mjs';
+ import {MOVES,makePet,makeBattle,estimateAttack,active} from '../src/battle.mjs';
+ import {readFileSync} from 'node:fs';
++import {skillCardView} from '../src/skill-card-view.mjs';
+ const moves=['bump','spark','drip','bind','furnace','leaf','gust'];
+ let tests=0;
+ for(const attacker of ['ember','brook','bud'])for(const defender of ['sandback','ember','brook','bud'])for(const shield of [0,5,14]){
+@@ -9,5 +10,5 @@ for(const attacker of ['ember','brook','bud'])for(const defender of ['sandback',
+  for(const k of moves){const before=JSON.stringify(g),m=MOVES[k],e=estimateAttack(g,0,'a',k,'b');if(!e)continue;const f=skillRowForecast(m,e,true);assert(f&&f.text.startsWith('约 -'+e.hp));assert(f.detail.includes('威力 '+m.p));assert(f.tone===(e.mult>1?'strong':e.mult<1?'weak':'normal'));assert.equal(!!f.text.includes('盾-'),!!e.shield);assert.equal(JSON.stringify(g),before);tests++;}
+ }
+ const e={hp:7,shield:3,mult:1.3};assert.equal(skillRowForecast(MOVES.cinderarc,e),null);assert.equal(skillRowForecast(MOVES.bubble,e),null);assert.equal(skillRowForecast(MOVES.drip,e,false),null);assert.equal(skillRowForecast(MOVES.drip,null),null);
+-const ui=readFileSync(new URL('../src/battle-ui.mjs',import.meta.url),'utf8');assert(ui.includes('onlyEnemy=enemies.length===1?enemies[0]:null'));assert(ui.includes('estimateVisiblePlayerAttack(this.g,p.id,k,onlyEnemy.id)'));assert(ui.includes('forecast?forecast.text:number'));
++const ui=readFileSync(new URL('../src/battle-ui.mjs',import.meta.url),'utf8');assert(ui.includes('onlyEnemy=enemies.length===1?enemies[0]:null'));assert(ui.includes('estimateVisiblePlayerAttack(this.g,p.id,k,onlyEnemy.id)'));assert(ui.includes('forecast:forecast||support,number,reason,description:desc'));const html=skillCardView({key:'drip',move:MOVES.drip,slot:1,ready:true,selected:false,label:'水弹 约 -7 · 盾-3',element:'水',role:'攻击',point:1,pointCopy:'回1点',timed:true,forecast:{text:'约 -7 · 盾-3',tone:'strong'},number:'威力 9',description:'水弹'});assert(html.includes('约 -7')&&html.includes('盾-3')&&html.includes('回1点')&&html.includes('data-forecast="strong"'));
+ console.log({forecasts:tests,utilityCooldownGroupNoForecast:true,nonMutating:true});
+diff --git a/lab/command-card-view-check.mjs b/lab/command-card-view-check.mjs
+new file mode 100644
+index 0000000..083a722
+--- /dev/null
++++ b/lab/command-card-view-check.mjs
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict';
++import {MOVES,healAmount} from '../src/battle.mjs';
++import {skillCardView} from '../src/skill-card-view.mjs';
++import {supportCardReadout,shieldForecast,commandPointReadout,elementLabel,skillRole,skillNumbers} from '../src/battle-ui-presentation.mjs';
++import {contractSupport} from '../src/contracts.mjs';
++const source={contract:{trait:'heal',amount:2,n:'露心盏'}}, shieldSource={contract:{trait:'shield',amount:4,n:'长昼誓约'}};
++let count=0;
++for(let hp=0;hp<=60;hp+=3)for(const status of [null,{k:'wet'}]){
++ const t={hp,maxHp:60,status},before=JSON.stringify(t),f=supportCardReadout(MOVES.heal,source,t),exact=healAmount(MOVES.heal,t,source);
++ assert.equal(f.text,exact?'预计 +'+exact:'生命已满');assert.equal(JSON.stringify(t),before);count++;
++}
++for(let shield=0;shield<=22;shield++){
++ const t={shield},f=shieldForecast(MOVES.rampart,t,shieldSource),gain=Math.min(22,shield+MOVES.rampart.v+contractSupport(shieldSource,'shield'))-shield;
++ assert.equal(f.gain,gain);assert.equal(t.shield,shield);count++;
++}
++assert(supportCardReadout(MOVES.heal,source).text.startsWith('基准 +'));
++assert(supportCardReadout(MOVES.rampart,shieldSource).text.startsWith('基准盾 '));
++for(let points=0;points<=5;points++)for(const d of [-2,-1,0,1,2]){
++ assert.equal(commandPointReadout(d,points,5,true),d>0?'回'+Math.min(d,5-points)+'点':d<0?'耗'+(-d)+'点':'不耗点');assert.equal(commandPointReadout(d,points,5,false),'');count++;
++}
++let shapes=new Set();
++for(const [key,move] of Object.entries(MOVES)){
++ const html=skillCardView({key,move,slot:1,ready:true,selected:true,label:move.n+' "<>&',element:elementLabel(move.e),role:skillRole(move),point:1,pointCopy:'回1点',timed:true,number:skillNumbers(move),description:move.desc});
++ assert(html.includes('aria-pressed="true"')&&html.includes('data-skill="'+key+'"')&&html.includes('&quot;&lt;&gt;&amp;')&&html.includes('回1点')&&!html.includes('undefined'));
++ const art=html.match(/<svg class="skill-glyph".*?<\/svg>/)?.[0];assert(art&&!shapes.has(art));shapes.add(art);
++ const blocked=skillCardView({key,move,slot:1,ready:false,selected:false,label:move.n,element:elementLabel(move.e),role:skillRole(move),point:-1,pointCopy:'耗1点',timed:true,forecast:{text:'约 -99'},number:'威力 20',reason:'缺1点',description:move.desc});
++ assert(/\sdisabled>/.test(blocked)&&blocked.includes('缺1点')&&!blocked.includes('约 -99'));count++;
++}
++console.log({scenarios:count,distinctMoveCards:shapes.size,exactTargetSupport:true,capAwarePoints:true,disabledNoFalseForecast:true});
+diff --git a/lab/skill-glyphs-check.mjs b/lab/skill-glyphs-check.mjs
+new file mode 100644
+index 0000000..84af1c2
+--- /dev/null
++++ b/lab/skill-glyphs-check.mjs
+@@ -0,0 +1,7 @@
++import assert from 'node:assert/strict';
++import {MOVES} from '../src/battle.mjs';
++import {skillGlyph,SKILL_GLYPH_KEYS} from '../src/skill-glyphs.mjs';
++assert.deepEqual([...SKILL_GLYPH_KEYS].sort(),Object.keys(MOVES).sort());
++const seen=new Set();
++for(const key of SKILL_GLYPH_KEYS){const a=skillGlyph(key),b=skillGlyph(key,44);assert(!seen.has(a),key);seen.add(a);assert(a.includes('aria-hidden="true"')&&b.includes('width="44"'));assert(!/\b(?:href|src|id)=|url\(|NaN|undefined|<script/.test(a));assert(a.includes('<path')||a.includes('<circle'));}
++console.log({customMoveEngravings:seen.size,shapeIndependentFromElement:true,unknownFallsBack:skillGlyph('unknown').includes('<path')});
+diff --git a/lab/skill-glyphs-gallery.html b/lab/skill-glyphs-gallery.html
+new file mode 100644
+index 0000000..f68ff4a
+--- /dev/null
++++ b/lab/skill-glyphs-gallery.html
+@@ -0,0 +1,7 @@
++<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>长昼纪 · 招式纹章研究</title>
++<style>html{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui;color:#f2e9d4;background:#142b34}body{margin:32px}h1{font:700 30px "Noto Serif CJK SC",serif;margin:0 0 8px}p{color:#b9cfc7}section{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}article{border:1px solid #b39f744d;background:#1e3a40;padding:12px 5px;display:flex;flex-direction:column;align-items:center;min-height:87px;gap:4px;border-radius:5px}span{color:#c0cfcb;font-size:11px}small{font-size:10px;color:#c7bfaa}</style>
++<h1>长昼纪 · 招式纹章</h1><p>所有现有招式以实际动作与效果编码轮廓，同属性不再共用一个图形。仅开发测试。</p><section id="cards"></section>
++<script type="module">
++import {MOVES} from './js/battle.mjs';import {skillGlyph} from './js/skill-glyphs.mjs';import {elementColor,elementLabel,skillRole} from './js/battle-ui-presentation.mjs';
++document.querySelector('#cards').innerHTML=Object.entries(MOVES).map(([k,v])=>'<article><div style="color:'+elementColor(v.e)+'">'+skillGlyph(k,42)+'</div><b>'+v.n+'</b><span>'+elementLabel(v.e)+' · '+skillRole(v)+'</span><small>'+k+'</small></article>').join('');
++</script></html>
+diff --git a/src/battle-ui-presentation.mjs b/src/battle-ui-presentation.mjs
+index 2c076b3..a7a8e99 100644
+--- a/src/battle-ui-presentation.mjs
++++ b/src/battle-ui-presentation.mjs
+@@ -77,6 +77,23 @@ export function healForecast(move,target,actor=null){
+  const hp=healAmount(move,target,actor);
+  return {hp,text:hp?' · 预计 +'+hp:' · 生命已满',detail:hp?'按当前状态预计恢复 '+hp+' 点生命':'当前生命已满，没有治疗收益'};
+ }
++// Shield support has the same cap as the actual resolver. The card reports
++// current gain, not the printed nominal shield at a full or partial shield.
++export function shieldForecast(move,target,actor=null){
++ if(move?.kind!=='shield'||!target)return null;
++ const existing=Math.max(0,target.shield||0),gain=Math.max(0,Math.min(22,existing+move.v+contractSupport(actor,'shield'))-existing);
++ return {gain,text:gain?' · 盾 +'+gain:' · 护盾已满',detail:gain?'按当前状态预计增加 '+gain+' 点护盾':'当前护盾已满，没有新增护盾'};
++}
++export function supportForecast(move,target,actor=null){return healForecast(move,target,actor)||shieldForecast(move,target,actor);}
++export function supportCardReadout(move,actor,target=null){
++ if(move?.kind==='heal'){const f=healForecast(move,target,actor);return f?{text:f.hp?'预计 +'+f.hp:'生命已满',detail:f.detail,tone:'support'}:{text:'基准 +'+(move.v+contractSupport(actor,'heal')),detail:'基准治疗 '+(move.v+contractSupport(actor,'heal'))+'；实际恢复取决于所选目标的缺失生命与状态',tone:'support'};}
++ if(move?.kind==='shield'){const f=shieldForecast(move,target,actor);return f?{text:f.gain?'盾 +'+f.gain:'护盾已满',detail:f.detail,tone:'support'}:{text:'基准盾 '+(move.v+contractSupport(actor,'shield')),detail:'基准护盾 '+(move.v+contractSupport(actor,'shield'))+'；实际新增不超过护盾上限',tone:'support'};}
++ return null;
++}
++export function commandPointReadout(delta,points,max,timed){
++ if(!timed)return '';
++ return delta>0?'回'+Math.min(delta,Math.max(0,max-points))+'点':delta<0?'耗'+(-delta)+'点':'不耗点';
++}
+ // A skill row tells the player what to do when they cannot press it:
+ // distinguish a point deficit from a cooldown, and never imply that +2
+ // actually restores two points with only one empty pip.
+diff --git a/src/battle-ui.mjs b/src/battle-ui.mjs
+index c7e7af0..1305a1f 100644
+--- a/src/battle-ui.mjs
++++ b/src/battle-ui.mjs
+@@ -6,7 +6,9 @@ import {sound} from './sound.mjs';
+ import {currentActor,actorTurns,forecastTimeline,actionGaugeState,actionPointDelta,actionPointLabel,MAX_ACTION_POINTS} from './action-timeline.mjs';
+ import {arenaScreenPoint,attackCamera,hitReactionOffset,arenaRuntimeComposition,arenaFormationSlots} from './arena.mjs';
+ import {portrait} from './portrait.mjs';
+-import {elementIcon,elementColor,elementLabel,skillRole,skillNumbers,skillRowForecast,actionPointRow,focusPointRow,defaultHealTarget,healForecast,targetTrayNeeded,captureDeckLabel,actionCount,actionableHotkey,reactionDebrief,battleOpeningNote,beginnerBattlePrompt,actionCueLabel,actionCueRole,timelineSkillDescription,battlePetName,battleTargetSide,poiseStatusHtml,poiseForecastLabel,shadowForecastLabel,echoForecastLabel,visibleForecastDetail,battleResultHeading,contractAttackCopy,contractSupportCopy,contractGroupCopy} from './battle-ui-presentation.mjs';
++import {skillGlyph} from './skill-glyphs.mjs';
++import {skillCardView} from './skill-card-view.mjs';
++import {elementIcon,elementColor,elementLabel,skillRole,skillNumbers,skillRowForecast,actionPointRow,focusPointRow,defaultHealTarget,healForecast,supportForecast,supportCardReadout,commandPointReadout,targetTrayNeeded,captureDeckLabel,actionCount,actionableHotkey,reactionDebrief,battleOpeningNote,beginnerBattlePrompt,actionCueLabel,actionCueRole,timelineSkillDescription,battlePetName,battleTargetSide,poiseStatusHtml,poiseForecastLabel,shadowForecastLabel,echoForecastLabel,visibleForecastDetail,battleResultHeading,contractAttackCopy,contractSupportCopy,contractGroupCopy} from './battle-ui-presentation.mjs';
+ const $=id=>document.getElementById(id);
+ const statusName={burn:'燃烧',wet:'浸湿',bind:'缠绕',veil:'影幕'};
+ const delay=ms=>new Promise(r=>setTimeout(r,ms));
+@@ -44,7 +46,7 @@ export class BattleUI{
+   else if(cmd.kind==='commit'){if(actionCount(actors,this.drafts).ready)this.commit();else this.log(this.g.timeline?'先为当前伙伴选择一项行动。':'还有伙伴未安排，先为它选择一项行动。');}
+   return true;
+  }
+- log(v){$('battleLog').textContent=v;}
++ log(v){const host=$('battleLog');host.textContent=v;if(v&&this.actionCue?.move&&MOVES[this.actionCue.move]){const icon=document.createElement('span');icon.className='action-log-glyph';icon.setAttribute('aria-hidden','true');icon.style.color=elementColor(MOVES[this.actionCue.move].e);icon.innerHTML=skillGlyph(this.actionCue.move,22);host.prepend(icon);}}
+  setActionCue(value){this.actionCue=value;this.paintActionCue();}
+  paintActionCue(){
+   for(const container of [$('battleAllies'),$('battleEnemies')])for(const node of container.querySelectorAll('[data-unit-id]')){
+@@ -86,7 +88,7 @@ export class BattleUI{
+   if(this.working||this.g.phase!=='choose'||this.g.timeline&&currentActor(this.g)?.side!==0)return null;const a=this.drafts.get(this.current),m=MOVES[a?.move];
+   return {current:this.current,targets:!a||a.type==='focus'?[]:m?.all?active(this.g,m.ally?0:1).map(p=>p.id):[a.target]};
+  }
+- showSkillDetail(k,preview=false){const item=$('skillDetail');if(!item)return;const contract=this.contractDetails?.get(k),signature=(k||'')+':'+preview+':'+(contract?.detail||'');if(item.dataset.detail===signature&&!item.hidden)return;item.dataset.detail=signature;const m=MOVES[k];item.hidden=false;if(m){item.innerHTML='<span class="skill-detail-mark" aria-hidden="true">'+elementIcon(m.e,16)+'</span><div><b>'+(preview?'预览 · ':'')+m.n+'</b><span>'+(this.g.timeline?timelineSkillDescription(k,m)+' · '+actionPointLabel({type:'skill',move:k}):m.desc)+'</span>'+(contract?'<small class="skill-contract-detail" title="'+contract.detail+'">'+contract.text+'</small>':'')+'</div>';}else item.innerHTML='<span class="skill-detail-mark" aria-hidden="true">◇</span><div><b>技能说明</b><span>指向或选择技能，查看具体效果。</span></div>'; }
++ showSkillDetail(k,preview=false){const item=$('skillDetail');if(!item)return;const contract=this.contractDetails?.get(k),signature=(k||'')+':'+preview+':'+(contract?.detail||'');if(item.dataset.detail===signature&&!item.hidden)return;item.dataset.detail=signature;const m=MOVES[k];item.hidden=false;if(m){item.innerHTML='<span class="skill-detail-mark" aria-hidden="true">'+skillGlyph(k,24)+'</span><div><b>'+(preview?'预览 · ':'')+m.n+'</b><span>'+(this.g.timeline?timelineSkillDescription(k,m)+' · '+actionPointLabel({type:'skill',move:k}):m.desc)+'</span>'+(contract?'<small class="skill-contract-detail" title="'+contract.detail+'">'+contract.text+'</small>':'')+'</div>';}else item.innerHTML='<span class="skill-detail-mark" aria-hidden="true">◇</span><div><b>技能说明</b><span>指向或选择技能，查看具体效果。</span></div>'; }
+  draftLabel(a){return a.type==='capture'?'收服':a.type==='switch'?'换宠':a.type==='cover'?'援护':a.type==='focus'?'整息':MOVES[a.move]?.n||'';}
+  draftTarget(a){const m=MOVES[a.move];return m?.all?'敌方全体':this.petName(battleTargetSide(a,m),a.target);}
+  orderLabel(){
+@@ -118,24 +120,25 @@ export class BattleUI{
+   $('battleRound').textContent=this.g.timeline&&this.g.training?'演练 '+Math.min(this.g.training.rounds,(this.g.storyEncounter?.beat||0)+1)+' / '+this.g.training.rounds:this.g.timeline?'行动 '+this.g.timeline.count:this.g.training?'演练 '+this.g.round+' / '+this.g.training.rounds:'第 '+this.g.round+' 回合';
+   $('battlePhase').textContent=this.g.phase==='done'?'战斗结束':this.working?'行动结算':this.g.timeline&&currentActor(this.g)?.side===1?'对手行动':'安排指令';$('retreatBtn').disabled=this.working||!!(this.g.timeline&&currentActor(this.g)?.side===1);this.drawTimeline();
+  } 
+- pickSkill(k){let p=unit(this.g,0,this.current),m=MOVES[k];if(!options(this.g,0,p.id).includes(k))return;let t=m.ally?(m.otherAlly?(active(this.g,0).filter(v=>v.id!==p.id).find(v=>echoWindow(this.g,0,p.id,v.id)?.readyInWindow)||active(this.g,0).find(v=>v.id!==p.id))?.id:m.kind==='heal'?defaultHealTarget(m,p,active(this.g,0)).id:p.id):m.kind?p.id:active(this.g,1)[0]?.id;const a={type:'skill',user:p.id,move:k,target:t};if(!legal(this.g,0,a)){return}this.drafts.set(p.id,a);this.log('');cue('choose');this.refresh();}
+- pickTarget(k){let a=this.drafts.get(this.current);if(!a)return;let next={...a,target:k};if(legal(this.g,0,next)){this.drafts.set(this.current,next);this.log('');cue('choose');this.refresh();}}
+- pickFocus(){if(this.working||!this.g.timeline||this.g.timeline.points[0]>=MAX_ACTION_POINTS)return;const a={type:'focus',user:this.current,target:this.current};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');this.refresh();}}
+- pickCatch(){if(this.working||this.g.boss||this.g.capture<=0||!capturedRoom(this.g))return;let target=active(this.g,1)[0]?.id;if(!target||unit(this.g,0,this.current)?.temporary)return;for(const [id,a] of this.drafts)if(a.type==='capture'&&id!==this.current)this.drafts.delete(id);let a={type:'capture',user:this.current,target};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');cue('choose');this.refresh();}}
+- pickSwitch(){if(this.working)return;let reserves=this.g.teams[0].pets.filter(x=>living(x)&&!this.g.teams[0].active.includes(x.id));if(!reserves.length){this.log('没有可换上的伙伴。');return}let a={type:'switch',user:this.current,target:reserves[0].id};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');cue('choose');this.refresh();}}
++ pickSkill(k){let p=unit(this.g,0,this.current),m=MOVES[k];if(!options(this.g,0,p.id).includes(k))return;let t=m.ally?(m.otherAlly?(active(this.g,0).filter(v=>v.id!==p.id).find(v=>echoWindow(this.g,0,p.id,v.id)?.readyInWindow)||active(this.g,0).find(v=>v.id!==p.id))?.id:m.kind==='heal'?defaultHealTarget(m,p,active(this.g,0)).id:p.id):m.kind?p.id:active(this.g,1)[0]?.id;const a={type:'skill',user:p.id,move:k,target:t};if(!legal(this.g,0,a)){return}this.drafts.set(p.id,a);this.log('');sound.commandFeedback('select');this.refresh();}
++ pickTarget(k){let a=this.drafts.get(this.current);if(!a||a.target===k)return;let next={...a,target:k};if(legal(this.g,0,next)){this.drafts.set(this.current,next);this.log('');sound.commandFeedback('target');this.refresh();}}
++ pickFocus(){if(this.working||!this.g.timeline||this.g.timeline.points[0]>=MAX_ACTION_POINTS)return;const a={type:'focus',user:this.current,target:this.current};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
++ pickCatch(){if(this.working||this.g.boss||this.g.capture<=0||!capturedRoom(this.g))return;let target=active(this.g,1)[0]?.id;if(!target||unit(this.g,0,this.current)?.temporary)return;for(const [id,a] of this.drafts)if(a.type==='capture'&&id!==this.current)this.drafts.delete(id);let a={type:'capture',user:this.current,target};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
++ pickSwitch(){if(this.working)return;let reserves=this.g.teams[0].pets.filter(x=>living(x)&&!this.g.teams[0].active.includes(x.id));if(!reserves.length){this.log('没有可换上的伙伴。');return}let a={type:'switch',user:this.current,target:reserves[0].id};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}}
+  pickCover(){if(this.working)return;const ally=active(this.g,0).find(v=>v.id!==this.current);if(!ally)return;
+   const other=[...this.drafts.values()].find(a=>a.type==='cover'&&a.user!==this.current);
+   if(other){this.log('本轮只可安排一位援护者。请先更改另一位的指令。');return;}
+-  const a={type:'cover',move:'cover',user:this.current,target:ally.id};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');this.refresh();}
++  const a={type:'cover',move:'cover',user:this.current,target:ally.id};if(legal(this.g,0,a)){this.drafts.set(this.current,a);this.log('');sound.commandFeedback('tactic');this.refresh();}
+  }
+  refresh(){
+  if(this.g.timeline)this.current=currentActor(this.g)?.side===0?currentActor(this.g).id:null;
+  this.bars();if(this.working||this.g.phase!=='choose')return;
+  if(this.g.timeline&&currentActor(this.g)?.side===1){$('battleCommands').hidden=true;this.queueEnemyTurn();return;}
++ const oldFocus=document.activeElement, focusField=['skill','target','actor'].find(k=>oldFocus?.dataset?.[k]),focusValue=focusField&&oldFocus.dataset[focusField];
+  $('battleCommands').hidden=false;const allies=active(this.g,0);let list=this.decisionActors();if(!list.some(p=>p.id===this.current))this.current=list[0]?.id;let p=unit(this.g,0,this.current),a=this.drafts.get(this.current);
+  const count=actionCount(list,this.drafts),solo=list.length===1,timed=!!this.g.timeline;
+  $('battleCommands').classList.toggle('solo-plan',solo);$('battleActors').hidden=solo;
+- $('planKicker').textContent=timed?'轮到 · 选择行动':solo?'本轮 · 选择行动':'选择行动 · Q/E 换伙伴';$('planHeading').textContent=this.petName(0,p);
++ $('planKicker').textContent=timed?'轮到 · 选择行动':solo?'本轮 · 选择行动':'选择行动 · Q/E 换伙伴';$('planHeading').textContent=this.petName(0,p);$('planPortrait').innerHTML=petArt(p);$('planPortrait').style.setProperty('--pet-color',elementColor(p.element));
+  $('planProgress').innerHTML=solo?'<b>'+(count.ready?'已选好':'待选择')+'</b><span>'+(count.ready?this.draftTarget(a)||'确认行动':'选一个技能')+'</span>':'<b>'+count.n+' / '+count.total+'</b><span>已安排</span><div class="plan-track"><i style="width:'+Math.round(100*count.n/count.total)+'%"></i></div>';
+  $('planProgress').classList.toggle('is-ready',count.ready);
+  $('battleActors').innerHTML=list.map(v=>{
+@@ -149,17 +152,18 @@ export class BattleUI{
+  // are a small progress cue, not disabled buttons competing for focus.
+  this.contractDetails=new Map();
+  skillPanel.innerHTML=learned.map(({k,i})=>{
+-  const m=MOVES[k],ready=available.includes(k),element=elementLabel(m.e),cd=Math.max(0,(p.cd[k]||0)-actorTurns(this.g,0,p.id)),role=skillRole(m),number=timed&&m.kind==='haste'?'加速/提前':skillNumbers(m,p),estimate=ready&&onlyEnemy&&m.p&&!m.all?estimateVisiblePlayerAttack(this.g,p.id,k,onlyEnemy.id):null,forecast=skillRowForecast(m,estimate,ready,p);
++  const m=MOVES[k],ready=available.includes(k),element=elementLabel(m.e),cd=Math.max(0,(p.cd[k]||0)-actorTurns(this.g,0,p.id)),role=skillRole(m),number=timed&&m.kind==='haste'?'加速/提前':skillNumbers(m,p),chosen=a?.move===k?a.target:null,attackTarget=chosen?enemies.find(v=>v.id===chosen)||onlyEnemy:onlyEnemy,estimate=ready&&attackTarget&&m.p&&!m.all?(attackTarget===onlyEnemy?estimateVisiblePlayerAttack(this.g,p.id,k,onlyEnemy.id):estimateVisiblePlayerAttack(this.g,p.id,k,attackTarget.id)):null,forecast=skillRowForecast(m,estimate,ready,p),support=ready?supportCardReadout(m,p,chosen?allies.find(v=>v.id===chosen)||null:null):null;
+   const contract=contractAttackCopy(p,estimate);if(contract)this.contractDetails.set(k,contract);
+   const point=timed?actionPointDelta({type:'skill',move:k}):0,copy=actionPointRow(point,timed?this.g.timeline.points[0]:0,MAX_ACTION_POINTS,cd,timed,ready),pointText=copy.text?' · '+copy.text:'',echoBlocked=k===ECHO_CALL&&!ready?(!timed?'仅行动值战斗':allies.length<2?'需要另一位伙伴':echoLink(this.g,0)?'已有应鸣':''):'' ,reason=echoBlocked||copy.block;
+   const desc=timed?timelineSkillDescription(k,m):m.desc;
+-  const label=element+(ready?'':' · '+(echoBlocked||copy.blockedDetail))+' '+m.n+' '+(m.p?'威力 '+m.p+' · ':'')+desc+(copy.detail?' · '+copy.detail:'')+(forecast?' · '+forecast.detail:'');
+-  return '<button type="button" data-skill="'+k+'" data-element="'+(m.e||'无')+'" class="skill-card" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(a?.move===k)+'" '+(ready?'':'disabled')+'><span class="skill-top"><span class="skill-emblem" aria-hidden="true">'+elementIcon(m.e,22)+'</span><b>'+m.n+'</b>'+shortcut(i+1)+'</span><span class="skill-summary"><span class="e">'+element+' · '+role+pointText+'</span><span class="skill-numbers" data-forecast="'+(forecast?.tone||'')+'">'+(ready?(forecast?forecast.text:number):reason)+'</span></span><small>'+desc+'</small></button>';
++  const label=element+(ready?'':' · '+(echoBlocked||copy.blockedDetail))+' '+m.n+' '+(m.p?'威力 '+m.p+' · ':'')+desc+(copy.detail?' · '+copy.detail:'')+(forecast?' · '+forecast.detail:'')+(support?' · '+support.detail:'');
++  return skillCardView({key:k,move:m,slot:i+1,ready,selected:a?.move===k,label,element,role,point,pointCopy:commandPointReadout(point,timed?this.g.timeline.points[0]:0,MAX_ACTION_POINTS,timed),timed,forecast:forecast||support,number,reason,description:desc});
+  }).join('');
+  let targets=[];if(a?.type==='capture')targets=active(this.g,1);else if(a?.type==='cover')targets=allies.filter(v=>v.id!==p.id);else if(a?.type==='switch')targets=this.g.teams[0].pets.filter(v=>living(v)&&!this.g.teams[0].active.includes(v.id));else if(a?.move){let m=MOVES[a.move];targets=m.ally?allies.filter(v=>!m.otherAlly||v.id!==p.id):m.kind?[p]:active(this.g,1)}
+  $('targetCaption').textContent=a?.type==='switch'?'换上哪位伙伴？':a?.type==='cover'?'要保护谁？':a?.type==='capture'?'要收服谁？':MOVES[a?.move]?.ally?(MOVES[a?.move]?.kind==='heal'?'要治疗谁？':MOVES[a?.move]?.kind==='echo'?'为谁应鸣？':'要帮助谁？'):'选择目标';
+  const targetSide=battleTargetSide(a,MOVES[a?.move]);
+- const hideTarget=!targetTrayNeeded(a,targets,MOVES[a?.move]);$('targetCaption').parentElement.hidden=hideTarget;$('battleCommands').classList.toggle('awaiting-solo',solo&&!a);$('battleCommands').classList.toggle('awaiting-choice',!a);$('battleCommands').classList.toggle('fixed-target-clear',!!a&&hideTarget);
++ const hideTarget=!targetTrayNeeded(a,targets,MOVES[a?.move]),targetZone=$('targetCaption').parentElement;
++ targetZone.hidden=false;targetZone.dataset.targetMode=!a?'idle':hideTarget?'fixed':'choice';targetZone.dataset.targetCount=String(targets.length);$('battleCommands').classList.toggle('awaiting-solo',solo&&!a);$('battleCommands').classList.toggle('awaiting-choice',!a);$('battleCommands').classList.toggle('fixed-target-clear',!!a&&hideTarget);
+  const groupMove=MOVES[a?.move],groupForecast=groupMove?.all&&groupMove.p?estimateVisiblePlayerGroup(this.g,p.id,a.move):[];
+  // Selected command and actual target, including group/utility skills.
+  // Reset after each refresh so a prior marked target cannot leave a stale label.
+@@ -173,25 +177,28 @@ export class BattleUI{
+  }
+  this.showSkillDetail(a?.move);
+ 
+- if(groupMove?.all)$('targetCaption').textContent='敌方全体 · '+targets.length+' 位';
++ if(groupMove?.all)$('targetCaption').textContent='敌方全体 · '+targets.length+' 位';else if(!a)$('targetCaption').textContent='目标';else if(hideTarget)$('targetCaption').textContent=a.type==='focus'?'整息':'行动目标';
++ if(targets.length>2)$('targetCaption').textContent+=' · '+targets.length+' 位';
+  $('targetChoices').innerHTML=groupMove?.all&&groupForecast.length?targets.map(t=>{
+   const f=groupForecast.find(v=>v.id===t.id);if(!f)return '';
+   const relic=contractAttackCopy(p,f),text=(f.guarded?'格挡后 -':'预计 -')+f.hp+(f.shield?' 盾-'+f.shield:'')+(f.steam?' · 蒸腾':f.extinguished?' · 熄焰':'')+poiseForecastLabel(f)+(relic?' · 契物':''),label=this.petName(targetSide,t)+' '+t.hp+'/'+t.maxHp+'；当前状态预计损失'+f.hp+'生命'+(f.shield?'，护盾损失'+f.shield:'')+visibleForecastDetail(f)+(f.steam?'；蒸腾消耗浸湿':f.extinguished?'；熄灭燃烧':'')+poiseForecastLabel(f)+(relic?'；'+relic.detail:'');
+   return '<span role="status" aria-label="'+label+'" class="target-pill fixed-target group-target" style="--pet-color:'+elementColor(t.element)+'">'+petArt(t)+'<span><b>'+this.petName(targetSide,t)+'</b><small>'+text+'</small></span><span class="target-mark" aria-hidden="true">✓</span></span>';
+  }).join(''):groupMove?.all?'<span class="all-target">◎ 全部目标 · '+targets.length+' 位</span>':targets.length?targets.map(t=>{
+-  let m=MOVES[a?.move],mult=m?.p?multiplier(m.e,t.element):1,estimate=m?.p?estimateVisiblePlayerAttack(this.g,p.id,a.move,t.id):null,healing=healForecast(m,t,p),relic=contractAttackCopy(p,estimate)||contractSupportCopy(m,t,p),combo=timed&&m?.e==='雷'&&estimate?.wet,label='目标 · '+this.petName(targetSide,t)+' '+t.hp+'/'+t.maxHp+' '+(mult>1?'克制':mult<1?'抵抗':'')+(combo?' 导电，预计延后及返还1点；':'')+(estimate?.steam?' 蒸腾，消耗浸湿并增伤；':estimate?.extinguished?' 熄灭燃烧；':'')+poiseForecastLabel(estimate)+shadowForecastLabel(estimate)+(estimate?.pointDrain?' 预计对方损失'+estimate.pointDrain+'点；':'')+(estimate?.echo?' 条件满足时预计应鸣追击 '+estimate.echo.hp+'生命'+(estimate.echo.poiseBroken?'，预计追击破势':'')+'；':'')+(estimate?' 当前状态预计损失'+estimate.hp+'生命'+(estimate.shield?'，护盾损失'+estimate.shield:'')+visibleForecastDetail(estimate):healing?' '+healing.detail:'')+(relic?'；'+relic.detail:'');
++  let m=MOVES[a?.move],mult=m?.p?multiplier(m.e,t.element):1,estimate=m?.p?estimateVisiblePlayerAttack(this.g,p.id,a.move,t.id):null,healing=supportForecast(m,t,p),relic=contractAttackCopy(p,estimate)||contractSupportCopy(m,t,p),combo=timed&&m?.e==='雷'&&estimate?.wet,label='目标 · '+this.petName(targetSide,t)+' '+t.hp+'/'+t.maxHp+' '+(mult>1?'克制':mult<1?'抵抗':'')+(combo?' 导电，预计延后及返还1点；':'')+(estimate?.steam?' 蒸腾，消耗浸湿并增伤；':estimate?.extinguished?' 熄灭燃烧；':'')+poiseForecastLabel(estimate)+shadowForecastLabel(estimate)+(estimate?.pointDrain?' 预计对方损失'+estimate.pointDrain+'点；':'')+(estimate?.echo?' 条件满足时预计应鸣追击 '+estimate.echo.hp+'生命'+(estimate.echo.poiseBroken?'，预计追击破势':'')+'；':'')+(estimate?' 当前状态预计损失'+estimate.hp+'生命'+(estimate.shield?'，护盾损失'+estimate.shield:'')+visibleForecastDetail(estimate):healing?' '+healing.detail:'')+(relic?'；'+relic.detail:'');
+   const single=targets.length===1,content=petArt(t)+'<span><b>'+this.petName(targetSide,t)+'</b><small>'+t.hp+'/'+t.maxHp+' '+(mult>1?'克制':mult<1?'抵抗':'')+(combo?' · 导电':'')+(estimate?.steam?' · 蒸腾':estimate?.extinguished?' · 熄焰':'')+poiseForecastLabel(estimate)+shadowForecastLabel(estimate)+(estimate?.pointDrain?' · 对方-'+estimate.pointDrain+'点':'')+(estimate?' · '+(estimate.redirected?'援护后 -':estimate.guarded?'格挡后 -':'预计 -')+estimate.hp+(estimate.shield?' 盾-'+estimate.shield:''):healing?healing.text:'') +echoForecastLabel(estimate)+(!single&&relic?' · 契物':'')+'</small></span><span class="target-mark" aria-hidden="true">'+(a.target===t.id?'✓':'○')+'</span>';
+   return single?'<span role="status" aria-label="'+label+'" class="target-pill fixed-target" style="--pet-color:'+elementColor(t.element)+'">'+content+'</span>':'<button data-target="'+t.id+'" aria-label="'+label+'" aria-pressed="'+(a.target===t.id)+'" class="target-pill" style="--pet-color:'+elementColor(t.element)+'">'+content+'</button>';
+- }).join(''):'<span class="target-empty">先选择一项行动</span>';
++ }).join(''):'<span class="target-empty">'+(a?.type==='focus'?'本次不攻击 · 恢复行动点':'选择招式后确认目标')+'</span>';
+  const carryFull=!capturedRoom(this.g),catchLabel=carryFull?{text:'随身已满 8/8',aria:CARRY_FULL_TEXT}:captureDeckLabel(this.g.capture,a?.type==='capture',a?.type==='capture'?captureChance(this.g,unit(this.g,1,a.target)):null);$('tryCatch').innerHTML='<span>'+catchLabel.text+'</span>'+shortcut(5);$('tryCatch').setAttribute('aria-label',catchLabel.aria);$('tryCatch').title=catchLabel.aria+(carryFull||a?.type==='capture'?'':'，选择后查看预计成功率');$('tryCatch').hidden=this.g.boss||!!p.temporary;$('tryCatch').disabled=this.g.capture<=0||carryFull||this.g.boss||!!p.temporary;$('tryCatch').classList.toggle('mode-selected',a?.type==='capture');
+  $('switchPet').innerHTML='<span>换宠</span>'+shortcut(6);$('switchPet').disabled=!this.g.teams[0].pets.some(v=>living(v)&&!this.g.teams[0].active.includes(v.id));$('switchPet').hidden=$('switchPet').disabled;$('switchPet').classList.toggle('mode-selected',a?.type==='switch');$('coverPet').hidden=allies.length<2;$('coverPet').innerHTML='<span>援护</span>'+shortcut(7);$('coverPet').classList.toggle('mode-selected',a?.type==='cover');$('coverPet').disabled=timed?!!this.g.cover[0]:[...this.drafts.values()].some(v=>v.type==='cover'&&v.user!==p.id);if($('focusPet')){$('focusPet').hidden=!timed;$('focusPet').disabled=timed&&this.g.timeline.points[0]>=MAX_ACTION_POINTS;if(timed){const focusCopy=focusPointRow(this.g.timeline.points[0],MAX_ACTION_POINTS,actionPointDelta({type:'focus'}));$('focusPet').innerHTML='<span>'+focusCopy.text+'</span>'+shortcut(8);$('focusPet').setAttribute('aria-label',focusCopy.detail);$('focusPet').title=focusCopy.detail;}$('focusPet').classList.toggle('mode-selected',a?.type==='focus');}
+- $('commitRound').disabled=!count.ready;$('commitRound').innerHTML='<span>'+(count.ready?(timed?'确认行动':'确认本轮'):solo?'先选择行动':'待安排 '+count.remaining+' 位')+'</span>'+(count.ready?shortcut('↵'):'');
++ const extras=$('commitRound').parentElement;extras.style.setProperty('--extra-count',Math.max(1,['tryCatch','switchPet','coverPet','focusPet'].filter(id=>!$(id).hidden).length));
++ $('commitRound').disabled=!count.ready;$('commitRound').setAttribute('aria-label',count.ready?(timed?'确认行动 · '+this.draftLabel(a)+' → '+(a.type==='focus'?'恢复行动点':this.draftTarget(a)||'自身'):'确认本轮'):'先选择行动');$('commitRound').innerHTML='<span>'+(count.ready?(timed?'确认行动':'确认本轮'):solo?'先选择行动':'待安排 '+count.remaining+' 位')+'</span>'+(count.ready?shortcut('↵'):'');
++ if(count.ready&&timed)$('commitRound').querySelector('span').textContent='确认 · '+this.draftLabel(a)+(a.type==='focus'?'':' → '+(this.draftTarget(a)||'自身'));
+  let hint=!a?(solo?'选择一项技能或其它行动。':'先点技能，为当前伙伴安排动作。'):a?.type==='capture'?'预计收服成功率 '+Math.round(captureChance(this.g,unit(this.g,1,a.target))*100)+'%；'+(captureChance(this.g,unit(this.g,1,a.target))===1?'消耗1个捕捉器，占用本轮行动。':'占用本轮行动，低生命或状态提高成功率。'):a?.type==='cover'?'援护：本轮替目标承受第一击单体攻击。群攻与连锁不拦截。':a?.type==='switch'?'换宠优先结算，占用当前伙伴本轮行动。':count.ready?'指令已齐，按优先度与速度执行。':'已安排，选择另一位伙伴。';
+  if(timed)hint=!a?'速度决定行动顺序；基础技能回点，强力技能耗点。':a.type==='focus'?'不攻击，恢复最多2点团队行动点。':a.type==='switch'?'换上新伙伴，占用当前行动；新伙伴从零积累行动值。':a.type==='cover'?'援护持续到首次拦截或援护者下一次行动。':a.type==='capture'?'占用当前行动，消耗一个捕捉器。':((typeof matchMedia==='function'&&matchMedia('(max-width:650px) and (max-height:650px)').matches)?timelineSkillDescription(a.move,MOVES[a.move])+' · ':MOVES[a.move].kind==='haste'?'行动顺序已预览 · ':MOVES[a.move].e==='雷'&&attackAim(this.g,{...a,s:0})?.target.status?.k==='wet'?'预计触发导电 · ':'')+actionPointLabel(a)+'。';
+  const beginner=timed?null:beginnerBattlePrompt(this.g,a,count.ready);if(beginner)hint=beginner;if(carryFull&&!this.g.boss&&!p.temporary&&!a)hint=CARRY_FULL_TEXT+'仍可正常战斗。';
+  if(!timed&&a?.move&&typeof matchMedia==='function'&&matchMedia('(max-width:650px) and (max-height:650px)').matches)hint=MOVES[a.move].n+'：'+MOVES[a.move].desc;
+  const intent=storyIntent(this.g),coastHint=coastBattleHint(this.g);if(a?.type!=='cover'){if(intent)hint=intent.detail;else if(coastHint)hint=coastHint;}
+- if(a&&hideTarget&&targets.length===1){const single=targets[0],forecast=healForecast(MOVES[a.move],single,p);if(forecast)hint=this.petName(targetSide,single)+'：'+forecast.detail+'。';else if(a.type==='capture')hint=this.petName(targetSide,single)+' · '+hint;else if(a.type==='cover')hint='援护 '+single.n+'：替其承受下一次单体攻击。群攻与连锁不拦截。';else if(a.type==='switch')hint='换上 '+single.n+'。'+hint;}
++ if(a&&hideTarget&&targets.length===1){const single=targets[0],forecast=supportForecast(MOVES[a.move],single,p);if(forecast)hint=this.petName(targetSide,single)+'：'+forecast.detail+'。';else if(a.type==='capture')hint=this.petName(targetSide,single)+' · '+hint;else if(a.type==='cover')hint='援护 '+single.n+'：替其承受下一次单体攻击。群攻与连锁不拦截。';else if(a.type==='switch')hint='换上 '+single.n+'。'+hint;}
+  if(timed&&a?.move===ECHO_CALL){
+   const window=echoWindow(this.g,0,p.id,a.target),ally=this.petName(0,a.target);
+   hint=ally+'：行动最多提前18%，'+(window?.readyInWindow?'预计能在出招者下次行动前出手。':'预计赶不上出招者的下次行动；可改换技能。')+' 单体命中后触发一次追击。';
+@@ -209,7 +216,8 @@ export class BattleUI{
+  const warning=danger.map(d=>d.name+(d.protect?'：已安排'+(d.protect==='cover'?'援护（仅第一击）':'护盾')+'，仍需留意来袭。':'：按当前意图，行动前可能倒下。可由伙伴先援护。')).join(' ');
+  const opportunity=timed&&visiblePlayerGuard(this.g)?'本次预计格挡 · 伤害已计入':!timed&&npcDefenseReady(this.g)?'对手可能格挡第一击':'来袭时可格挡或闪避',order=this.orderLabel();
+  if(!timed){$('battleSequence').innerHTML=order;$('battleSequence').hidden=!order;}else this.drawTimeline();
+- $('battleHint').innerHTML='<div class="battle-hint-row"><span>'+hint+'</span><small>'+opportunity+'</small></div>'+(warning?'<div class="tactical-warning" role="status">'+warning+'</div>':'')+(order?'<div class="round-order">'+order+'</div>':'');
++ $('battleHint').innerHTML=(warning?'<div class="tactical-warning" role="status">'+warning+'</div>':'')+'<div class="battle-hint-row"><span>'+hint+'</span><small>'+opportunity+'</small></div>'+(order?'<div class="round-order">'+order+'</div>':'');
++ if(focusValue){const restored=[...$('battleCommands').querySelectorAll('[data-'+focusField+']')].find(el=>el.dataset[focusField]===focusValue&&!el.disabled);restored?.focus({preventScroll:true});}
+  }
+  react(action,profile,start,onLaunch,targets){
+   const g=this.g,p=unit(g,1,action.user);if(!p||!living(p)||!MOVES[action.move]?.p||!reactionAvailable(g,0))return Promise.resolve(null);
+@@ -268,8 +276,10 @@ export class BattleUI{
+  endReaction(r){const f=this.reaction;if(!f)return;this.reaction=null;$('reactionBox').hidden=true;delete $('reactionBox').dataset.committed;delete $('reactionBox').dataset.phase;delete $('reactionBox').dataset.choice;delete $('reactionBox').dataset.attack;f.resolve(r);}
+  float(e,slots){
+   const records=[...(e?.hits||[])];if(e?.k==='capture')records.push({target:e.target,capture:true,success:e.success});
+-  for(const h of records){let slot=slots.find(v=>v.id===h.target);if(!slot)continue;let node=document.createElement('div');node.className='damage-float '+(h.heal!==undefined||h.shieldGain||h.coverBy?'support':h.capture?'capture-float':'attack-float');const canvas=$('world'),source=slots.find(a=>a.id===e.user),offset=hitReactionOffset(slot,source,h,this.fx,0),loc=arenaScreenPoint(slot,canvas.clientWidth,canvas.clientHeight,attackCamera(this.fx,source,slots.find(a=>a.id===this.fx?.target),canvas.clientWidth/canvas.clientHeight,canvas.clientHeight,0,5,arenaRuntimeComposition(this.g,canvas.clientWidth/canvas.clientHeight,canvas.clientHeight)),offset);node.style.left=loc.x+'%';node.style.top=loc.y+'%';
+-    let n=h.capture?(h.success?'收服成功':'挣脱'):h.coverBy?'已受援护':h.echoArmed?'应鸣建立':h.interrupted?'回光中断':h.withdrawn?'退让':h.recovering?'伏息':h.focusing?'聚光':h.heal!==undefined?'+'+h.heal:h.shieldGain?'盾 +'+h.shieldGain:h.cleanEvade?'闪开':h.dealt!==undefined?'-'+h.dealt:h.charged?'蓄力':h.haste?'加速':'状态改变';let label=[e.followup?'应鸣追击':'',h.echoArmed?'等待单体直击':'',h.echoTriggered?'应鸣触发':h.echoExpired?'目标离场 · 应鸣散去':'',h.coveredFor?'替伙伴接击':'',h.grade==='perfect'?(h.reactionKind==='evade'?'完美闪避':'完美格挡'):h.grade?(h.reactionKind==='evade'?'擦身而过':'格挡减伤'):'',h.missedReaction?(h.missedReaction==='evade'?'闪避失时':'格挡失时'):'',h.counterGain?'蓄势获得':h.counterBoost?'蓄势反击':'',h.contractEffect?'契物 · '+h.contractEffect:'',h.interrupt?'打断回光':'',h.shellBreak?'石甲崩裂':'',h.weakened?'震击削弱':'',h.bound?'缠绕削弱':'',h.opening?'破绽增伤':'',h.mistExposed?'退让时机增伤':'',h.mercy?'收力 · 等它退开':'',h.interrupted?'回光中断':'',h.focusing?'凝聚光芒':'',h.withdrawn?'暮雾狐短暂退开':'',h.recovering?'守钟兽稳住重心 · 无攻击':'',h.chain?'雷电连锁':'',h.poiseBroken?'破势'+(h.poiseDelay?' · 延后':''):h.poiseLoss?'架势 -'+h.poiseLoss:h.poiseFollowup?'破势追击':'',h.steam?'蒸腾 · 浸湿消散':'',h.extinguished?'燃烧熄灭':'',h.pointDrain?'行动点 -'+h.pointDrain:'',h.shadowReel?'影幕消散 · 行动延后'+Math.round(h.shadowDelay/10)+'%':h.shadowAvoided?'避开牵引 · 影幕保留':'',h.conductive?'导电'+(h.actionDelay?' · 行动延后':'')+(h.pointRefund?' · 回'+h.pointRefund+'点':''):'',h.advance?'行动提前':'',h.mult>1?'克制':h.mult<1?'抵抗':'',(h.shieldLoss??h.shield)?'护盾 -'+(h.shieldLoss??h.shield):''].filter(Boolean).join(' · ');if(h.chain)node.classList.add('chain-float');if(h.grade)node.classList.add('reaction-float');
++  for(const h of records){let slot=slots.find(v=>v.id===h.target);if(!slot)continue;let node=document.createElement('div');node.className='damage-float '+(h.heal!==undefined||h.shieldGain!==undefined||h.coverBy?'support':h.capture?'capture-float':'attack-float');const canvas=$('world'),source=slots.find(a=>a.id===e.user),offset=hitReactionOffset(slot,source,h,this.fx,0),loc=arenaScreenPoint(slot,canvas.clientWidth,canvas.clientHeight,attackCamera(this.fx,source,slots.find(a=>a.id===this.fx?.target),canvas.clientWidth/canvas.clientHeight,canvas.clientHeight,0,5,arenaRuntimeComposition(this.g,canvas.clientWidth/canvas.clientHeight,canvas.clientHeight)),offset);node.style.left=loc.x+'%';node.style.top=loc.y+'%';
++    let n=h.capture?(h.success?'收服成功':'挣脱'):h.coverBy?'已受援护':h.echoArmed?'应鸣建立':h.interrupted?'回光中断':h.withdrawn?'退让':h.recovering?'伏息':h.focusing?'聚光':h.heal!==undefined?'+'+h.heal:h.shieldGain!==undefined?'盾 +'+h.shieldGain:h.cleanEvade?'闪开':h.dealt!==undefined?'-'+h.dealt:h.charged?'蓄力':h.haste?'加速':'状态改变';let label=[e.followup?'应鸣追击':'',h.echoArmed?'等待单体直击':'',h.echoTriggered?'应鸣触发':h.echoExpired?'目标离场 · 应鸣散去':'',h.coveredFor?'替伙伴接击':'',h.grade==='perfect'?(h.reactionKind==='evade'?'完美闪避':'完美格挡'):h.grade?(h.reactionKind==='evade'?'擦身而过':'格挡减伤'):'',h.missedReaction?(h.missedReaction==='evade'?'闪避失时':'格挡失时'):'',h.counterGain?'蓄势获得':h.counterBoost?'蓄势反击':'',h.contractEffect?'契物 · '+h.contractEffect:'',h.interrupt?'打断回光':'',h.shellBreak?'石甲崩裂':'',h.weakened?'震击削弱':'',h.bound?'缠绕削弱':'',h.opening?'破绽增伤':'',h.mistExposed?'退让时机增伤':'',h.mercy?'收力 · 等它退开':'',h.interrupted?'回光中断':'',h.focusing?'凝聚光芒':'',h.withdrawn?'暮雾狐短暂退开':'',h.recovering?'守钟兽稳住重心 · 无攻击':'',h.chain?'雷电连锁':'',h.poiseBroken?'破势'+(h.poiseDelay?' · 延后':''):h.poiseLoss?'架势 -'+h.poiseLoss:h.poiseFollowup?'破势追击':'',h.steam?'蒸腾 · 浸湿消散':'',h.extinguished?'燃烧熄灭':'',h.pointDrain?'行动点 -'+h.pointDrain:'',h.shadowReel?'影幕消散 · 行动延后'+Math.round(h.shadowDelay/10)+'%':h.shadowAvoided?'避开牵引 · 影幕保留':'',h.conductive?'导电'+(h.actionDelay?' · 行动延后':'')+(h.pointRefund?' · 回'+h.pointRefund+'点':''):'',h.advance?'行动提前':'',h.mult>1?'克制':h.mult<1?'抵抗':'',(h.shieldLoss??h.shield)?'护盾 -'+(h.shieldLoss??h.shield):''].filter(Boolean).join(' · ');if(h.chain)node.classList.add('chain-float');if(h.grade)node.classList.add('reaction-float');
++    node.dataset.tone=h.capture?'capture':h.heal!==undefined?'heal':h.shieldGain!==undefined?'shield':h.cleanEvade?'evade':h.grade?'defense':h.mult>1?'strong':h.mult<1?'resist':'hit';
++    if(h.contractEffect)node.dataset.contract='true';
+     node.innerHTML='<b>'+n+'</b>'+(label?'<small>'+label+'</small>':'');$('battleFloaters').append(node);setTimeout(()=>node.remove(),1100);
+   }
+  }
+@@ -283,6 +293,7 @@ export class BattleUI{
+  }
+  async commit(){
+  if(this.working||this.closed)return;let a=this.decisionActors().map(p=>this.drafts.get(p.id));if(a.some(v=>!v)||!lockRound(this.g,a)){this.log(this.g.timeline?'请选择当前伙伴可用的行动。':'请确认每位上场伙伴的合法指令。');return}
++ if(a.length)sound.commandFeedback('confirm');
+  this.working=true;$('battleCommands').hidden=true;$('battleSequence').hidden=!this.g.timeline;$('contactResult').hidden=true;$('lastDefense').hidden=true;this.defenseRows=[];this.bars();await delay(180);
+  while(peek(this.g)){$('contactResult').hidden=true;const next=peek(this.g),att=unit(this.g,next.s,next.user),m=MOVES[next.move],visualMove=m?.visual||next.move;
+   if(!living(att)){resolveOne(this.g);continue}
+@@ -296,7 +307,7 @@ export class BattleUI{
+   const target=targets[0]||next.target;
+   const names=(ids,side)=>ids.map(id=>this.petName(side,id)).filter(Boolean);
+   const cueTargets=m?.p?targets:next.type==='capture'?targets:m?.ally&&next.target?[next.target]:[];
+-  const cueTargetSide=m?.ally||m?.kind?next.s:1-next.s;this.setActionCue({source:att.id,side:next.s,targets:cueTargets,targetSide:cueTargetSide,impact:false});
++  const cueTargetSide=m?.ally||m?.kind?next.s:1-next.s;this.setActionCue({source:att.id,side:next.s,targets:cueTargets,targetSide:cueTargetSide,move:next.move,impact:false});
+   this.fx={id:att.id,mode:'wind',move:visualMove,followup:!!next.followup,target,targets,capture:next.type==='capture',side:next.s,start:windStart,dur:windMs,defenseTiming:visualTiming};if(m?.p)cue('wind',m.e);
+   this.log(actionCueLabel({source:this.petName(next.s,att),move:m?.n,type:next.type,targets:names(cueTargets,cueTargetSide),incoming:next.s===1,group:!!(m?.p&&m.all)}));
+   const launch=(reaction,start=performance.now())=>{
+@@ -311,7 +322,7 @@ export class BattleUI{
+    if(launched){launch(reaction);await delay(travelMs);}
+   }
+   const e=resolveOne(this.g,reaction),deflected=e.hits?.some(h=>h.grade&&h.reactionKind),impactMs=launched?(next.parentMove&&next.contact<next.contacts?(deflected?410:340):deflected?(m?.p>=15?725:650):m?.p>=15?620:510):670;
+-  this.fx={id:att.id,mode:'impact',side:next.s,move:visualMove,followup:!!next.followup,event:e,target:targets[0]||next.target,slots,launched,reaction,contactStamp:profile?windStart+profile.contact:performance.now(),defenseTiming:visualTiming,start:performance.now(),dur:impactMs};this.actionCue={source:att.id,side:next.s,targets:(e.hits||[]).map(h=>h.target).filter(Boolean),targetSide:cueTargetSide,impact:true};this.log(this.describe(e));this.bars();this.float(e,slots);if(reactive&&launched)this.showDefense(e,reaction);if(e.hits?.some(h=>h.grade==='perfect'))cue('perfect');
++  this.fx={id:att.id,mode:'impact',side:next.s,move:visualMove,followup:!!next.followup,event:e,target:targets[0]||next.target,slots,launched,reaction,contactStamp:profile?windStart+profile.contact:performance.now(),defenseTiming:visualTiming,start:performance.now(),dur:impactMs};this.actionCue={source:att.id,side:next.s,targets:(e.hits||[]).map(h=>h.target).filter(Boolean),targetSide:cueTargetSide,move:next.move,impact:true};this.log(this.describe(e));this.bars();this.float(e,slots);if(reactive&&launched)this.showDefense(e,reaction);if(e.hits?.some(h=>h.grade==='perfect'))cue('perfect');
+   if(e.move==='wardenrecover')sound.storyCue('stone-rest');
+   else if(e.move==='wardenshell')sound.storyCue('stone-shell');
+   else if(e.move==='wardenquake')sound.storyCue(e.hits?.some(h=>h.weakened)?'stone-shudder':'stone-quake');
+diff --git a/src/skill-card-view.mjs b/src/skill-card-view.mjs
+new file mode 100644
+index 0000000..e382ab9
+--- /dev/null
++++ b/src/skill-card-view.mjs
+@@ -0,0 +1,24 @@
++import {skillGlyph} from './skill-glyphs.mjs';
++import {elementIcon,elementColor,elementKey} from './battle-ui-presentation.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++
++// Presentation only. The battle engine supplies exact legal availability,
++// intended target, AP forecast, and the accessible explanation.
++export function skillCardView({key,move,slot,ready,selected,label,element,role,point,pointCopy='',timed,forecast,number,reason,description}){
++ const strong=forecast?.tone||'normal';
++ const forecastParts=(forecast?.text||'').split(' · ');
++ // Numeric forecast stays on the face. Conditional outcomes are placed in
++ // the detail/target ledger; cards remain equal heights and never lie about
++ // shield damage, redirected attacks or conditional follow-ups.
++ const main=ready?(forecastParts[0]||number):reason;
++ const extra=ready&&forecastParts.length>1?forecastParts.slice(1).join(' · '):'';
++ const pointTone=point>0?'gain':point<0?'cost':'free';
++ const pointLabel=timed?pointCopy:'';
++ return '<button type="button" class="skill-card command-card" data-skill="'+esc(key)+'" data-element="'+esc(elementKey(move.e))+'" data-point-kind="'+pointTone+'" data-skill-role="'+esc(role)+'" style="--move-color:'+elementColor(move.e)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-pressed="'+String(!!selected)+'" '+(ready?'':'disabled')+'>'+
++ '<span class="command-glyph" aria-hidden="true">'+skillGlyph(key,38)+'</span>'+
++ '<span class="command-info"><span class="skill-top"><b>'+esc(move.n)+'</b><kbd aria-hidden="true">'+esc(slot)+'</kbd></span>'+
++ '<span class="command-meta"><span class="command-element">'+elementIcon(move.e,11)+esc(element)+'</span><span class="command-role">'+esc(role)+'</span></span>'+
++ '<span class="command-bottom"><span class="skill-numbers" data-forecast="'+esc(strong)+'">'+esc(main)+'</span>'+(pointLabel?'<span class="command-point">'+esc(pointLabel)+'</span>':'')+'</span>'+
++ (extra?'<span class="command-condition" title="'+esc(extra)+'">'+esc(extra)+'</span>':'')+'</span>'+
++ '<span class="command-full-desc">'+esc(description)+'</span></button>';
++}
+diff --git a/src/skill-glyphs.mjs b/src/skill-glyphs.mjs
+new file mode 100644
+index 0000000..9304c0f
+--- /dev/null
++++ b/src/skill-glyphs.mjs
+@@ -0,0 +1,82 @@
++// Longday's combat engravings. Compact authored move silhouettes, with the
++// same facets and fine etched brass/ink shapes as the contract collection.
++// Element identity remains a separate label/color; the glyph describes what
++// the move does. Neither the glyph nor the display affects battle state.
++const P=(d,fill='none',stroke='currentColor',w=1.8)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>';
++const C=(x,y,r,solid=false)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(solid?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.5"/>';
++const fill=d=>P(d,'currentColor','none');
++const diamond=(x,y,r)=>fill('M'+x+' '+(y-r)+' '+(x+r)+' '+y+' '+x+' '+(y+r)+' '+(x-r)+' '+y+'Z');
++const sprout=()=>P('M16 25V13M16 18C8 18 7 12 6 7 13 8 16 10 16 15M16 18C24 17 26 11 26 7 20 8 16 10 16 15');
++const leaf=()=>P('M7 24c-3-10 5-17 20-19-1 15-8 23-18 20M7 25 22 10M12 20l-1-6M17 16h6');
++const shield=()=>P('M16 3 27 8v9c0 6-5 10-11 13C10 27 5 23 5 17V8Z');
++const wave=()=>P('M3 23c6 0 8-14 16-14 5 0 9 4 9 8-4-4-7-3-10 3-3 5-7 7-15 5M5 28h22');
++const drop=()=>P('M16 3C13 10 7 16 7 21c0 5 4 8 9 8s9-3 9-8C25 16 19 10 16 3Z');
++const flame=()=>P('M16 3c2 8 8 10 9 16 2 6-2 11-9 11-9 0-13-7-9-13 1 3 3 4 5 3-2-7 1-12 4-17Z');
++const spark=()=>P('M17 3 20 12 29 16 20 20 17 29 13 20 4 16 13 12Z');
++const swirl=()=>P('M3 15c5-8 15-10 22-7 7 4 1 10-6 8M3 21h20c8 0 7 8 1 8M7 25h6');
++const rock=()=>P('M4 25 7 12 16 5 24 10 29 25 16 29ZM7 12l9 5 8-7M16 17v12');
++const cross=()=>P('M12 7h8v5h5v8h-5v5h-8v-5H7v-8h5Z');
++const arrows=()=>P('M4 22 17 9m-7 0h7v7M13 27 26 14m-7 0h7v7');
++const moon=()=>P('M22 4C9 3 3 14 7 24c4 8 15 8 21-1-12 3-18-7-6-19Z');
++const bolt=()=>fill('M19 2 5 18h10l-3 12 15-18h-10Z');
++const radiate=()=>P('M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4');
++const icons={
++ 'echo-call':()=>P('M10 5Q15 5 16 11L18 18 21 21H2L5 18 7 11Q7 5 10 5ZM10 21v4m-3 0h6M22 9c4 3 4 10 0 13M26 6c6 5 6 14 0 19')+diamond(25,4,2),
++ 'echo-answer':()=>P('M9 6Q14 6 15 12L17 18 20 21H1l3-3 2-6Q6 6 9 6ZM9 21v4M21 9c5 1 7 6 5 11M19 27h11v-7')+diamond(25,5,3),
++ cover:()=>shield()+P('M16 11v10m-5-5h10')+P('M2 18h6M24 18h6'),
++ cinderarc:()=>P('M2 24C12 15 20 8 29 8M6 28C18 24 25 17 30 12')+fill('M12 19 11 11 18 14 24 6 25 15 19 22Z'),
++ torrent:()=>wave()+P('M5 10h9m-12 5h7'),
++ grove:()=>P('M16 29V6M16 12 8 5M16 18 25 9M16 25 7 18')+C(8,5,3)+C(25,9,3)+C(7,18,3),
++ crosswind:()=>swirl()+P('M7 28 27 4'),
++ prismray:()=>P('M16 3 24 16 16 29 8 16ZM16 3v26M8 16h16')+P('M1 7l7 5m16 8 7 5M1 25l7-5m16-8 7-5'),
++ rampart:()=>P('M3 28V17l7-5 6 4 5-9 8 5v16ZM3 22l7-5 6 5 5-10 8 6'),
++ dash:()=>P('M4 10h10M2 15h7M7 28 24 11l5 4-4 12-8-1-6 4Z')+P('M17 8h9l-2 3'),
++ dart:()=>P('M3 26 22 7l7-4-4 8L6 29M7 24l4 4M12 12l4-4'),
++ crush:()=>P('M4 4 12 8 15 15 11 20 4 15 2 9ZM28 4l-8 4-3 7 4 5 7-5 2-6ZM16 18v10M12 26l4 3 4-3'),
++ spore:()=>P('M4 15c0-8 5-12 12-12s12 4 12 12Z M13 15v12h6V15')+C(7,20,1.2,true)+C(25,22,1.8,true)+C(23,27,1,true),
++ grit:()=>rock()+P('M4 8 9 5m14 1 5 3M2 17l4 2M29 18l-4 3'),
++ comfort:()=>P('M3 15c3-5 9-5 13 0 4 5 10 5 13 0M3 21c3-5 9-5 13 0 4 5 10 5 13 0')+C(16,6,3),
++ bump:()=>P('M4 19 9 14 17 15 22 21 16 27 8 25ZM22 3l-3 7m9-5-4 6m5 7-5-1'),
++ bite:()=>P('M4 5 16 12 28 5 23 17 18 15 15 21 11 15 7 19ZM4 27l10-5 14 5')+P('M8 12l2-4m12 4-2-4'),
++ peck:()=>P('M4 12 17 9 29 16 14 19 5 16M7 22l9 1M4 26h9')+C(13,12,1.2,true),
++ spark:()=>flame()+spark().replaceAll('stroke-width="1.8"','stroke-width=".6"'),
++ heat:()=>flame()+P('M2 28h28M3 24h4m18 0h4'),
++ furnace:()=>flame()+P('M3 25 11 29h13l6-5M20 5l7 3-1 7'),
++ ward:()=>shield()+P('M11 16l4 5 8-10'),
++ drip:()=>drop()+P('M2 9h7M1 15h5'),
++ soak:()=>drop()+P('M3 22c2-5 3-8 6-10m14 0c3 2 4 5 6 10M1 28h30'),
++ bubble:()=>shield()+C(16,16,7)+C(12,12,1.4,true),
++ wave:()=>wave()+P('M4 4h24M7 8h13'),
++ leaf:()=>leaf()+P('M4 9 1 14M7 7 4 11'),
++ bind:()=>P('M6 4C25 4 2 18 13 25s18-4 11-9C17 9 4 20 7 30M17 3C9 6 8 12 17 15M24 4l5 5m-2 2 3-2'),
++ heal:()=>sprout()+P('M22 23h8m-4-4v8'),
++ root:()=>P('M16 3v26M3 10 16 16 29 10M4 25l8-7m8 1 9 6M4 9v-5m24 5V4')+P('M2 27h28'),
++ gust:()=>swirl(),
++ echojam:()=>P('M3 6c5 0 9 11 13 11S25 6 29 6M3 26c5 0 9-11 13-11s9 11 13 11M16 4v24'),
++ updraft:()=>P('M16 28V4m-5 6 5-6 5 6M4 24c4 0 7-4 7-10M28 24c-4 0-7-4-7-10'),
++ gleam:()=>spark()+C(16,16,3),
++ clear:()=>spark()+P('M5 26h7m-3-3v6M24 7h5m-3-3v6'),
++ guard:()=>shield()+rock().replaceAll('stroke-width="1.8"','stroke-width=".8"'),
++ stone:()=>rock()+P('M4 4l4 5m19-6-4 6M2 30h28'),
++ veil:()=>moon()+P('M3 11 29 25M6 5l23 14'),
++ haunt:()=>moon()+arrows(),
++ 'shadow-reel':()=>moon()+P('M20 5c7 1 10 7 7 13l-5-2m5 2 2-6'),
++ zap:()=>bolt()+P('M2 8h6m17 16h5'),
++ bolt:()=>bolt()+P('M4 4 9 9m18 14 3 4M2 24h8'),
++ mistflurry:()=>P('M5 7 11 23 15 15 19 24 27 7M2 29c7-3 21-3 28 0'),
++ mistclaw:()=>P('M5 6 12 23M14 4l5 18M23 5l1 14M4 28l22-3'),
++ mistsweep:()=>P('M2 9c8 2 13 9 28 8M2 16c8 2 13 9 28 8M2 23c7 1 10 6 16 6'),
++ mistwithdraw:()=>P('M29 16H4m7-7-7 7 7 7M17 6c7 0 11 5 11 10'),
++ lightfocus:()=>C(16,16,8)+radiate()+diamond(16,16,4),
++ lightrestore:()=>C(16,16,12)+cross()+P('M16 1v4m0 22v4'),
++ lightflash:()=>spark()+radiate(),
++ wardenshell:()=>shield()+P('M7 18 12 9h8l5 9-9 8ZM12 9l4 17 4-17'),
++ wardenquake:()=>rock()+P('M2 28h8l3-3 5 5 4-3 8 1M3 5l3 4m24-4-3 4'),
++ coastrest:()=>P('M3 9c6-5 11 5 17 0 4-3 7-2 9 0M3 16c6-5 11 5 17 0 4-3 7-2 9 0M8 25h16'),
++ wardenrecover:()=>rock()+P('M6 30h20M12 2h8')
++};
++export function skillGlyph(key,size=27){
++ const body=(icons[key]||(()=>diamond(16,16,11)))(),w=Math.max(16,Math.min(60,Number(size)||27));
++ return '<svg class="skill-glyph" width="'+w+'" height="'+w+'" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">'+body+'</svg>';
++}
++export const SKILL_GLYPH_KEYS=Object.freeze(Object.keys(icons));
+diff --git a/src/sound.mjs b/src/sound.mjs
+index 0887a7e..1b86d79 100644
+--- a/src/sound.mjs
++++ b/src/sound.mjs
+@@ -56,6 +56,14 @@ export const sound={
+  step(region,wet,inside=false,detail={}){if(!ready||!prefs.sfx)return;const q=footstepMix(++steps,detail.move??1,!!detail.landed,wet),sample=stepFor(region,wet,inside,detail.surface);bank?.play(sample,null,q.gain,q.rate);},
+  chime(freq=196){if(!ready||!prefs.sfx)return;bank?.play('learn',null,.42,Math.max(.86,Math.min(1.14,freq/380)));},
+  storyCue(kind){if(!ready||!prefs.sfx)return;const mapped=storySamples[kind];if(mapped)bank?.play(...mapped);},
++ // Reuse the existing 160 ms original click sample. A soft/high click
++ // distinguishes a tentative target from the lower, stronger commitment.
++ // Never play an enemy/autonomous command confirm or a cue on hover.
++ commandFeedback(kind){
++  if(!ready||!prefs.sfx)return;
++  const variants={select:[.38,1.04],target:[.31,1.16],confirm:[.64,.84],tactic:[.42,.93]};
++  const q=variants[kind];if(q)bank?.play('choose',null,q[0],q[1]);
++ },
+  wishReveal(star){
+   if(!ready||!prefs.sfx)return;
+   if(musicDuck&&prefs.music){const t=context.currentTime,g=musicDuck.gain;g.cancelScheduledValues(t);g.setTargetAtTime(star===5?.45:.72,t,.045);g.setTargetAtTime(1,t+.86,.22);}
