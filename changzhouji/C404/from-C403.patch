@@ -1,0 +1,359 @@
+diff --git a/design/c404-save-protection.md b/design/c404-save-protection.md
+new file mode 100644
+index 0000000..004b227
+--- /dev/null
++++ b/design/c404-save-protection.md
+@@ -0,0 +1,15 @@
++# C404 · 防止旧页面把旅程写回过去
++## 真实问题
++C403 一次实景选伴后刷新回未结伴。为了排除未知因素，使用完全隔离的测试键与实际原版 UI 重现：A/B 都继续同一份未结伴记录；A 真实邀请火团獾、饮水、确认后随身火团獾 42/42。B 保持未结伴，通过真实 V 切换视角触发原版保存。再关闭已进展测试页、B 真实 V 并刷新，B 继续后回到未结伴火团獾互动提示，已证实旧标签能覆盖新记录，而不是简单显示错误。
++
++## 防护设计
++- 浏览器支持独占 Web Locks 时，同一旅行存档只有一个页面可以进入世界。另一页面点继续时在标题清晰提示返回旧页或关闭后重试，不写、不覆盖、不偷偷启动。关闭旧页后可重试，正常刷新不锁死。主动开新旅程仍须明确二次确认；确认的是实际最新记录，如果记录变化须重新确认，另一个活跃页未退出时不能覆盖。
++- 标准存档仍可迁移和读取，但写入带作者、单调修订与实际完整快照的受保护记录，旧键作为兼容镜像。已有守护记录后，旧版本页面写单纯的旧键不能再覆盖真正较新的受保护记录。校验损坏时不静默用可能更旧的镜像，提示保护记录而不是覆盖。
++- 不支持 Web Locks 的环境使用带所有者和修订的栅栏、写后检查和 storage 通知；被新窗口接管的旧窗口立即暂停操作及自动保存，显示清晰重载按钮。此兼容方式不是跨进程原子锁，不宣称全部竞争时序绝对安全。已保存快照被原样读取；不尝试自动合并两份游戏进度。
++- 本机存储失败时停下新操作并保留内存，提供重试；对精确的待确认写入允许读回恢复。不因此改变战斗、宠物、收集、主线或场景。页面关闭和刷新释放实际锁，过期页不可继续写。
++
++## 实测与证据
++- 原版覆盖真实重现如上。候选 C404 同样的隔离记录先以旧客户端持有未选伴状态，再让新页实际迁移旧存档、邀请火团獾，42/42 生命、继续找简芜。旧客户端真实以 V 切换视角写入旧键后关闭；新版继续仍为火团獾 42/42。现代浏览器新页持锁时第二个新页面继续被拒，显示原创墨青金边提示且按钮可重试；“新的旅程”明确二次确认后也不能覆盖活跃窗。早期候选发现 busy 路径 finally 未安全释放可选句柄导致按钮不能重试，修复后实际观察按钮仍可用。原窗关闭后重试继续真实恢复伙伴 42/42，再同页刷新恢复相同伙伴及任务。独立可丢弃测试存档明确确认新档后，实际进入开局旧表，不影响真实或默认记录。
++- 另一个单独测试副本模拟 Web Locks 不可用（只在构建测试页面，不在工程源码），两页实际使用同一水泡獭 45/45 记录。第二页继续后，第一页面弹出暂停/重载提示，旧页 V 无效仍第三人称；第二页 V 保存第一人称。关闭第二页，旧页点重载并继续后真实恢复水泡獭 45/45、第一人称，证明旧页操作/退出未覆盖。实际截图确认对话在世界上清楚显示，无额外按钮干扰普通游戏。
++- 模块检查覆盖标准旧档迁移、两页独占、假定旧版本写镜像、无效旧确认、精确 pending 写入读回重试、存储故障、镜像失败、损坏保持、回合前后输入无副作用。可选的兼容路径不是跨进程强原子性承诺。所有临时测试键、旧版本QA构建和浏览器存档仅留于本地隔离环境，清理构建测试注入后再备份源码。原 C102 试玩不变。
++- 420项完整回归全部通过，最后独立项目构建、存档模块复验及实际上述浏览器路径通过。
+diff --git a/identity.css b/identity.css
+index 52bb5c8..7437512 100644
+--- a/identity.css
++++ b/identity.css
+@@ -1036,3 +1036,15 @@ body[data-mist-witness='true'][data-mode='world'] .touch{opacity:0;pointer-event
+ @media(prefers-reduced-motion:reduce){.wish-ring-light,.wish-open-caption{animation:none}}
+ 
+ .wish-open-veil{overflow:hidden;contain:paint}
++
++/* C404 · Only visible when the local journey cannot safely be written. */
++#startSaveStatus[hidden],#saveProtection[hidden]{display:none!important}
++#startSaveStatus{max-width:460px;padding:11px 14px;margin:12px 0 0;color:#f1dfb5;background:linear-gradient(130deg,#28494bef,#16333ce8);border:1px solid #b49c6d;border-radius:5px;font-size:13px;line-height:1.55;letter-spacing:0;box-shadow:0 8px 24px #0c1e2aa0}
++#saveProtection{position:absolute;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:#10252dde;backdrop-filter:blur(4px)}
++.save-protection-card{width:min(480px,94vw);padding:23px 25px 25px;background:linear-gradient(138deg,#35534dfc,#17353efb);border:1px solid #b5a47e;border-radius:8px;box-shadow:0 20px 75px #081d2bd1;color:#eee8d4;text-align:left}
++.save-protection-card>small{font-size:11px;letter-spacing:.09em;color:#c7b887}
++.save-protection-card h2{margin:8px 0 11px;font-size:23px;line-height:1.4;color:#f2dfb5}
++.save-protection-card p{margin:0 0 18px;font-size:14px;line-height:1.65;color:#d7e0ca}
++#saveProtectAction{min-height:42px;padding:9px 16px;border-radius:5px;background:linear-gradient(130deg,#e7cb93,#c4a870);color:#203735;border:1px solid #e6cb99;font-weight:700}
++#saveProtectAction:focus-visible{outline:2px solid #fff2c6;outline-offset:3px}
++@media(max-width:600px){#startSaveStatus{font-size:12px;padding:9px 11px;max-width:88vw}.save-protection-card{padding:18px}.save-protection-card h2{font-size:19px}.save-protection-card p{font-size:13px}}
+diff --git a/index.html b/index.html
+index b750016..68f5abb 100644
+--- a/index.html
++++ b/index.html
+@@ -17,7 +17,7 @@
+ <aside class="hud onboarding-hint" id="onboardingHint" hidden><b id="onboardingTitle"></b><span id="onboardingText"></span></aside>
+ <div class="notice" id="toast" hidden role="status"></div><aside id="contractRewardNote" class="contract-field-reward" aria-label="探索获得的契物" hidden></aside><div class="hud foot" aria-label="基本操作"><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标拖动</kbd> 观察</span><span><kbd>空格</kbd> 跳跃</span><span><kbd>Shift</kbd> 疾跑</span></div>
+ <div class="touch"><button data-key="w">↑</button><div><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div><button id="touchE">互动</button></div>
+-<section class="overlay" id="start"><div class="backdrop"></div><article class="start-card title-scene"><div class="kicker"><span class="kicker-dot"></span> LONGDAY CHRONICLES</div><h1>长昼<span>纪</span></h1><p class="intro">陌生的来路</p><div class="start-footer"><button class="primary" id="startBtn">开始旅程</button><button id="resumeBtn" hidden>继续旅程</button><button id="startGraphics">画质 · 自动</button></div></article></section>
++<section class="overlay" id="start"><div class="backdrop"></div><article class="start-card title-scene"><div class="kicker"><span class="kicker-dot"></span> LONGDAY CHRONICLES</div><h1>长昼<span>纪</span></h1><p class="intro">陌生的来路</p><div class="start-footer"><button class="primary" id="startBtn">开始旅程</button><button id="resumeBtn" hidden>继续旅程</button><button id="startGraphics">画质 · 自动</button></div><p id="startSaveStatus" role="status" aria-live="polite" hidden></p></article></section>
+ <div id="travelCurtain" hidden aria-live="polite"><div><span class="travel-icon">✦</span><b id="travelCaption">旅运途中</b><small>已探索的聚落之间</small></div></div>
+ <section class="overlay" id="panel" hidden><article class="panel-card"><div class="panel-top"><div class="panel-title-stack"><small id="panelCategory">旅行界面</small><b id="panelTitle"></b></div><button id="closePanel" aria-label="关闭">✕</button></div><div id="panelBody"></div></article></section>
+ <section id="dialog" hidden><div id="keepsakeInsert" hidden></div><div class="dialog-head"><span id="speaker"></span><span id="chapterLabel">暮色边境</span></div><p id="dialogText"></p><div id="dialogContext" hidden></div><details id="encounterInfo" hidden><summary id="encounterSummary"></summary><div id="encounterRisk"></div><div id="encounterDescription"></div></details><div id="friendChoices" hidden></div><div class="dialog-actions"><button id="dialogAction2" hidden>投喂</button><button id="dialogAction" hidden>挑战并尝试收服</button><button class="primary" id="dialogNext">继续</button></div></section>
+@@ -43,6 +43,7 @@
+ <div id="battleHint">选择技能及目标，安排这一回合。</div></div>
+ <div id="battleResult" class="battle-result" hidden><small>遭遇结算</small><h2 id="resultHeading"></h2><p id="battleGains"></p><button class="primary" id="leaveBattle">返回大世界</button></div>
+ </section>
++<section id="saveProtection" role="alertdialog" aria-modal="true" aria-labelledby="saveProtectTitle" aria-describedby="saveProtectText" hidden><article class="save-protection-card"><small>长昼纪 · 旅行记录</small><h2 id="saveProtectTitle"></h2><p id="saveProtectText"></p><button id="saveProtectAction" type="button">重试保存</button></article></section>
+ <div class="fatal" id="fatal" hidden role="alert"></div>
+ </main>
+ <script type="module" src="js/main.mjs"></script></body>
+diff --git a/lab/save-journal-check.mjs b/lab/save-journal-check.mjs
+new file mode 100644
+index 0000000..c65f646
+--- /dev/null
++++ b/lab/save-journal-check.mjs
+@@ -0,0 +1,49 @@
++import assert from 'node:assert/strict';
++import {createSaveJournal,acquireSaveLease} from '../src/save-journal.mjs';
++const storage=()=>{
++ const m=new Map(),fail={get:false,set:false,mirror:false,readback:false},api={fail,
++ getItem(k){if(fail.get)throw Error('blocked');if(fail.readAfterSet===k){fail.readAfterSet=null;throw Error('temporary readback');}return m.has(k)?m.get(k):null;},
++ setItem(k,v){if(fail.set||fail.mirror&&k==='journey')throw Error('quota');m.set(k,String(v));if(fail.readback&&k.endsWith('-guard-v1')){fail.readback=false;fail.readAfterSet=k;}},
++ removeItem(k){m.delete(k);}};
++ return api;
++};
++const valid=d=>d?.v===1&&typeof d.starter==='string'&&Number.isFinite(d.x)&&Number.isFinite(d.z);
++const make=(n,step=1,x=9.6)=>({v:1,starter:n,arrival:{step},x,z:43.2,party:step>1?[{id:'real',hp:42}]:[]});
++const s=storage(),key='journey',old=make('ember'),newer=make('ember',2,10.1);
++const a=createSaveJournal(s,key,'A',valid),b=createSaveJournal(s,key,'B',valid);
++s.setItem(key,JSON.stringify(old));
++assert.deepEqual(a.inspect().snapshot,old);assert.equal(a.inspect().kind,'legacy');
++const base=a.inspect().stamp;
++assert(a.claim(base).ok);assert(a.commit(newer).ok);assert.equal(b.inspect().kind,'guard');assert.deepEqual(b.inspect().snapshot,newer);
++assert.equal(b.claim(base).reason,'conflict'); // stale new-game confirmation cannot overwrite
++const bc=b.inspect().stamp;assert(b.claim(bc).ok); // fallback or subsequent lease holder
++assert.equal(a.commit(old).reason,'conflict');assert.deepEqual(b.inspect().snapshot,newer);
++const latest=make('ember',2,14.3);assert(b.commit(latest).ok);
++// Simulate a browser tab still running the previous deployed game.
++s.setItem(key,JSON.stringify(old));assert.deepEqual(b.inspect().snapshot,latest);
++assert.equal(a.status().reason,'conflict');assert.deepEqual(createSaveJournal(s,key,'reload',valid).inspect().snapshot,latest);
++s.fail.mirror=true;const last=make('ember',2,16.4);assert.equal(b.commit(last).mirror,false);assert.deepEqual(b.inspect().snapshot,last);
++s.fail.mirror=false;s.fail.set=true;const wanted=make('ember',2,18.2);
++assert.equal(b.commit(wanted).reason,'storage');assert.deepEqual(b.inspect().snapshot,last);s.fail.set=false;assert(b.commit(wanted).ok);
++s.fail.readback=true;const intermediate=make('ember',2,19);
++assert.equal(b.commit(intermediate).reason,'storage');assert.deepEqual(b.inspect().snapshot,intermediate);
++assert(b.commit(make('ember',2,21)).ok);
++assert.equal(b.commit({v:1,starter:'ember'}).reason,'corrupt');assert.equal(b.inspect().snapshot.x,21);
++const empty=storage(),e=createSaveJournal(empty,key,'first',valid);assert.equal(e.inspect().kind,'empty');assert(e.claim(null).ok);assert(e.commit(make('bud',1)).ok);
++empty.setItem(e.guardKey,'{corrupt');assert.equal(e.inspect().reason,'corrupt');assert.equal(e.claim(null).reason,'corrupt');assert.equal(JSON.parse(empty.getItem(key)).starter,'bud');
++// Real mutex API contract: only one active holder, no accidental second start,
++// and a later retry after the first page releases reads the latest.
++class MockLocks {
++ held=new Map();
++ request(name,_opts,fn){
++  if(this.held.has(name))return Promise.resolve(fn(null));
++  this.held.set(name,true);
++  return Promise.resolve(fn({name})).finally(()=>this.held.delete(name));
++ }
++}
++const locks=new MockLocks(),l1=await acquireSaveLease(locks,'journey');assert(l1.ok&&l1.mode==='exclusive');
++assert.equal((await acquireSaveLease(locks,'journey')).reason,'busy');l1.release();await Promise.resolve();await Promise.resolve();
++const l2=await acquireSaveLease(locks,'journey');assert(l2.ok);l2.release();
++assert.equal((await acquireSaveLease(null,'journey')).mode,'fenced');
++assert.equal((await acquireSaveLease({request(){throw Error('unsupported')}},'journey')).mode,'fenced');
++console.log('Legacy migration, exclusive admission, stale-writer rejection, exact confirmation, interrupted write retry, canonical vs legacy mirror, and corrupt preservation all passed.');
+diff --git a/src/main.mjs b/src/main.mjs
+index 6a694a7..8ae975d 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {createSaveJournal,saveWriterToken,acquireSaveLease} from './save-journal.mjs';
+ import {starterPortraitCamera,starterObservationFrame} from './starter-portrait-camera.mjs';
+ import {renderFieldContext,renderFieldRewards,renderStarterContext,focusedDialogAction} from './field-collaboration-view.mjs';
+ import {planSpringBedScene,chooseSpringBedCamera} from './field-collaboration-camera.mjs';
+@@ -191,6 +192,10 @@ import {HOME,PLOTS,SLOTS,NODES,GOODS,newHome,restoreHome,homePlotEntries,availab
+ import {CHAPTER,PRISMS,CHIMES,LIGHTS,LIGHT_COLOR,SITE_LINES,restoreChapter,stageIndex,stageIs,advance,goal,decide,turnPrism,strikeChime,conversation,careObjective,beginCare,careIntake,careTurn,careFinish,optionalCareAvailable,noteNightClock,carePatientCalm,CARE_MODES,CLINIC_NURSE_POSITION,escortObjective,escortStep,evidenceObjective,evidenceSiteAvailable,beginEvidence,evidenceAct,evidenceFinish,clockStudyObjective,beginClockStudy,clockStudyAct,finishNarrativeClock,diagnoseClock,CLOCK_DIAGNOSES,borderObjective,borderAct,lakeStoryObjective,beginLakeStory,lakeStoryAct,stabilizerObjective,briefStabilizer} from './chapter.mjs';
+ 
+ const $=id=>document.getElementById(id), canvas=$('world'), mini=$('minimap'), saveKey='changzhouji-save-a';
++const validSave=d=>d?.v===1&&!!SPECIES[d.starter]&&Number.isFinite(d.x)&&Number.isFinite(d.z);
++const saveJournal=createSaveJournal({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},saveKey,saveWriterToken(),validSave);
++let saveLease=null,saveProblem=null,saveEntering=false,confirmSaveStamp=null;
++
+ const NAMES=Object.fromEntries(PLACES.map(x=>[x.id,x.n]));
+ const ELEM={火:'#df7750',水:'#69aecd',草:'#7dab68',风:'#d2b681',光:'#a0dbc3',岩:'#b39b77',影:'#9a91bd',雷:'#e3cd77'};
+ const NPC=[
+@@ -274,8 +279,63 @@ function showContractFieldReward(reward,source){
+  };
+ }
+ 
+-function readSave(){try{let d=JSON.parse(localStorage.getItem(saveKey));if(d?.v!==1||!SPECIES[d.starter]||!Number.isFinite(d.x)||!Number.isFinite(d.z))return null;return d}catch{return null}}
+-function save(){if(!state||phase==='start')return;try{const loc=ridgeDurablePosition(ridgeRide,player);localStorage.setItem(saveKey,JSON.stringify({v:1,rigRev:1,...state,x:loc.x,z:loc.z,y:supportHeight(world,loc.x,loc.z,loc.y+.1),yaw:player.yaw,pitch:player.pitch,camMode,goals,visited:[...visited]}));}catch{}}
++function titleSaveNotice(text){
++ const n=$('startSaveStatus');n.hidden=!text;n.textContent=text||'';
++}
++function saveReason(reason){return reason==='storage'?'浏览器暂时无法写入旅行记录。请确认本地存储空间和权限，再试一次。':reason==='corrupt'?'检测到无法读取的旅行记录。为保护原记录，暂不覆盖。':'旅行记录刚刚被其他页面更新。请重新载入最新记录。';}
++function showSaveProblem(reason){
++ if(!state)return;
++ if(saveProblem==='conflict')return;
++ saveProblem=reason;keys.clear();drag=null;
++ const p=$('saveProtection'),conflict=reason==='conflict';
++ $('saveProtectTitle').textContent=conflict?'这份旅程已在其他页面继续':'旅行记录暂未保存';
++ $('saveProtectText').textContent=conflict?'为防止旧进度覆盖新记录，此页面已停止保存和操作。重新载入后，你可以继续最新的旅程。':saveReason(reason)+' 当前页面保留着尚未保存的旅程，请先重试保存。';
++ $('saveProtectAction').textContent=conflict?'重新载入最新记录':'重试保存';
++ p.hidden=false;$('saveProtectAction').focus({preventScroll:true});
++}
++function clearSaveProblem(){saveProblem=null;$('saveProtection').hidden=true;lastCanvasDraw=-Infinity;canvas.focus({preventScroll:true});}
++function save(retry=false){
++ if(!state||phase==='start'||!saveLease||saveProblem&&!retry)return false;
++ let result;
++ try{const loc=ridgeDurablePosition(ridgeRide,player);result=saveJournal.commit({v:1,rigRev:1,...state,x:loc.x,z:loc.z,y:supportHeight(world,loc.x,loc.z,loc.y+.1),yaw:player.yaw,pitch:player.pitch,camMode,goals,visited:[...visited]});}
++ catch{result={ok:false,reason:'storage'};}
++ if(!result.ok){showSaveProblem(result.reason);return false;}
++ if(retry&&saveProblem)clearSaveProblem();
++ return true;
++}
++async function enterJourney(mode){
++ if(saveEntering||phase!=='start'||!select)return;
++ const pre=saveJournal.inspect();
++ if(!pre.ok){titleSaveNotice(saveReason(pre.reason));return;}
++ // A second, separate click confirms replacing exactly the presently
++ // observed record. If its progress changed, require a fresh confirmation.
++ if(mode==='new'&&pre.snapshot&&(!confirmNew||confirmSaveStamp!==pre.stamp)){
++  confirmNew=true;confirmSaveStamp=pre.stamp;$('startBtn').textContent='确认开始新档';
++  titleSaveNotice('已有旅行记录。确认开始新档会替换当前继续入口，请确认你不再需要这份进度。');return;
++ }
++ if(mode==='resume'&&!pre.snapshot){titleSaveNotice('没有可继续的旅行记录。');showStartTitle();return;}
++ saveEntering=true;$('startBtn').disabled=true;$('resumeBtn').disabled=true;
++ titleSaveNotice('正在检查旅行记录……');
++ let lease;
++ try{
++  let locks=null;try{locks=navigator.locks;}catch{}
++  lease=await acquireSaveLease(locks,saveKey+'-exclusive-journey-v1');
++  if(!lease.ok){titleSaveNotice('另一个页面正在使用这份旅行记录。请回到原页面，或关闭它后再试。这里没有覆盖存档。');return;}
++  const latest=saveJournal.inspect();
++  if(!latest.ok){titleSaveNotice(saveReason(latest.reason));return;}
++  if(mode==='new'&&latest.snapshot&&latest.stamp!==confirmSaveStamp){
++   confirmNew=true;confirmSaveStamp=latest.stamp;$('startBtn').textContent='确认开始新档';
++   titleSaveNotice('旅行记录已更新。请确认是否替换最新的旅行记录。');return;
++  }
++  if(mode==='resume'&&!latest.snapshot){titleSaveNotice('没有可继续的旅行记录。');showStartTitle();return;}
++  const claim=saveJournal.claim(latest.stamp);
++  if(!claim.ok){titleSaveNotice(saveReason(claim.reason));return;}
++  saveLease=lease;lease=null;confirmNew=false;confirmSaveStamp=null;titleSaveNotice('');
++  begin(mode==='resume'?latest.snapshot:null);
++ }catch{if(state&&phase!=='start'){showSaveProblem('storage');}else{saveLease?.release();saveLease=null;titleSaveNotice(saveReason('storage'));}}
++ finally{lease?.release?.();saveEntering=false;$('startBtn').disabled=false;$('resumeBtn').disabled=false;}
++}
++
+ function lead(){return state?.party?.find(living)||state?.party?.[0];}
+ let portraitKey='';
+ function setPartner(){if(state){document.body.dataset.arrivalEarly=String(arrivalActive(state.arrival)&&state.arrival.step<2);$('partnerHud').hidden=!arrivalBonded(state.arrival);$('bagBtn').hidden=!arrivalBonded(state.arrival);}const roster=worldRoster(state?.party);const count=state?.party?.length||0,cap=$('fieldCarryCount');cap.textContent=count+'/'+CARRY_CAPACITY;cap.setAttribute('aria-label','随身容量 '+count+'/'+CARRY_CAPACITY);$('partnerHud').dataset.carriedFull=String(count===CARRY_CAPACITY);$('crewDots').dataset.count=String(Math.min(roster.others.length,4));let u=roster.lead;if(!u)return;$('partnerName').textContent=rosterName([...state.party,...state.box],u);$('partnerLevel').textContent='Lv. '+u.level;
+@@ -283,11 +343,13 @@ function setPartner(){if(state){document.body.dataset.arrivalEarly=String(arriva
+  $('hpbar').style.width=clamp(u.hp/u.maxHp*100,0,100)+'%';$('xpbar').style.width=clamp(u.xp/xpNeed(u)*100,0,100)+'%';$('partnerNote').textContent=u.hp+'/'+u.maxHp+(u.hp<=0?' · 倒下，需休整':' 生命');$('crewDots').hidden=!roster.others.length;$('crewDots').innerHTML=roster.others.slice(0,3).map(p=>'<button class="hud-crew-pet'+(p.hp<=0?' fainted':'')+'" data-hud-pet="'+p.id+'" aria-label="'+rosterName([...state.party,...state.box],p)+' '+p.hp+'/'+p.maxHp+' 生命'+(p.hp<=0?'，倒下，需要休整':'')+'，打开伙伴档案"><span class="hud-crew-type" style="--pet-color:'+ELEM[p.element]+'">'+elementIcon(p.element,16)+'</span><span><b>'+rosterName([...state.party,...state.box],p)+'</b><small>'+(p.hp<=0?'倒下 · ':'')+p.hp+'/'+p.maxHp+'</small><i style="--health:'+Math.round(p.hp/p.maxHp*100)+'%"></i></span></button>').join('')+(roster.others.length>3?'<button class="hud-crew-pet hud-crew-more" data-hud-pet="'+roster.others[3].id+'">+'+(roster.others.length-3)+' 位 · 档案</button>':'');}
+ function cardArt(id){let c=document.createElement('canvas');c.width=100;c.height=50;c.className='pixels';const g=c.getContext('2d'),p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};p(19,43,62,4,'#182c2e');if(id==='ember'){p(28,17,43,24,'#d4744c');p(16,15,33,23,'#e59b65');p(18,11,8,9,'#9c5143');p(39,11,8,9,'#9c5143');p(16,32,10,7,'#f3c295');p(68,22,13,9,'#b95848');p(79,17,8,12,'#ffc269');p(24,23,4,4,'#263342');p(29,34,8,9,'#74605a');p(57,34,8,9,'#74605a')}else if(id==='brook'){p(30,21,42,20,'#67acc1');p(16,20,31,20,'#88cee0');p(44,7,27,25,'#a6e4e5');p(49,10,8,7,'#e8f9f3');p(16,30,12,7,'#d4e5d8');p(24,25,4,4,'#263342');p(69,31,16,5,'#81c0cb');p(29,35,8,8,'#5795a6');p(58,35,8,8,'#5795a6')}else{p(31,18,42,23,'#89aa66');p(16,17,32,23,'#a5c283');p(24,7,6,12,'#876744');p(38,6,5,12,'#876744');p(17,4,15,7,'#548955');p(35,2,15,9,'#a9cb73');p(25,26,4,4,'#263342');p(18,32,12,6,'#c2d49b');p(71,27,12,10,'#a5c283');p(32,35,7,8,'#77734c');p(59,35,7,8,'#77734c')}return c;}
+ function showStartTitle(){
+- const previous=readSave();
++ const snapshot=saveJournal.inspect(),previous=snapshot.ok?snapshot.snapshot:null;
+  select='ember'; // unreadable placeholder until the roadside choice
++ confirmNew=false;confirmSaveStamp=null;
+  $('startBtn').disabled=false;
+  $('startBtn').textContent=previous?'新的旅程':'开始旅程';
+  $('resumeBtn').hidden=!previous;
++ titleSaveNotice(snapshot.ok?'':saveReason(snapshot.reason));
+ }
+ function stopClockWitness(){if(clockWitness){clockWitness=false;delete document.body.dataset.clockWitness;}}
+ function stopMistWitness(){if(mistWitness){mistWitness=false;delete document.body.dataset.mistWitness;}}
+@@ -324,7 +386,7 @@ function begin(d){Object.assign(travelWing,createTravelWing());companion.ownedId
+  state.coins=restoreCoins(d?.coins,state);state.research=restoreResearch(d?.research);state.journey=restoreLedger(d?.journey,{newJourney:!d});lastIntentAt=performance.now();
+  if(state.league.banner){state.home.unlocks??={};state.home.unlocks.leagueBanner=true;}
+  escortFx=freshEscort(state.story);syncBuilds();
+- player.x=d?clamp(d.x,-SIZE+3,SIZE-3):ARRIVAL.spawn.x;player.z=d?clamp(d.z,-SIZE+3,SIZE-3):ARRIVAL.spawn.z;player.y=restorePlayerSupport(world,player.x,player.z,d);if(!canWalk(world,player.x,player.z,player.y,.33,HUMAN_CLEARANCE)){const ox=player.x,oz=player.z;let fixed=false;for(let r=.5;r<=9&&!fixed;r+=.5)for(let a=0;a<16&&!fixed;a++){let x=ox+Math.cos(a*Math.PI/8)*r,z=oz+Math.sin(a*Math.PI/8)*r;if(canWalk(world,x,z,ground(x,z),.33,HUMAN_CLEARANCE)){player.x=x;player.z=z;player.y=ground(x,z);fixed=true;}}}player.vy=0;player.safeGround=null;player.yaw=d?.yaw||0;player.bodyYaw=player.yaw;resetLocomotion(player);footContacts=[];player.pitch=d?.pitch??ARRIVAL.spawn.pitch;goals=clamp(state.story.step,0,paths.length-1);visited=new Set(d?.visited||[]);camMode=d?.camMode==='first'?'first':'third';priorWorldCamera=null;firstEyeState.valid=false;navigation=null;navOverlay=[];navTarget=null;phase='world';document.body.dataset.mode='world';syncArrivalGuide();syncStoryBlocking();syncBorderCourier();syncYardPeople();resetCuriosity(companionCuriosity,true);if(arrivalBonded(state.arrival))Object.assign(companion,{x:player.x,z:player.z,y:player.y,yaw:player.yaw,hideGeometry:true,warpWait:0,stuck:0,motion:0});sound.unlock();sound.scene(areaAt(player.x,player.z));syncBuilds();$('start').hidden=true;setPartner();setQuest();viewMode();save();canvas.focus({preventScroll:true});if(d)toast('旅行记录已恢复。');else{if(Number.isFinite(arrivalRevealAt)){arrivalRevealAt=performance.now();document.body.dataset.arrivalReveal='true';}document.body.classList.remove('arrival-fade');void document.body.offsetWidth;document.body.classList.add('arrival-fade');setTimeout(()=>document.body.classList.remove('arrival-fade'),900);}
++ player.x=d?clamp(d.x,-SIZE+3,SIZE-3):ARRIVAL.spawn.x;player.z=d?clamp(d.z,-SIZE+3,SIZE-3):ARRIVAL.spawn.z;player.y=restorePlayerSupport(world,player.x,player.z,d);if(!canWalk(world,player.x,player.z,player.y,.33,HUMAN_CLEARANCE)){const ox=player.x,oz=player.z;let fixed=false;for(let r=.5;r<=9&&!fixed;r+=.5)for(let a=0;a<16&&!fixed;a++){let x=ox+Math.cos(a*Math.PI/8)*r,z=oz+Math.sin(a*Math.PI/8)*r;if(canWalk(world,x,z,ground(x,z),.33,HUMAN_CLEARANCE)){player.x=x;player.z=z;player.y=ground(x,z);fixed=true;}}}player.vy=0;player.safeGround=null;player.yaw=d?.yaw||0;player.bodyYaw=player.yaw;resetLocomotion(player);footContacts=[];player.pitch=d?.pitch??ARRIVAL.spawn.pitch;goals=clamp(state.story.step,0,paths.length-1);visited=new Set(d?.visited||[]);camMode=d?.camMode==='first'?'first':'third';priorWorldCamera=null;firstEyeState.valid=false;navigation=null;navOverlay=[];navTarget=null;phase='world';document.body.dataset.mode='world';syncArrivalGuide();syncStoryBlocking();syncBorderCourier();syncYardPeople();resetCuriosity(companionCuriosity,true);if(arrivalBonded(state.arrival))Object.assign(companion,{x:player.x,z:player.z,y:player.y,yaw:player.yaw,hideGeometry:true,warpWait:0,stuck:0,motion:0});sound.unlock();sound.scene(areaAt(player.x,player.z));syncBuilds();$('start').hidden=true;setPartner();setQuest();viewMode();const saved=save();if(saved)canvas.focus({preventScroll:true});if(d&&saved)toast('旅行记录已恢复。');else{if(Number.isFinite(arrivalRevealAt)){arrivalRevealAt=performance.now();document.body.dataset.arrivalReveal='true';}document.body.classList.remove('arrival-fade');void document.body.offsetWidth;document.body.classList.add('arrival-fade');setTimeout(()=>document.body.classList.remove('arrival-fade'),900);}
+ }
+ 
+ function syncArrivalGuide(){
+@@ -3065,7 +3127,7 @@ function updateAnimals(dt){for(const w of WILD){
+    canRejoin:(a,p)=>{const yaw=p.yaw,dx=a.x-p.x,dz=a.z-p.z;return dx*Math.sin(yaw)-dz*Math.cos(yaw)<-8.2||Math.hypot(dx,dz)>18;}
+  });
+ }
+-function render(t){const prepStart=performance.now();const elapsed=t-last;let dt=simulationDelta(t,last,document.hidden);last=t;time+=dt;updateFieldReveal();if(releaseGrottoGate(grottoFx,time))syncBuilds();if(Number.isFinite(archiveRelease)&&time>=archiveRelease){archiveRelease=-Infinity;syncBuilds();}ledgerTick(state?.journey,phase,elapsed,{visible:!document.hidden,active:t-lastIntentAt<45000||keys.size>0,busyBattle:!!battleUi?.working,free:freeRoamSession()});if(document.hidden){requestAnimationFrame(render);return;}if(fieldAssist?.care&&!fieldAssist.committed&&phase!=='world')fieldAssist=null;if((phase==='start'||phase==='panel')&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)){requestAnimationFrame(render);return;}if(phase==='dialog'&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)&&t-lastCanvasDraw<(renderer.tier===0?120:70)){requestAnimationFrame(render);return;}lastDrawPhase=phase;lastCanvasDraw=t;if(state){const active=t-lastIntentAt<45000||keys.size>0,homeDt=homeActiveTime(phase,dt,{visible:!document.hidden,active,busyBattle:!!battleUi?.working});if(homeDt>0){tickHome(state.home,homeDt);if(phase==='world'&&tickRanch(state,homeDt))save();}}if(phase==='battle'&&battleUi){resetLocomotion(player,true);let scene=orientArenaStageScene(arenaFrame(battleUi.g,battleUi.fx,time,battleUi.plan,canvas.clientWidth/Math.max(1,canvas.clientHeight),(performance.now()-battleUi.enteredAt)/1000,canvas.clientHeight,Number.isFinite(battleUi.resultAt)?(performance.now()-battleUi.resultAt)/1000:null),battleArenaKey);renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;const atmosphere=habitatEnvironment(ambience(battleWild.x,battleWild.z),battleArenaKey);if(scene.lights.length)atmosphere.localLights=[...scene.lights,...(atmosphere.localLights||[])].slice(0,4);renderer.draw(scene.camera,atmosphere,scene.items,scene.shadows);requestAnimationFrame(render);return;}for(const step of simulationSteps(dt,.04))input(step);
++function render(t){const prepStart=performance.now();const elapsed=t-last;let dt=simulationDelta(t,last,document.hidden);last=t;if(saveProblem){requestAnimationFrame(render);return;}time+=dt;updateFieldReveal();if(releaseGrottoGate(grottoFx,time))syncBuilds();if(Number.isFinite(archiveRelease)&&time>=archiveRelease){archiveRelease=-Infinity;syncBuilds();}ledgerTick(state?.journey,phase,elapsed,{visible:!document.hidden,active:t-lastIntentAt<45000||keys.size>0,busyBattle:!!battleUi?.working,free:freeRoamSession()});if(document.hidden){requestAnimationFrame(render);return;}if(fieldAssist?.care&&!fieldAssist.committed&&phase!=='world')fieldAssist=null;if((phase==='start'||phase==='panel')&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)){requestAnimationFrame(render);return;}if(phase==='dialog'&&lastDrawPhase===phase&&Number.isFinite(lastCanvasDraw)&&t-lastCanvasDraw<(renderer.tier===0?120:70)){requestAnimationFrame(render);return;}lastDrawPhase=phase;lastCanvasDraw=t;if(state){const active=t-lastIntentAt<45000||keys.size>0,homeDt=homeActiveTime(phase,dt,{visible:!document.hidden,active,busyBattle:!!battleUi?.working});if(homeDt>0){tickHome(state.home,homeDt);if(phase==='world'&&tickRanch(state,homeDt))save();}}if(phase==='battle'&&battleUi){resetLocomotion(player,true);let scene=orientArenaStageScene(arenaFrame(battleUi.g,battleUi.fx,time,battleUi.plan,canvas.clientWidth/Math.max(1,canvas.clientHeight),(performance.now()-battleUi.enteredAt)/1000,canvas.clientHeight,Number.isFinite(battleUi.resultAt)?(performance.now()-battleUi.resultAt)/1000:null),battleArenaKey);renderer.prepMean=renderer.prepMean*.85+(performance.now()-prepStart)*.15;const atmosphere=habitatEnvironment(ambience(battleWild.x,battleWild.z),battleArenaKey);if(scene.lights.length)atmosphere.localLights=[...scene.lights,...(atmosphere.localLights||[])].slice(0,4);renderer.draw(scene.camera,atmosphere,scene.items,scene.shadows);requestAnimationFrame(render);return;}for(const step of simulationSteps(dt,.04))input(step);
+  if(fieldAssist?.care){
+   if(phase!=='world'||Math.hypot(player.x-fieldAssist.tx,player.z-fieldAssist.tz)>5.0){fieldAssist=null;}
+   else if(!fieldAssist.committed&&time-fieldAssist.start>=TEND_CONTACT){const r=commitCropTend(state,fieldAssist.care);fieldAssist.committed=true;if(r){save();toast(SPECIES[r.pet.species].n+'完成'+r.verb+'，成熟提前 '+r.advance+' 秒。');}else toast('这一株已经不需要照料了。');}
+@@ -3307,7 +3369,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));
+  if(t-uiAt>115){uiAt=t;updateHud();updateSettingsMetrics();}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
+ }
+-function keydown(e){lastIntentAt=performance.now();if(phase==='world'&&e.target?.id==='interaction'&&[' ','enter'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)interact();return;}if(phase==='battle'){if(e.repeat&&[' ','f','r'].includes(e.key.toLowerCase())){e.preventDefault();return;}if(battleUi?.key(e.key.toLowerCase(),e.timeStamp))e.preventDefault();return;}if(e.target?.tagName==='INPUT'||e.target?.tagName==='SELECT')return;let k=e.key.toLowerCase();if(focusedDialogAction(k,e.target,phase==='dialog')){e.preventDefault();if(!e.repeat)e.target.click();return;}if([' ','arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift','e','v','m','p','j','h','escape'].includes(k))e.preventDefault();if(e.repeat&&['e','v','m','p','j','h','escape',' '].includes(k))return;
++function keydown(e){if(saveProblem){if(e.target===$('saveProtectAction')&&['Enter',' '].includes(e.key))return;e.preventDefault();if(e.key==='Tab')$('saveProtectAction').focus({preventScroll:true});return;}lastIntentAt=performance.now();if(phase==='world'&&e.target?.id==='interaction'&&[' ','enter'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)interact();return;}if(phase==='battle'){if(e.repeat&&[' ','f','r'].includes(e.key.toLowerCase())){e.preventDefault();return;}if(battleUi?.key(e.key.toLowerCase(),e.timeStamp))e.preventDefault();return;}if(e.target?.tagName==='INPUT'||e.target?.tagName==='SELECT')return;let k=e.key.toLowerCase();if(focusedDialogAction(k,e.target,phase==='dialog')){e.preventDefault();if(!e.repeat)e.target.click();return;}if([' ','arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift','e','v','m','p','j','h','escape'].includes(k))e.preventDefault();if(e.repeat&&['e','v','m','p','j','h','escape',' '].includes(k))return;
+  if(phase==='dialog'){if(dialog?.replyPending){if(!e.repeat&&k==='escape'){e.preventDefault();leaveArrivalReply();}else if(!e.repeat&&['1','2'].includes(k)){e.preventDefault();chooseArrivalAnswer(ARRIVAL_CHOICES[Number(k)-1]?.id);}else if((k==='e'||k==='enter')&&e.target===$('friendChoices')){e.preventDefault();}else if(!e.repeat&&k===' '&&e.target?.dataset?.arrivalAnswer){e.preventDefault();chooseArrivalAnswer(e.target.dataset.arrivalAnswer);}return;}if(k==='e'||k==='enter'||k==='escape'&&dialog?.wildMeeting){e.preventDefault();if(!e.repeat)nextDialog();}return}
+  if(phase==='panel'){if(k==='escape'||k==='m'||k==='p'||k==='b')closePanel();return}
+  if(phase!=='world')return;stopClockWitness();stopMistWitness();skipArrivalReveal();
+@@ -3316,12 +3378,17 @@ function keydown(e){lastIntentAt=performance.now();if(phase==='world'&&e.target?
+  if(ridgeRide){if(k==='v'){camMode=camMode==='third'?'first':'third';viewMode();save();}return;}
+  if(k==='e')interact();if(k==='v'){camMode=camMode==='third'?'first':'third';viewMode();save()}if(k==='m')showMap();if(k==='p')team();if(k==='b')bagPanel();if(k==='j')journal();if(k==='h')help();if(k===' '&&Math.abs(player.y-supportHeight(world,player.x,player.z,player.y+.1))<.05){player.vy=5.4;player.jumpLaunch=true;}}
+ function keyup(e){keys.delete(e.key.toLowerCase())}
+-addEventListener('resize',()=>{lastCanvasDraw=-Infinity;});addEventListener('pointerdown',()=>{lastIntentAt=performance.now();if(phase==='world'){stopClockWitness();stopMistWitness();skipArrivalReveal();}},{passive:true,capture:true});addEventListener('keydown',keydown);addEventListener('keyup',keyup);addEventListener('blur',()=>keys.clear());addEventListener('beforeunload',save);
++addEventListener('resize',()=>{lastCanvasDraw=-Infinity;});addEventListener('pointerdown',()=>{lastIntentAt=performance.now();if(phase==='world'){stopClockWitness();stopMistWitness();skipArrivalReveal();}},{passive:true,capture:true});addEventListener('keydown',keydown);addEventListener('keyup',keyup);addEventListener('blur',()=>keys.clear());addEventListener('beforeunload',()=>{save();});
++addEventListener('pagehide',()=>{save();const lease=saveLease;saveLease=null;lease?.release();});
++addEventListener('pageshow',e=>{if(e.persisted&&state&&!saveLease)showSaveProblem('conflict');});
++addEventListener('storage',e=>{if(!state||!saveLease||(e.key!==saveJournal.guardKey&&e.key!==null))return;const r=saveJournal.status();if(!r.ok)showSaveProblem(r.reason);});
++$('saveProtectAction').onclick=()=>{if(saveProblem==='conflict'){location.reload();return;}save(true);};
++addEventListener('focusin',e=>{if(saveProblem&&e.target!==$('saveProtectAction'))$('saveProtectAction').focus({preventScroll:true});});
+ canvas.addEventListener('pointerdown',e=>{if(phase!=='world')return;skipArrivalReveal();drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})});canvas.addEventListener('pointermove',e=>{if(!drag||phase!=='world')return;player.yaw+=(e.clientX-drag.x)*.005;player.pitch=clamp(player.pitch-(e.clientY-drag.y)*.004,-1.1,1.05);drag.x=e.clientX;drag.y=e.clientY});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+ $('interaction').onclick=e=>{e.preventDefault();if(phase==='world'&&!ridgeRide&&!$('interaction').hidden){interact();if(phase==='world')canvas.focus({preventScroll:true});}};
+ $('crewDots').onclick=e=>{const id=e.target.closest('[data-hud-pet]')?.dataset.hudPet;if(id&&phase==='world'&&!ridgeRide){teamSelection=id;team(true);}};
+ $('questFocusBtn').onclick=()=>{if(phase==='world'&&!ridgeRide){const next=$('questFocusBtn').dataset.focus;if(questQuickFocus(state,true).enabled&&chooseTravelFocus(next)){navigationTick(performance.now());updateHud();canvas.focus({preventScroll:true});}}};
+-$('startBtn').onclick=()=>{if(!select)return;if(readSave()&&!confirmNew){confirmNew=true;$('startBtn').textContent='确认开始新档';toast('已有旅行记录。若确认新档，将保存新旅程并替换当前继续入口。');return;}begin(null)};$('resumeBtn').onclick=()=>{let d=readSave();if(d)begin(d)};$('viewBtn').onclick=()=>{if(phase==='world'){skipArrivalReveal();camMode=camMode==='third'?'first':'third';viewMode();save();canvas.focus()}};$('bagBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)bagPanel();};$('mapBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)showMap()};$('journalBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)journal()};$('teamBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)team()};$('helpBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)help()};$('closePanel').onclick=closePanel;$('dialogNext').onclick=nextDialog;$('dialogAction').onclick=()=>{let f=dialogAction;if(f)f()};$('touchE').onclick=interact;
++$('startBtn').onclick=()=>enterJourney('new');$('resumeBtn').onclick=()=>enterJourney('resume');$('viewBtn').onclick=()=>{if(phase==='world'){skipArrivalReveal();camMode=camMode==='third'?'first':'third';viewMode();save();canvas.focus()}};$('bagBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)bagPanel();};$('mapBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)showMap()};$('journalBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)journal()};$('teamBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)team()};$('helpBtn').onclick=()=>{if(phase==='world'&&!ridgeRide)help()};$('closePanel').onclick=closePanel;$('dialogNext').onclick=nextDialog;$('dialogAction').onclick=()=>{let f=dialogAction;if(f)f()};$('touchE').onclick=interact;
+ for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();skipArrivalReveal();keys.add(b.dataset.key);b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.key)}
+ document.body.dataset.mode='start';
+ try{world=createWorld();for(const a of NPC)a.y=stepSupportHeight(world,a.x,a.z,a.y);for(const w of WILD){if(w.story||w.story2||w.story2Friend||w.landmark||w.id==='canyon-sandback')continue;ensureFieldSpawn(w,(x,z)=>canWalk(world,x,z,ground(x,z),fieldActorRadius(w))&&!roomAt(world,x,z)&&(w.species!=='reedfin'||!pondAt(w.hx,w.hz)||pondAt(x,z)?.id===pondAt(w.hx,w.hz)?.id),ground);}baseSolids=[...world.solids];baseFloors=[...world.floors];renderer=new Renderer(canvas);renderer.setWorld(world.boxes,{layout:worldStaticLayout(renderer),botanicalMaterials:world.botanicalMaterials,vistaCenters:[WIND_VISTA,SUN_PASS_VISTA,SHOULDER_VISTA,VALLEY_RIM_VISTA,RIM_VISTA]});renderer.setLightfield(bakeLightfield(world.boxes,ground,SIZE,768));$('startGraphics').onclick=cycleGraphics;graphicsLabel();makeMap();showStartTitle();requestAnimationFrame(render)}catch(e){$('fatal').textContent='3D 场景无法启动：'+e.message;$('fatal').hidden=false;console.error(e)}
+diff --git a/src/save-journal.mjs b/src/save-journal.mjs
+new file mode 100644
+index 0000000..395e6e9
+--- /dev/null
++++ b/src/save-journal.mjs
+@@ -0,0 +1,88 @@
++// Browser-local single journey. Avoid writing a stale in-memory world over
++// the newest storage record. A separate canonical record protects new saves
++// from already-open older builds that still blindly write the legacy key.
++const FORMAT='longday-guard-v1';
++const own=(g,owner)=>g?.format===FORMAT&&g.owner===owner;
++const integer=n=>Number.isSafeInteger(n)&&n>=0;
++const parse=s=>{try{return s==null?null:JSON.parse(s)}catch{return null}};
++export function saveWriterToken(){
++ return globalThis.crypto?.randomUUID?.()||('page-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
++}
++export function createSaveJournal(storage,key,owner,valid){
++ const guardKey=key+'-guard-v1';
++ let opened=false,revision=-1,pending=null;
++ function inspect(){
++  try{
++   const raw=storage.getItem(guardKey),g=parse(raw);
++   if(g?.format===FORMAT&&typeof g.owner==='string'&&integer(g.revision)&&(g.snapshot===null||valid(g.snapshot))){
++    return {ok:true,kind:g.snapshot===null?'empty':'guard',owner:g.owner,revision:g.revision,snapshot:g.snapshot,stamp:raw};
++   }
++   if(raw!==null)return {ok:false,reason:'corrupt',snapshot:null};
++   const legacy=storage.getItem(key),snapshot=parse(legacy);
++   if(valid(snapshot))return {ok:true,kind:'legacy',owner:null,revision:0,snapshot,stamp:'legacy:'+legacy};
++   // Do not silently destroy a corrupt record with an ordinary Continue or
++   // an unsuspecting "Start" button. Repair/export can be a separate task.
++   if(legacy!==null)return {ok:false,reason:'corrupt',snapshot:null};
++   return {ok:true,kind:'empty',owner:null,revision:0,snapshot:null,stamp:null};
++  }catch{return {ok:false,reason:'storage',snapshot:null};}
++ }
++ function put(next){
++  try{
++   const raw=JSON.stringify(next);pending={raw,revision:next.revision};storage.setItem(guardKey,raw);
++   const actual=storage.getItem(guardKey);
++   if(actual!==raw)return {ok:false,reason:'conflict'};
++   revision=next.revision;opened=true;pending=null;return {ok:true,revision};
++  }catch{return {ok:false,reason:'storage'};}
++ }
++ function claim(expected){
++  const current=inspect();
++  if(!current.ok)return {ok:false,reason:current.reason};
++  if(current.stamp!==expected)return {ok:false,reason:'conflict'};
++  if(current.revision>=Number.MAX_SAFE_INTEGER)return {ok:false,reason:'corrupt'};
++  return put({format:FORMAT,owner,revision:current.revision+1,snapshot:current.snapshot});
++ }
++ function status(){
++  if(!opened)return {ok:false,reason:'conflict'};
++  const current=inspect();
++  if(!current.ok)return {ok:false,reason:current.reason};
++  if(current.owner!==owner)return {ok:false,reason:'conflict'};
++  // A temporary readback error may have followed a successful write.
++  // Accept that exact pending record once the browser can read it again.
++  if(pending&&current.stamp===pending.raw&&current.revision===pending.revision){revision=pending.revision;pending=null;}
++  if(current.revision!==revision)return {ok:false,reason:'conflict'};
++  return {ok:true,revision};
++ }
++ function commit(snapshot){
++  if(!valid(snapshot))return {ok:false,reason:'corrupt'};
++  const active=status();if(!active.ok)return active;
++  if(revision>=Number.MAX_SAFE_INTEGER)return {ok:false,reason:'corrupt'};
++  const result=put({format:FORMAT,owner,revision:revision+1,snapshot});
++  if(!result.ok)return result;
++  // Compatibility mirror only. It is never authoritative again once a
++  // valid guarded snapshot exists, and a mirror failure cannot undo that
++  // successfully verified canonical write.
++  try{storage.setItem(key,JSON.stringify(snapshot))}catch{return {...result,mirror:false}};
++  return {...result,mirror:true};
++ }
++ return {guardKey,inspect,claim,status,commit,owner};
++}
++
++// Modern secure-context browsers provide an actual origin-wide mutex. Keep
++// it for the life of this page, not merely the duration of one save. A
++// second page gets an explicit "busy" result; it must not begin the world.
++// Fallback is a fenced, checked storage record with no atomicity guarantee.
++export function acquireSaveLease(locks,name){
++ if(!locks||typeof locks.request!=='function')return Promise.resolve({ok:true,mode:'fenced',release:()=>{}});
++ return new Promise(resolve=>{
++  let settled=false,unlock=null,released=false;
++  const complete=r=>{if(!settled){settled=true;resolve(r)}};
++  const release=()=>{if(!released){released=true;unlock?.()}};
++  try{
++   Promise.resolve(locks.request(name,{mode:'exclusive',ifAvailable:true},lock=>{
++    if(!lock){complete({ok:false,reason:'busy'});return;}
++    const held=new Promise(r=>{unlock=r;if(released)r()});
++    complete({ok:true,mode:'exclusive',release});return held;
++   })).catch(()=>complete({ok:true,mode:'fenced',release:()=>{}}));
++  }catch{complete({ok:true,mode:'fenced',release:()=>{}});}
++ });
++}
