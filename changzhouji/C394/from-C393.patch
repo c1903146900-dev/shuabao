@@ -1,0 +1,206 @@
+diff --git a/build.mjs b/build.mjs
+index 786b6ef..d5299cd 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -17,3 +17,4 @@ await copyFile('inventory-ui.css','dist/inventory-ui.css');
+ await copyFile('partner-ui.css','dist/partner-ui.css');
+ await copyFile('travel-ui.css','dist/travel-ui.css');
+ await copyFile('care-ui.css','dist/care-ui.css');
++await copyFile('field-ui.css','dist/field-ui.css');
+diff --git a/design/c394-field-hud.md b/design/c394-field-hud.md
+new file mode 100644
+index 0000000..2d61603
+--- /dev/null
++++ b/design/c394-field-hud.md
+@@ -0,0 +1,10 @@
++# C394 · 世界行旅罗盘与随行界面
++
++A coherent game requires its normal play interface to share the language of the menus. C393 browser capture still showed older blue/gray HUD and dense party badges; this candidate extends the original jade ink, aged brass, ivory, and cyan wayfinding used by atlas/dossier/care/command. Informed by contextual navigation and optional tracked pins from official Genshin update 1.2 https://genshin.hoyoverse.com/en/news/detail/103809, but uses existing Longday controls and art; no copied assets or protected music.
++
++- Real carried count in party caption (maximum 8), full capacity visible without another screen, existing own exact buttons and 2 initial deployment rules preserved. With 3+ secondary cards two-column small grouping improves legibility, remaining button retains exact old roster link.
++- Compass and quest card distinguish actual custom pin / story / local guide / free roam using consistent cyan / brass / muted green color. No gameplay nav behavior altered.
++- Field controls, actual interaction bearing, toast, existing portrait and HP/XP, close button use the same frame and type palette. The location stays a text landmark instead of a large decorative overlay. Existing Chinese shortcuts and live world remain visible.
++- Responsive desktop / narrow to be checked in actual isolated preview before completing. No new content or playtime claimed.
++
++Actual browser validation of independently copied saves: initial testing found a null-startup route decoration error that froze RAF/minimap; replaced it with null-safe fieldNavigationKind and explicit null unit check, then a clean new browser load restored minimap and navigation, with no game-script console errors. Narrow 390×844 eight-pet fixture (created in C392 for QA, not natural captures): full 8/8, two-column roster, +4 opened the exact hidden reserve 砂背甲, map selected 暮铃镇 22m and world displayed named cyan route/exit instruction. Final narrow screenshot confirmed E action above rather than overlapping two-row roster, map text single line, interaction still opened center; depositing 钟翅鸟 visibly changed world capacity 8/8→7/8 and badges. Separate actual desktop two-pet canyon save: 2/8 capacity, minimap, off-camera interaction, first-/third-person toggle, actual story guidance switched on with 204m gold route. No source QA data. Final contrast-only gradient darkened further for text over bright sky; recheck the exact final visual in later acceptance if needed.
+diff --git a/field-ui.css b/field-ui.css
+new file mode 100644
+index 0000000..737bf02
+--- /dev/null
++++ b/field-ui.css
+@@ -0,0 +1,83 @@
++/* LONGDAY · field navigation, real party capacity, and quiet contextual
++   controls. Match the companion dossier, atlas, inventory and battle ink.
++   All existing shortcut IDs, timing, range and camera behaviors remain. */
++.hud{--field-ink:#19333bdc;--field-ink-deep:#112b34df;--field-trim:#b4b78f85;--field-ivory:#f3e7ce;--field-muted:#b9d0c0;--field-brass:#ead29f}
++.hud.top .world-heading::before{background:radial-gradient(ellipse at 20% 35%,#142d35bd 0%,#142d355e 52%,transparent 78%)}
++.hud.top .location{border-left:2px solid #dfc08bb8;text-shadow:0 1px 5px #0c2029,0 2px 10px #182d35}
++.hud.top .location #place{color:#fff3d8}.hud.top .location #daylight{color:#dce9dd}
++#questHud.quest{background:linear-gradient(90deg,#18363ee4,#1e383eb5 72%,#18333b25);border-left-color:#d1bb84;border-radius:2px 6px 6px 2px}
++#questHud.quest small{color:#e2cca0}#questHud.quest b{color:#f8ecd4}#questHud.quest span{color:#d1e0d4}
++#questHud.quest .quest-gem{background:#e4c78f}
++#questHud.quest.optional-objective{border-left-color:#a8d3be}#questHud.quest.optional-objective small{color:#b8e0c7}#questHud.quest.optional-objective .quest-gem{background:#b8dbc4}
++#questHud.quest.manual-objective{border-left-color:#9fdce4}#questHud.quest.manual-objective small{color:#b4e4ec}#questHud.quest.manual-objective .quest-gem{background:#a2e1e9}
++#questHud.quest-focus-only{border:1px solid #a7c5b285;border-left:2px solid #a5d3b7;background:#19343fd9;border-radius:4px;padding:5px 7px}
++#questHud .quest-focus>span{color:#c4dfcd!important}
++#questHud #questFocusBtn{border:1px solid #a5bea185;color:#f4e8ca;background:#2d4b4b;border-radius:4px;font-size:11px;padding:5px 8px}
++#questHud #questFocusBtn:hover{border-color:#ebd0a0;background:#405b52}
++.hud.compass .mini{background:#203b40;border:2px solid #efd4a1;box-shadow:0 0 0 3px #243d3ad1,0 0 0 4px #c4b58c90,0 7px 24px #0b242d60}
++.hud.compass .mini::before{box-shadow:inset 0 0 9px #122f348c;pointer-events:none}
++.hud.compass .mini>b{background:#17363bce;color:#f2e4c6;border:1px solid #d9c08e76;border-radius:50%;font-size:10px}
++.hud.compass .map-label{color:#f4e3c2}
++.hud.compass #distance{background:#17343bdf;border:1px solid #a5b6a46b;border-radius:4px;color:#c5d9ca;padding:4px 8px}
++.hud.compass #distance[data-nav-kind=pin]{border-color:#9cdce28c;color:#b6e5ed}
++.hud.compass #distance[data-nav-kind=story]{border-color:#e7c38a8c;color:#f5dcaa}
++.hud.compass #distance[data-nav-kind=local]{border-color:#a3cfae8c;color:#d2e7cc}
++.hud.compass .quick-map,.hud.toolbox .pill{border:1px solid #a6b9a87e;border-radius:5px;background:linear-gradient(140deg,#243f44ee,#17333edd);box-shadow:0 4px 14px #0b263b45;color:#f7ead1}
++.hud.compass .quick-map:hover,.hud.toolbox .pill:hover{background:linear-gradient(130deg,#466054,#2d4949);border-color:#ead29f}
++.hud.compass .quick-map svg,.hud.toolbox svg,.hud .party-open svg{color:#bfd2b9}
++.hud kbd{background:#122d35d1;color:#f0e0bd;border:1px solid #a0b5a77a;border-radius:3px;font-weight:700}
++#partnerHud.hud{background:radial-gradient(ellipse at 14% 42%,#61765e35,transparent 65%),linear-gradient(140deg,#26454ae9,#18343ddd);border:1px solid #a4bda773;border-radius:6px;box-shadow:0 7px 24px #0b252d6b;gap:7px}
++#partnerHud.hud .party-caption{border-bottom-color:#a8bca54b;padding:0 0 5px;color:#bcd1bb;letter-spacing:.025em}
++.field-party-label{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap}
++.field-party-label b{font-size:10px;letter-spacing:0;color:#e7d4a5;padding:1px 5px;border:1px solid #c1b98e70;background:#233d3f;border-radius:3px}
++#partnerHud[data-carried-full=true] .field-party-label b{color:#f7d59a;border-color:#e2c17f;background:#5f563c85}
++#partnerHud.hud .party-open{color:#f3e2bf;padding:3px 4px;white-space:nowrap}
++#partnerHud.hud .portrait{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--pet-color,#8aa69b) 35%,#2b474a),#1d353b 80%);border:1px solid #bcc3a17e;border-radius:5px}
++#partnerHud.hud .partner-info b{color:#f9eace}
++#partnerHud.hud .partner-info span{color:#e4c792}
++#partnerHud.hud .partner-info small{color:#c4d9d0}
++#partnerHud.hud .health{background:#123139;border:1px solid #8cae9d59;border-radius:3px;height:8px}
++#partnerHud.hud .health i{background:linear-gradient(90deg,#83bba7,#c1d8ac);border-radius:2px}
++#partnerHud.hud .xp-track{background:#122e34;border-radius:2px}
++#partnerHud.hud .xp-track i{background:#dabf86}
++#partnerHud.hud .crew-dots{gap:4px}
++#partnerHud.hud .crew-dots[data-count="1"]{grid-template-columns:1fr}
++#partnerHud.hud .crew-dots[data-count="2"]{grid-template-columns:1fr 1fr}
++#partnerHud.hud .crew-dots[data-count="3"],#partnerHud.hud .crew-dots[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
++#partnerHud.hud .hud-crew-pet{background:linear-gradient(140deg,#39544d,#29434a);border:1px solid #8fac9a73;border-radius:4px;padding:4px 5px;font-size:11px;min-height:34px;color:#eadfc1}
++#partnerHud.hud .hud-crew-pet:hover{border-color:#e1c58d;background:#455e50}
++#partnerHud.hud .hud-crew-pet.fainted{color:#e4c0b5;border-color:#b481746b;background:#4b4042}
++#partnerHud.hud .hud-crew-type{border:1px solid #b5c4a15e;border-radius:3px}
++#partnerHud.hud .hud-crew-pet i{border-radius:2px;background:linear-gradient(90deg,#99c7a6 var(--health),#17333b var(--health))}
++#partnerHud.hud .hud-crew-more{background:#233f43;border-style:dashed;justify-content:center;color:#d5c7a1}
++#interaction.interact{border:1px solid #c4c7a29e;background:linear-gradient(115deg,#293f42ef,#17343cee);border-radius:6px;box-shadow:0 7px 22px #0b252e66;color:#f5ebd1}
++#interaction.interact kbd{border:1px solid #e4d0a7;color:#173139;background:linear-gradient(140deg,#f3e1b5,#c8b78e);border-radius:4px}
++#interaction.interact .interact-copy small{color:#c0d8c7}
++#interaction.interact.off-camera{background:linear-gradient(115deg,#3f4c40ec,#243c3fe9);border-color:#dcc597b0}
++#interaction.interact.off-camera .interact-copy small{color:#ebd49f}
++#toast.notice{background:#1c3b42f2;color:#f9e6bf;border:1px solid #d7bc84b0;border-radius:5px;box-shadow:0 5px 20px #102b345c}
++#onboardingHint{background:#26464bea;border:1px solid #b4c8af91;border-radius:5px;color:#f2e6ce}
++#panel #closePanel{border:1px solid #a6b7a57c;border-radius:5px;background:#214047;color:#f0e2c5}
++#panel #closePanel:hover{background:#405c52;border-color:#e9d3a0}
++@media(max-width:650px){
++ #partnerHud.hud{width:216px;gap:5px;padding:7px}
++ #partnerHud.hud .party-caption{font-size:10px;gap:2px;padding-bottom:3px}
++ .field-party-label{gap:3px}.field-party-label b{font-size:9px;padding:1px 3px}
++ #partnerHud.hud .party-open{font-size:10px;gap:2px;padding:2px}
++ #partnerHud.hud .party-open svg{width:12px;height:12px}
++ #partnerHud.hud .hud-crew-pet{min-height:30px;padding:3px 4px;gap:4px}
++ #partnerHud.hud .hud-crew-type{width:20px;height:20px}
++ #partnerHud.hud .hud-crew-pet b{font-size:10px}
++ #partnerHud.hud .hud-crew-pet small{font-size:9px}
++ .hud.compass #distance{max-width:96px;font-size:9px;padding:3px 4px}
++ #interaction.interact{max-width:min(360px,90vw);gap:6px;padding:6px 8px}
++}
++@media(max-width:650px){.hud.compass .quick-map span{white-space:nowrap}.hud.compass .quick-map kbd{display:none}.hud.compass .quick-map{justify-content:center;gap:5px;min-height:31px;padding:5px 6px}}
++/* In the full-roster narrow layout lift the contextual action away from the
++   two-row roster so neither the interact button nor the party shortcut is
++   visually or physically covered. */
++@media(max-width:650px){
++ #game:has(#crewDots[data-count="3"],#crewDots[data-count="4"]) #interaction.interact{bottom:max(32%,270px)}
++}
++/* Readable even when the quest is against bright, open sky. */
++#questHud.quest:not(.quest-focus-only){background:linear-gradient(90deg,#18363eea,#1e383ed6 78%,#18333baf)}
+diff --git a/index.html b/index.html
+index a4d9f02..9d60b65 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="stylesheet" href="field-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+@@ -11,7 +11,7 @@
+ <header class="hud top"><div class="world-heading"><div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M20 2 37 12v16L20 38 3 28V12Z" stroke="currentColor" stroke-width="2"/><path d="M20 8v24M8 20h24M20 20l8-9" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="currentColor"/></svg></span><div><strong>长昼纪</strong><small>LONGDAY CHRONICLES</small></div></div><div class="location"><span class="region-kicker">暮色边境 · 旅途</span><span id="place">暮铃镇</span><small id="daylight">暮光 · 宜于探索</small></div></div></header>
+ <div class="hud quest" id="questHud"><div class="quest-gem" aria-hidden="true"></div><div class="quest-info"><small id="questKicker">第一章 · 未曾响起的晨钟</small><b id="questTitle">与镇广场的洛汶交谈</b><span id="questSub">钟楼就在前方，跟随小地图上的金色标记。</span></div><div class="quest-focus" id="questFocus" hidden><span id="questFocusStatus">自由探索</span><button type="button" id="questFocusBtn">追踪主线</button></div></div>
+ <div class="hud compass"><div class="map-label"><span class="nav-diamond"></span> 地域罗盘</div><div class="mini"><canvas id="minimap" width="156" height="156" aria-label="地区小地图"></canvas><b>北</b></div><span id="distance"></span><button id="mapBtn" class="quick-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15M15 6v15"/></svg><span>打开地图</span><kbd>M</kbd></button></div>
+-<aside class="hud partner" id="partnerHud"><div class="party-caption"><span>随行伙伴</span><button id="teamBtn" class="party-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 12 4l7 8-7 8Zm7-8v16M5 12h14"/></svg><span>伙伴档案</span><kbd>P</kbd></button></div><div class="lead-row"><div class="portrait" id="partnerIcon" aria-hidden="true"></div><div class="partner-info"><div><b id="partnerName">伙伴</b><span id="partnerLevel">Lv. 1</span></div><div class="health"><i id="hpbar"></i></div><small id="partnerNote">随行中</small><div class="xp-track"><i id="xpbar"></i></div></div></div><div id="crewDots" class="crew-dots" aria-label="其余随行伙伴"></div></aside>
++<aside class="hud partner" id="partnerHud"><div class="party-caption"><span class="field-party-label">随行伙伴 <b id="fieldCarryCount" aria-label="随身容量">0/8</b></span><button id="teamBtn" class="party-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 12 4l7 8-7 8Zm7-8v16M5 12h14"/></svg><span>伙伴档案</span><kbd>P</kbd></button></div><div class="lead-row"><div class="portrait" id="partnerIcon" aria-hidden="true"></div><div class="partner-info"><div><b id="partnerName">伙伴</b><span id="partnerLevel">Lv. 1</span></div><div class="health"><i id="hpbar"></i></div><small id="partnerNote">随行中</small><div class="xp-track"><i id="xpbar"></i></div></div></div><div id="crewDots" class="crew-dots" aria-label="其余随行伙伴"></div></aside>
+ <nav class="hud toolbox" aria-label="游戏快捷操作"><button id="bagBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5V3h6v2M6 6h12l2 14H4ZM6 10h12M10 11v5h4v-5"/></svg><span>行囊</span><kbd>B</kbd></button><button id="journalBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h13a2 2 0 0 1 2 2v15H7a2 2 0 0 1-2-2ZM5 17h15M9 7h7M9 11h5"/></svg><span>旅行手记</span><kbd>J</kbd></button><button id="viewBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg><span id="viewLabel">第三人称</span><kbd>V</kbd></button><button id="helpBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.1a2.6 2.6 0 0 1 5 .8c0 1.9-2.6 2.4-2.6 4M12 17h.01"/></svg><span>操作设置</span></button></nav>
+ <div class="reticle" id="reticle" hidden></div><button type="button" class="interact" id="interaction" hidden aria-labelledby="interactionText interactionBearing"><kbd>E</kbd><span class="interact-copy"><b id="interactionText"></b><small id="interactionBearing"></small></span></button>
+ <aside class="hud onboarding-hint" id="onboardingHint" hidden><b id="onboardingTitle"></b><span id="onboardingText"></span></aside>
+diff --git a/lab/field-hud-check.mjs b/lab/field-hud-check.mjs
+new file mode 100644
+index 0000000..1f8fb69
+--- /dev/null
++++ b/lab/field-hud-check.mjs
+@@ -0,0 +1,16 @@
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {fieldNavigationKind} from '../src/travel-focus.mjs';
++const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8'),css=readFileSync(new URL('../field-ui.css',import.meta.url),'utf8');
++assert.equal((html.match(/id="fieldCarryCount"/g)||[]).length,1);
++assert(html.includes('field-ui.css'));
++assert(main.includes("cap.textContent=count+'/'+CARRY_CAPACITY"));
++assert(main.includes("dataset.carriedFull=String(count===CARRY_CAPACITY)"));
++assert(main.includes('dataset.navKind=fieldNavigationKind(state,activeGuide)'));
++assert.equal(fieldNavigationKind(null),'free');
++assert.equal(fieldNavigationKind({story:{done:false},travelFocus:'story'}),'story');
++assert.equal(fieldNavigationKind({story:{done:false},travelFocus:'free',waypoint:{x:0,z:0}}),'pin');
++assert.equal(fieldNavigationKind({story:{done:true},travelFocus:'free'},{title:'附近地标'}),'local');
++assert(css.includes('data-nav-kind=pin')&&css.includes('data-nav-kind=story')&&css.includes('data-carried-full=true'));
++assert(css.includes('data-count="4"')&&css.includes('max-width:650px')&&css.includes('#interaction.interact.off-camera'));
++console.log('Real carried limit, current mark versus story and responsive original HUD styling wired to existing UI.')
+diff --git a/src/main.mjs b/src/main.mjs
+index d4e8a51..49af313 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -146,7 +146,7 @@ import {HARBOR_YARD,BOATS,berthState,berthAction,berthModels,berthJournal} from
+ import {ISLAND,islandAt,islandModels} from './coast-island.mjs';
+ import {islandState,surveyIsland} from './island-survey.mjs';
+ import {localGuide} from './explore-guide.mjs';
+-import {restoreTravelFocus,travelFocus,travelFocusLocked,storyTracking,manualTracking,storyGuidance,setTravelFocus,navigationCaption,questQuickFocus} from './travel-focus.mjs';
++import {fieldNavigationKind,restoreTravelFocus,travelFocus,travelFocusLocked,storyTracking,manualTracking,storyGuidance,setTravelFocus,navigationCaption,questQuickFocus} from './travel-focus.mjs';
+ import {availableStations,travelPlan} from './travel.mjs';
+ import {CH2_TITLE,CH2,CH2_NPC,CH2_WILDS,CH2_PLANS,CH2_ANALYSIS,CH2_SITE_LINES,restoreChapter2,ch2Active,ch2At,ch2Goal,ch2Guide,beginChapter2,advanceChapter2,ch2Analyze,previewChapter2,chooseChapter2,claimChapter2,ch2WildVisible,ch2SiteVisible,chapter2Offer,chapter2Talk} from './chapter2.mjs';
+ import {chapter2Models,chapter2Lights} from './chapter2-world.mjs';
+@@ -269,7 +269,7 @@ function readSave(){try{let d=JSON.parse(localStorage.getItem(saveKey));if(d?.v!
+ function save(){if(!state||phase==='start')return;try{const loc=ridgeDurablePosition(ridgeRide,player);localStorage.setItem(saveKey,JSON.stringify({v:1,rigRev:1,...state,x:loc.x,z:loc.z,y:supportHeight(world,loc.x,loc.z,loc.y+.1),yaw:player.yaw,pitch:player.pitch,camMode,goals,visited:[...visited]}));}catch{}}
+ function lead(){return state?.party?.find(living)||state?.party?.[0];}
+ let portraitKey='';
+-function setPartner(){if(state){document.body.dataset.arrivalEarly=String(arrivalActive(state.arrival)&&state.arrival.step<2);$('partnerHud').hidden=!arrivalBonded(state.arrival);$('bagBtn').hidden=!arrivalBonded(state.arrival);}const roster=worldRoster(state?.party);let u=roster.lead;if(!u)return;$('partnerName').textContent=rosterName([...state.party,...state.box],u);$('partnerLevel').textContent='Lv. '+u.level;
++function setPartner(){if(state){document.body.dataset.arrivalEarly=String(arrivalActive(state.arrival)&&state.arrival.step<2);$('partnerHud').hidden=!arrivalBonded(state.arrival);$('bagBtn').hidden=!arrivalBonded(state.arrival);}const roster=worldRoster(state?.party);const count=state?.party?.length||0,cap=$('fieldCarryCount');cap.textContent=count+'/'+CARRY_CAPACITY;cap.setAttribute('aria-label','随身容量 '+count+'/'+CARRY_CAPACITY);$('partnerHud').dataset.carriedFull=String(count===CARRY_CAPACITY);$('crewDots').dataset.count=String(Math.min(roster.others.length,4));let u=roster.lead;if(!u)return;$('partnerName').textContent=rosterName([...state.party,...state.box],u);$('partnerLevel').textContent='Lv. '+u.level;
+  if(portraitKey!==u.species){portraitKey=u.species;$('partnerIcon').replaceChildren(portrait(u.species,80,70));$('partnerIcon').style.setProperty('--pet-color',ELEM[u.element]||'#a8bfc2');}
+  $('hpbar').style.width=clamp(u.hp/u.maxHp*100,0,100)+'%';$('xpbar').style.width=clamp(u.xp/xpNeed(u)*100,0,100)+'%';$('partnerNote').textContent=u.hp+'/'+u.maxHp+(u.hp<=0?' · 倒下，需休整':' 生命');$('crewDots').hidden=!roster.others.length;$('crewDots').innerHTML=roster.others.slice(0,3).map(p=>'<button class="hud-crew-pet'+(p.hp<=0?' fainted':'')+'" data-hud-pet="'+p.id+'" aria-label="'+rosterName([...state.party,...state.box],p)+' '+p.hp+'/'+p.maxHp+' 生命'+(p.hp<=0?'，倒下，需要休整':'')+'，打开伙伴档案"><span class="hud-crew-type" style="--pet-color:'+ELEM[p.element]+'">'+elementIcon(p.element,16)+'</span><span><b>'+rosterName([...state.party,...state.box],p)+'</b><small>'+(p.hp<=0?'倒下 · ':'')+p.hp+'/'+p.maxHp+'</small><i style="--health:'+Math.round(p.hp/p.maxHp*100)+'%"></i></span></button>').join('')+(roster.others.length>3?'<button class="hud-crew-pet hud-crew-more" data-hud-pet="'+roster.others[3].id+'">+'+(roster.others.length-3)+' 位 · 档案</button>':'');}
+ function cardArt(id){let c=document.createElement('canvas');c.width=100;c.height=50;c.className='pixels';const g=c.getContext('2d'),p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};p(19,43,62,4,'#182c2e');if(id==='ember'){p(28,17,43,24,'#d4744c');p(16,15,33,23,'#e59b65');p(18,11,8,9,'#9c5143');p(39,11,8,9,'#9c5143');p(16,32,10,7,'#f3c295');p(68,22,13,9,'#b95848');p(79,17,8,12,'#ffc269');p(24,23,4,4,'#263342');p(29,34,8,9,'#74605a');p(57,34,8,9,'#74605a')}else if(id==='brook'){p(30,21,42,20,'#67acc1');p(16,20,31,20,'#88cee0');p(44,7,27,25,'#a6e4e5');p(49,10,8,7,'#e8f9f3');p(16,30,12,7,'#d4e5d8');p(24,25,4,4,'#263342');p(69,31,16,5,'#81c0cb');p(29,35,8,8,'#5795a6');p(58,35,8,8,'#5795a6')}else{p(31,18,42,23,'#89aa66');p(16,17,32,23,'#a5c283');p(24,7,6,12,'#876744');p(38,6,5,12,'#876744');p(17,4,15,7,'#548955');p(35,2,15,9,'#a9cb73');p(25,26,4,4,'#263342');p(18,32,12,6,'#c2d49b');p(71,27,12,10,'#a5c283');p(32,35,7,8,'#77734c');p(59,35,7,8,'#77734c')}return c;}
+@@ -725,7 +725,7 @@ function mentorPreparation(stage,show=true){
+ function progress(event){if(advance(state.story,event)){if(event==='talk:luowen'){requireRouteReview(state.arrival,state.story);beginFarewell(state.story,state.arrival);}syncStoryBlocking();setQuest();save();toast(state.story.done?'第一章完成：获得旅行许可。':'主线更新 · '+paths[goals].n);if(state.story.done){ledgerChapter(state.journey);state.capture+=3;earnCoins(state,12);if(!Number.isFinite(storyFx.ring))bellCelebration=time;save();}return true}return false}
+ const updateHud=()=>{if(contractFieldUntil&&(phase!=='world'||performance.now()>=contractFieldUntil))hideContractFieldReward();let p=areaAt(player.x,player.z),n=NAMES[p],island=islandAt(player.x,player.z),league=leagueAt(player.x,player.z),room=roomAt(world,player.x,player.z),clockTop=clockTerraceAt(world,player.x,player.z,player.y),lake=lakeReserve(player.x,player.z)&&player.y>=LAKE_LAYOUT.deck-.18,canyon=canyonAt(player.x,player.z),garden=gardenAt(player.x,player.z),grotto=grottoAt(player.x,player.z),balcony=balconyAt(world,player);$('place').textContent=rootHollowAt(player.x,player.z)?ROOT_HOLLOW.n:windCutAt(player.x,player.z)?WINDCUT.n:groveAt(player.x,player.z)?DUSK_GROVE.n:surveyAt(player.x,player.z)?OBSERVATORY_APPROACH.n:shadeCourtAt(player.x,player.z)?SHADE_COURT.n:ochreAt(player.x,player.z)?OCHRE.n:amberAt(player.x,player.z)?AMBER.n:orchardAt(player.x,player.z)?ORCHARD.n:northSlopeAt(player.x,player.z)?NORTH_SLOPE.n:eastSaddleAt(player.x,player.z)?EAST_SADDLE.n:meadowAt(player.x,player.z)?MEADOW.n:westAt(player.x,player.z)?WOODLAND.n:silverAt(player.x,player.z)?SILVERFOLD.n:windAt(player.x,player.z)?SOUTHWIND.n:sunHamletAt(player.x,player.z)?(room?.n||(sunHamletInside(player.x,player.z)?SUN_HAMLET.n:'晴穗坡')):ravineAt(player.x,player.z)?RAVINE.n:canopyRimAt(player.x,player.z)&&player.y>7.5?'望雾脊':mistDistance(player.x,player.z)<26?MIST_BASIN.n:canopyAt(player.x,player.z)?CANOPY.n+' · '+(player.y>=CANOPY.deck-.18?(player.x<16.9?'西平台':player.x>24.1?'东平台':'林冠木桥'):'巡林小径'):room?.id===CLINIC.id?CLINIC.n+' · '+(clinicRoom(player.x,player.z)||'前厅'):clockTop?clockTop:island?ISLAND.n:league?LEAGUE.n:lake?LAKE.n:canyon?CANYON.n:trackAt(player.x,player.z)?TRACK.n:coldAt(player.x,player.z)?COLD.n:garden&&(!room||room.openRoof&&player.y>=GARDENS.deck-.2)?GARDENS.n:grotto?GROTTO.n:springAt(player.x,player.z)?'暮泉 · 叠水浅滩':roadAt(player.x,player.z)?LONG_ROAD.n:homeGardenAt(player.x,player.z)?COMPANION_GARDEN.n:state?.home?.claimed&&parcelReserve(player.x,player.z)?PARCEL.n:ranchAt(player.x,player.z)?RANCH.n:ridgeAt(player.x,player.z)?RIDGE.n:arrivalRestArea(player.x,player.z)&&!room?'南坡旅亭':(room||balcony)?.n||n;$('daylight').textContent=rootHollowAt(player.x,player.z)?'暮光 · 古树与苔菌':windCutAt(player.x,player.z)?'暮光 · 燕脊与背风林道':groveAt(player.x,player.z)?'暮夜交界 · 伏木与蓝苔':surveyAt(player.x,player.z)?'灰暮 · 巡路旧刻':shadeCourtAt(player.x,player.z)?'暮昼交界 · 岩荫与花铃':ochreAt(player.x,player.z)?'昼光 · 山岭长风':amberAt(player.x,player.z)?'昼光 · 风蚀岩脊':orchardAt(player.x,player.z)?'昼光 · 暖枝与花影':northSlopeAt(player.x,player.z)?'暮光 · 北林山脊':eastSaddleAt(player.x,player.z)?'岚光 · 林原交界':meadowAt(player.x,player.z)?'暮光 · 灯絮随风':westAt(player.x,player.z)?'静夜 · 绒花与灯翼':silverAt(player.x,player.z)?'银辉 · 白纹山谷':windAt(player.x,player.z)?'暮光 · 风絮草坡':sunHamletAt(player.x,player.z)?'永昼 · '+(room?'檐下歇脚':sunHamletInside(player.x,player.z)?'晴穗村':'暖砂坡地'):ravineAt(player.x,player.z)?'灰暮 · 风蚀裂石与暖色矿脉':canopyRimAt(player.x,player.z)&&player.y>7.5?'暮光 · 灰岩与长风':mistDistance(player.x,player.z)<26?'暮光 · 浅渡与石拱':canopyAt(player.x,player.z)&&player.y>=CANOPY.deck-.18?'暮光 · 林冠风道':clockTop?'暮光 · 高处俯瞰镇街':island?(player.y>=ISLAND.top-.2?'潮雾 · 潮鸣高台':'潮雾 · 白帆石拱'):league?'永昼 · 日廊竞技场':lake?'长夜 · 湖上灯岛':canyon?(player.y>CANYON.deck-.3?'永昼 · 高处引水桥':'永昼 · 红砂峡底'):trackAt(player.x,player.z)?'永昼 · 砂坡石荫':coldAt(player.x,player.z)?(player.z>COLD.gateZ?'永昼 · 凉井冷库':player.z>57?'永昼 · 双渠水庭':'永昼 · 遮阳前厅'):garden&&(!room||room.openRoof&&player.y>=GARDENS.deck-.2)?(player.y>=GARDENS.lookout-.2?'永昼 · 高亭观景台':player.y>=GARDENS.deck-.2?'永昼 · 空中花庭':'永昼 · 北庭街巷'):grotto?(player.y>GROTTO_LAYOUT.base+GROTTO_LAYOUT.top-.2?'遗迹 · 上层回廊':'森林 · 古老水道'):roadAt(player.x,player.z)?'永昼 · 远路候行地':homeGardenAt(player.x,player.z)?'暮光 · 自家伙伴休憩地':state?.home?.claimed&&parcelReserve(player.x,player.z)?'暮光 · 自己布置的庭院':ranchAt(player.x,player.z)?'暮光 · 自愿牧作与资源生长':ridgeAt(player.x,player.z)?(player.y>RIDGE.top-.18?'暮光 · 岭上风台':'暮光 · 山脊栈道'):arrivalRestArea(player.x,player.z)&&!room?'暮色边境 · 暮铃南坡':balcony?n+' · 二层露台':room?n+' · '+(room.upper2&&player.y>=room.upper2.y-.2?'三层观景台':room.upper&&player.y>=room.upper.y-.2?'二层':'室内'):p==='coast'?'潮雾 · 银潮海岸':p==='city'?'永昼 · 城中街巷':p==='sun'?'永昼 · 烈日地带':p==='night'?(state?.story?.choice==='balance'?'长夜 · 微晨星辉':'长夜 · 星辉地带'):p==='forest'?'暮光 · 密林深处':p==='ruin'?'灰暮 · 旧文明遗迹':(state?.story?.done||state?.story?.farewell?.rang||state?.story?.choice&&!isArcV3(state.story)?'暮铃 · 晨钟已复':state?.story?.farewell?'暮光 · 钟楼待鸣':'暮光 · 宜于探索');if(state&&phase==='world'&&rootHollowAt(player.x,player.z)&&markRootHollow(state)){ledgerOptional(state.journey,'root-hollow:found');save();}if(state&&phase==='world'&&windCutAt(player.x,player.z)&&markWindCut(state)){ledgerOptional(state.journey,'wind-cut:found');save();}if(state&&phase==='world'&&groveAt(player.x,player.z)&&markGrove(state)){ledgerOptional(state.journey,'dusk-grove:found');save();}if(state&&phase==='world'&&ochreAt(player.x,player.z)&&markOchre(state)){ledgerOptional(state.journey,'ochre:found');save();}if(state&&phase==='world'&&amberAt(player.x,player.z)&&markAmber(state)){ledgerOptional(state.journey,'amber:found');save();}if(state&&phase==='world'&&orchardAt(player.x,player.z)&&markOrchard(state)){ledgerOptional(state.journey,'orchard:found');save();}if(state&&phase==='world'&&sunHamletInside(player.x,player.z)&&markSunHamlet(state)){ledgerOptional(state.journey,'sunhamlet:found');save();}if(phase==='world')sound.worldScene(room&&!clockTop?'home':p,springAudio(player.x,player.z)&&!room?'spring':ambientFor(p,!!room&&!clockTop));if(!visited.has(p)&&phase==='world'&&!meadowAt(player.x,player.z)&&!westAt(player.x,player.z)&&!silverAt(player.x,player.z)&&!ravineAt(player.x,player.z)){visited.add(p);state.visited=[...visited];processSide();if(p!=='town')toast('发现新地点 · '+n)}
+  if(phase==='world'&&reachedIdeaPin(state?.waypoint,player)){const label=state.waypoint.label;state.waypoint=null;save();if(label)toast('已到达 · '+label);}
+- setQuest();const q=manualTracking(state)?state.waypoint:navTarget&&navTarget.color==='quest'?navTarget:activeGuide||mainObjective();let d=q?Math.hypot(player.x-q.x,player.z-q.z):0;const hint=navEnabled&&navTarget&&navOverlay.length>1?(routeHeadingHint(currentRouteCues(),player,navTarget)||(navigation?.goal.mode==='exit'?'先出门':'')):'';$('distance').textContent=navigationCaption(state,d,activeGuide)+(hint?' · '+hint:'');updateMini();
++ setQuest();const q=manualTracking(state)?state.waypoint:navTarget&&navTarget.color==='quest'?navTarget:activeGuide||mainObjective();let d=q?Math.hypot(player.x-q.x,player.z-q.z):0;const hint=navEnabled&&navTarget&&navOverlay.length>1?(routeHeadingHint(currentRouteCues(),player,navTarget)||(navigation?.goal.mode==='exit'?'先出门':'')):'';$('distance').textContent=navigationCaption(state,d,activeGuide)+(hint?' · '+hint:'');$('distance').dataset.navKind=fieldNavigationKind(state,activeGuide);updateMini();
+  if(state&&phase==='world'&&Math.hypot(player.x-RIM_VISTA.x,player.z-RIM_VISTA.z)<2.6&&Math.abs(player.y-ground(player.x,player.z))<.24&&recordRimVista(state)){ledgerOptional(state.journey,'rim-vista:seen');save();toast('望雾脊 · 山风拂过旧巡林标石');}
+  if(state&&phase==='world'&&Math.abs(player.y-ground(player.x,player.z))<.40){if(Math.hypot(player.x-RAVINE_ENTRY.x,player.z-RAVINE_ENTRY.z)<2.1&&recordRavineEntry(state,'mist'))save();if(Math.hypot(player.x-RAVINE_NORTH_ENTRY.x,player.z-RAVINE_NORTH_ENTRY.z)<2.1&&recordRavineEntry(state,'north'))save();}
+  if(state&&phase==='world'&&Math.hypot(player.x-RAVINE_VISTA.x,player.z-RAVINE_VISTA.z)<2.15&&Math.abs(player.y-ground(player.x,player.z))<.24&&recordRavineVista(state)){ledgerOptional(state.journey,'ravine-vista:seen');save();toast('回声石谷 · 旧巡测径');}
+diff --git a/src/travel-focus.mjs b/src/travel-focus.mjs
+index 9e482af..23187c9 100644
+--- a/src/travel-focus.mjs
++++ b/src/travel-focus.mjs
+@@ -31,3 +31,12 @@ export function questQuickFocus(state,objectiveVisible){
+  if(!enabled)return {enabled:false,visible:!!objectiveVisible,only:false,mode};
+  return {enabled:true,visible:true,only:!objectiveVisible,mode,next:mode==='story'?'free':'story',action:mode==='story'?'自由探索':'追踪主线',status:mode==='story'?'主线指引':'自由探索'};
+ }
++
++// World HUD decoration only: null startup has no route, and the choice
++// comes from the same tracked state as the map, never a second mode.
++export function fieldNavigationKind(state,guide=null){
++ if(!state)return 'free';
++ if(manualTracking(state))return 'pin';
++ if(storyGuidance(state)&&(!state.story?.done||guide?.story2))return 'story';
++ return guide?'local':'free';
++}
