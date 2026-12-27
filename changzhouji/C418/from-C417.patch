@@ -1,0 +1,132 @@
+diff --git a/design/c418-observation-album.md b/design/c418-observation-album.md
+new file mode 100644
+index 0000000..fa0129a
+--- /dev/null
++++ b/design/c418-observation-album.md
+@@ -0,0 +1,8 @@
++# C418 栖息见闻图册
++将望野镜获得的野生个体记录从文本列表改为统一的旅行手记视觉：真实原生生灵肖像、地域分组、性格、亲眼所见的动作、记录时的结伴意愿与镜距。记录按个体去重；同种亲近与恋巢个体可同时存在。按地域自然分组，不把收服当作全部观察目的，也不添加刷图鉴奖励或新的门槛。
++新记录只保存实际目标位置的已验证大地域与真实镜距。旧档中缺地域的见闻单独保留，明确“未记地点”，而不是推测历史。没有原始记录就不渲染；不再截断至最后24条。没有改动战斗、获取、生产、主线或捕捉资格。原生模型生成肖像，每次打开按物种缓存再克隆画布。
++实际桌面 1363×936 与 390×844 iframe 独立陈列测试存档：12 条由真实记录函数构造的测试记录 + 1 条旧格式记录，13 张真实原生物种肖像，5 地域、8 留栖；桌面双列 381px、面板内容宽与滚动宽相同（808），能滚动到海湾和旧格式记录。窄屏自动单列、标题与状态完整可读。上述多地域数据是测试构造，不是实际连续游历。
++独立实地测试存档从行囊取出望野镜，实际观测15米外钟翅鸟，在落枝小巢发出等候的短鸣；E 记录后手记呈现钟苔森林、1个体/1地域/1留栖、原生肖像、恋巢、实际镜距15米、留栖不可收服。刷新后完整保留并返回第三人称，原队伍与血量未变。真实录入与陈列压力测试均完成。
++独立回归用36条记录验证不截断、分组、旧记录、不重复、谨慎/可结伴/不可收服区分及文本安全。C102旧试玩不改动。
++
++C418 最终 434/434 项回归状态均为0。
+diff --git a/field-ui.css b/field-ui.css
+index 8f9234e..3998526 100644
+--- a/field-ui.css
++++ b/field-ui.css
+@@ -161,3 +161,22 @@ body[data-lens-field=true] .hud,body[data-lens-field=true] #interaction,body[dat
+ .lens-actions kbd{font-family:inherit;font-size:10px;opacity:.7;margin-left:6px}
+ .lens-journal>p{font-size:12px;color:#b9cfc2;line-height:1.5}.lens-journal{margin:10px 0 16px}
+ @media(max-width:650px){.lens-frame{width:78vw;aspect-ratio:1.1}.lens-title{top:4%}.lens-title h2{font-size:22px}.lens-target{bottom:15%;padding:10px;min-height:78px}.lens-target b{font-size:17px}.lens-target span,.lens-target p{font-size:11px}.lens-actions{bottom:6%;gap:5px}.lens-actions button{min-height:39px;font-size:12px;padding:7px}.lens-actions kbd{display:none}}
++
++/* Field book: cards use portrait artwork of the same native creature model. */
++.lens-journal{margin:16px 0 22px;display:grid;gap:13px}
++.lens-album-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;background:radial-gradient(ellipse at 84% 0%,#9cba9e20,transparent 68%),linear-gradient(140deg,#2a4a49,#213840);border:1px solid #8dad9f52;border-radius:6px;padding:15px 15px 14px}
++.lens-album-heading small{font-size:10px;color:#aec8b7;letter-spacing:.08em}.lens-album-heading h3{font-size:19px;color:#f2dfb3;margin:5px 0 3px!important;border:0!important}.lens-album-heading p{font-size:12px;color:#c4d8ce;line-height:1.6;margin:0!important}
++.lens-album-stat{display:grid;grid-template-columns:auto auto;gap:2px 5px;min-width:104px;align-items:baseline;padding-left:14px;border-left:1px solid #bed4bf32;text-align:left;color:#cde0d1}
++.lens-album-stat b{font-size:16px;color:#f4dfaa;font-variant-numeric:tabular-nums}.lens-album-stat span{font-size:10px;white-space:nowrap}
++.lens-album-region{display:grid;gap:7px}.lens-album-region>header{display:flex;align-items:center;gap:8px;border-bottom:1px solid #9bb7a44c;padding:1px 1px 7px;color:var(--habitat-accent)}
++.lens-region-mark{height:10px;width:10px;border:1px solid currentColor;transform:rotate(45deg);margin-left:3px;box-shadow:0 0 7px #ccd7ac24}
++.lens-album-region h4{font-size:14px;margin:0;font-weight:650}.lens-album-region>header small{margin-left:auto;color:#a9c6b9;font-size:11px}
++.lens-album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
++.lens-album-card{min-width:0;display:grid;grid-template-columns:100px minmax(0,1fr);align-items:stretch;border:1px solid #96b8a94f;border-radius:5px;overflow:hidden;background:linear-gradient(130deg,#2c4a49,#203941)}
++.lens-card-art{display:grid;place-items:center;background:radial-gradient(ellipse,#a7baa12f,#17363d30 72%);border-right:1px solid #a7ba9b25;min-height:105px;padding:6px;position:relative}
++.lens-card-art:after{content:'';position:absolute;inset:13px 11px;border:1px solid #afccb426;border-radius:50%;pointer-events:none}
++.lens-card-art canvas{width:100%;height:auto;position:relative;z-index:1;image-rendering:auto;filter:drop-shadow(0 5px 5px #10262b60)}
++.lens-card-info{padding:9px;min-width:0;display:flex;flex-direction:column;gap:5px}.lens-card-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.lens-card-line h5{font-size:15px;color:#f3dfad;margin:0;letter-spacing:.02em}.lens-personality{font-size:10px;border:1px solid #b9ccac66;border-radius:3px;padding:2px 4px;color:#d1ddc1;line-height:1;white-space:nowrap}
++.lens-card-info p{font-size:12px;color:#d2e0d5;line-height:1.48;margin:0!important;overflow-wrap:anywhere;flex:1}.lens-card-meta{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;color:#a5c3b5;font-size:10px;padding-top:4px;border-top:1px solid #9ab7a735}.lens-card-meta .lens-resident{color:#e3c98c}
++@media(max-width:800px){.lens-album-grid{grid-template-columns:minmax(0,1fr)}.lens-album-card{grid-template-columns:114px minmax(0,1fr)}}
++@media(max-width:500px){.lens-album-heading{padding:11px 9px;gap:8px}.lens-album-heading h3{font-size:16px}.lens-album-stat{min-width:70px;padding-left:8px}.lens-album-stat b{font-size:13px}.lens-album-card{grid-template-columns:89px minmax(0,1fr)}.lens-card-info{padding:8px}.lens-card-line h5{font-size:14px}.lens-card-info p{font-size:11px}.lens-card-art{min-height:88px;padding:4px}}
+diff --git a/lab/field-album-check.mjs b/lab/field-album-check.mjs
+new file mode 100644
+index 0000000..fc8896f
+--- /dev/null
++++ b/lab/field-album-check.mjs
+@@ -0,0 +1,17 @@
++import assert from 'node:assert/strict';
++import {createLensRuntime,openLens,lensTarget,lensCamera,stepLens,recordLens,lensAlbum,lensJournalHtml} from '../src/field-optic.mjs';
++const s={sideFacts:{}},cam=lensCamera({x:0,z:0,yaw:0,pitch:0},2.16),rt=createLensRuntime();openLens(rt);
++function observe(id,species,region,name){const w={id,species,kind:'wild',x:0,z:-12,y:1.47,scale:1};const t=lensTarget(cam,[w]);assert(t);for(let i=0;i<5;i++)stepLens(rt,t,.15);return recordLens(s,rt,t,name,'实际栖息行为 <见闻>',region);}
++assert(observe('w1','chimebird','forest','钟翅鸟').ok);
++assert(observe('w39','crystalmole','ruin','棱晶鼹').ok);
++assert(observe('w4','bud','forest','芽角兽').ok);
++assert(observe('w0','chimebird','forest','钟翅鸟').ok);
++for(let i=0;i<30;i++)assert(observe('album-'+i,'brook','coast','水泡獭').ok);
++assert(!observe('w1','chimebird','forest','重复').ok);
++s.sideFacts['field-lens:records'].legacy={species:'bud',name:'早期芽角兽',personality:'friendly',behavior:'旧见闻'};
++s.sideFacts['field-lens:records'].malicious={species:'bad" onclick="x',name:'<&恶意>',personality:'bold',behavior:'<script>test</script>',region:'constructor'};
++s.sideFacts['field-lens:records'].bad={species:'bad',name:'无效',personality:'constructor'};
++const a=lensAlbum(s);assert.equal(a.count,36);assert.equal(a.habitats,3);assert.equal(a.residents,2);assert(a.groups.find(g=>g.id==='forest').rows.some(q=>q.resident&&q.distance===12));assert.equal(a.groups.find(g=>g.id==='coast').rows.length,30);assert(a.rows.find(q=>q.id==='w4').encounter.includes('接近'));assert(a.rows.find(q=>q.id==='w0').encounter.includes('可结伴'));assert.equal(a.rows.find(q=>q.id==='legacy').region,'unknown');assert.equal(a.rows.find(q=>q.id==='legacy').distance,null);
++const html=lensJournalHtml(s);assert.equal((html.match(/class="lens-album-card"/g)||[]).length,36);assert(html.includes('钟苔森林')&&html.includes('潮歌海湾')&&html.includes('镜距 12 米')&&html.includes('早期见闻 · 未记地点')&&html.includes('留栖 · 不可收服'));assert(!html.includes('<script>')&&!html.includes('data-lens-pet-art="bad" onclick=')&&html.includes('&lt;见闻&gt;'));
++assert.deepEqual(lensAlbum(JSON.parse(JSON.stringify(s))),a);assert.equal(lensJournalHtml({sideFacts:{}}),'');
++console.log({all36Records:true,actualBiomes:true,legacyNoInventedLocation:true,nonCaptureAndCautiousSeparate:true,safeMarkup:true,noDuplicate:true});
+diff --git a/src/field-optic.mjs b/src/field-optic.mjs
+index d704263..f6fbb89 100644
+--- a/src/field-optic.mjs
++++ b/src/field-optic.mjs
+@@ -2,6 +2,10 @@
+ // eligibility, trust, combat stats, world position or supplies.
+ import {clamp} from './math.mjs';
+ import {fieldDisposition,fieldCaptureState,DISPOSITIONS} from './field-disposition.mjs';
++export const LENS_HABITATS=Object.freeze({
++ town:{name:'暮铃镇',color:'#ddb37c'},forest:{name:'钟苔森林',color:'#8cc7a5'},sun:{name:'永昼旱原',color:'#e4c18b'},city:{name:'明昼城',color:'#d7c5a4'},night:{name:'长夜驿站',color:'#91b5db'},ruin:{name:'旧观测站',color:'#b7b7d2'},coast:{name:'潮歌海湾',color:'#82cac7'},unknown:{name:'早期见闻 · 未记地点',color:'#96aaa0'}
++});
++const habitatKey=k=>typeof k==='string'&&Object.hasOwn(LENS_HABITATS,k)?k:'unknown';
+ export const LENS_FOV=36, LENS_MIN=5.8, LENS_MAX=23.5,LENS_SETTLE=.62;
+ const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+@@ -40,11 +44,11 @@ export function stepLens(runtime,target,dt){
+  return runtime.ready;
+ }
+ export const lensRecords=s=>{const v=s?.sideFacts?.['field-lens:records'];return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
+-export function recordLens(s,runtime,current,name,behavior){
++export function recordLens(s,runtime,current,name,behavior,region){
+  const w=current?.wild;
+  if(!s||!runtime.active||!runtime.ready||!w||runtime.target?.wild?.id!==w.id||!w.id||!w.species)return {ok:false,reason:'尚未对准生灵'};
+  if(Object.hasOwn(lensRecords(s),w.id))return {ok:false,reason:'这一只已经记入手记。'};
+- const rec={species:w.species,name:String(name||w.species).slice(0,32),personality:fieldDisposition(w).id,behavior:String(behavior||fieldDisposition(w).note||'它在熟悉的地方活动。').slice(0,180)};
++ const d=fieldCaptureState(w,s),rec={species:w.species,name:String(name||w.species).slice(0,32),personality:d.id,behavior:String(behavior||fieldDisposition(w).note||'它在熟悉的地方活动。').slice(0,180),region:habitatKey(region),distance:Number.isFinite(current.d)?Math.round(current.d):null,encounter:d.mode==='never'?'resident':d.allowed?'open':'greeting'};
+  s.sideFacts??={};s.sideFacts['field-lens:records']={...lensRecords(s),[w.id]:rec};
+  return {ok:true,id:w.id,record:rec};
+ }
+@@ -56,4 +60,16 @@ export function lensDescription(s,runtime){
+  return {name:w.species,distance:Math.round(q.d),personality:recognised?d.name:'正在观察',status:recognised?d.status:'先保持片刻',note:recognised?(w.field?.note||lensRecords(s)[w.id]?.behavior||d.note||'它正在熟悉的栖地活动。'):'让生灵待在自己的节奏里。',ready:ready&&!known,known};
+ }
+ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+-export function lensJournalHtml(s){const rows=Object.values(lensRecords(s)).filter(q=>q&&typeof q==='object'&&DISPOSITIONS[q.personality]&&typeof q.name==='string');if(!rows.length)return '';return '<section class="lens-journal"><h3>望野镜 · 栖息见闻</h3><p>共记录 '+rows.length+' 位野生个体。未打扰栖地，也未改变它们的结伴资格。</p>'+rows.slice(-24).reverse().map(q=>'<div class="quest-choice"><b>'+esc(q.name)+'</b><small class="quest-badge">'+esc(DISPOSITIONS[q.personality].name)+'</small><p>'+esc(q.behavior)+'</p></div>').join('')+'</section>';}
++export function lensAlbum(s){
++ const rows=Object.entries(lensRecords(s)).filter(([id,q])=>id&&q&&typeof q==='object'&&Object.hasOwn(DISPOSITIONS,q.personality)&&typeof q.name==='string'&&typeof q.species==='string').map(([id,q])=>{
++  const region=habitatKey(q.region),d=DISPOSITIONS[q.personality],resident=d.mode==='never',distance=Number.isFinite(q.distance)&&q.distance>=6&&q.distance<=24?q.distance:null;
++  return {id,name:q.name,species:q.species,region,personality:d.name,behavior:String(q.behavior||'这段见闻未留下详细文字。').slice(0,180),distance,resident,encounter:resident?'留栖 · 不可收服':q.encounter==='open'?'观察时可结伴':q.encounter==='greeting'?'观察时尚需友好接近':'结伴意愿未记录'};
++ });
++ const groups=Object.entries(LENS_HABITATS).map(([id,place])=>({id,...place,rows:rows.filter(q=>q.region===id).reverse()})).filter(q=>q.rows.length);
++ return {rows,groups,count:rows.length,habitats:groups.filter(g=>g.id!=='unknown').length,residents:rows.filter(q=>q.resident).length};
++}
++export function lensJournalHtml(s){
++ const album=lensAlbum(s);if(!album.count)return '';
++ return '<section class="lens-journal" aria-label="栖息见闻"><header class="lens-album-heading"><div><small>旅人手记 · 生灵观察</small><h3>望野镜 · 栖息见闻</h3><p>观察并不是收服。这里留下的是旅途中亲眼见过的生灵。</p></div><div class="lens-album-stat" aria-label="观察统计"><b>'+album.count+'</b><span> 个体</span><b>'+album.habitats+'</b><span> 地域</span><b>'+album.residents+'</b><span> 留栖</span></div></header>'
++ +album.groups.map(g=>'<section class="lens-album-region" aria-label="'+esc(g.name)+'" style="--habitat-accent:'+g.color+'"><header><span class="lens-region-mark" aria-hidden="true"></span><h4>'+esc(g.name)+'</h4><small>'+g.rows.length+' 个体</small></header><div class="lens-album-grid">'+g.rows.map(q=>'<article class="lens-album-card"><div class="lens-card-art" data-lens-pet-art="'+esc(q.species)+'" aria-hidden="true"></div><div class="lens-card-info"><div class="lens-card-line"><h5>'+esc(q.name)+'</h5><span class="lens-personality">'+esc(q.personality)+'</span></div><p>'+esc(q.behavior)+'</p><div class="lens-card-meta"><span class="'+(q.resident?'lens-resident':'')+'">'+esc(q.encounter)+'</span>'+(q.distance===null?'':'<span>镜距 '+q.distance+' 米</span>')+'</div></div></article>').join('')+'</div></section>').join('')+'</section>';
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 2ed3110..85e530d 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -2426,6 +2426,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  else body='<div class="journal-section-head"><b>旅人的足迹</b><span>回看你亲自观察和完成的内容。</span></div>'+journeyJournalHtml()+lensJournalHtml(state)+researchJournalHtml()+leagueJournalHtml()+fieldIncidentJournalHtml();
+  panel('旅行手记','<div class="atlas-journal"><div class="journal-book-head"><div><small>暮色边境 · 旅行者的卷册</small><b>沿途记下的故事</b></div><button id="journalMap">查看地图 <kbd>M</kbd></button></div>'+nav+'<div class="journal-content">'+body+'</div></div>');
+  $('panel').querySelector('.panel-card').scrollTop=0;
++ if(section==='records'){const artCache=new Map();for(const el of $('panelBody').querySelectorAll('[data-lens-pet-art]')){const k=el.dataset.lensPetArt;if(!Object.hasOwn(SPECIES,k))continue;let art=artCache.get(k);if(!art){art=portrait(k,150,110,Math.PI-.38);artCache.set(k,art);}const c=document.createElement('canvas');c.width=art.width;c.height=art.height;c.className=art.className;c.getContext('2d').drawImage(art,0,0);el.append(c);}}
+  $('panelBody').onclick=e=>{
+   const focus=e.target.closest('[data-travel-focus]');if(focus){if(chooseTravelFocus(focus.dataset.travelFocus))journal(section);return;}
+   const tab=e.target.closest('[data-journal-tab]');if(tab){journal(tab.dataset.journalTab);return;}
+@@ -2460,7 +2461,7 @@ function updateFieldLens(cam,dt){
+ function recordFieldLens(){
+  if(!fieldLensRuntime.active)return;
+  const q=fieldLensCandidate(),w=q?.wild;if(!w){toast('请先对准可见的野生生灵。');return;}
+- const r=recordLens(state,fieldLensRuntime,q,SPECIES[w.species]?.n,fieldNote(w));
++ const r=recordLens(state,fieldLensRuntime,q,SPECIES[w.species]?.n,fieldNote(w),areaAt(w.x,w.z));
+  if(!r.ok){toast(r.reason);return;}
+  ledgerOptional(state.journey,'lens:'+r.id);if(!state.discovered.includes(w.species)){state.discovered.push(w.species);ledgerOptional(state.journey,'species:'+w.species);processSide('observe:'+w.species);}
+  save();sound.commandFeedback('confirm');lensHudKey='';toast('栖息见闻 · '+r.record.name+' 已记入手记');
