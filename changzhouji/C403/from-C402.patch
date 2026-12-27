@@ -1,0 +1,350 @@
+diff --git a/design/c403-starter-scene.md b/design/c403-starter-scene.md
+new file mode 100644
+index 0000000..51d2f6b
+--- /dev/null
++++ b/design/c403-starter-scene.md
+@@ -0,0 +1,18 @@
++# C403 · 南坡旅亭与初见伙伴的镜头
++
++## 为什么做
++C402 三选一信息清楚了，但第一次看火团獾仍经常只有背部，初见场景是平坦草地、简陋旧椅和水槽；玩家尚不认识任何生灵，最应该看到灵动的脸、它对自己到来的反应、以及此处为何有三种动物。不能靠一张精灵头像替代真的世界，也不应为演出把玩家瞬移或修改捕捉规则。
++
++## 候选改动
++- 原生低多边细节 252 个（近距离裁剪）：旅亭木质榫边/青釉滴水檐、铜件、实物路线牌的珐琅与纸条、椅面和毯子、行李箱搭扣、暖玻璃灯框；火团獾的暖石纹、鸟足旁草叶，水泡獭的青釉饮水槽边缘、苔草、小芽角兽的嫩叶与浅花丛，草坡散点花叶。保持原景观碰撞、实际路线、候选地点和水碗位置不变，非新增资源物。
++- 三只真实实体各有独立的观察镜头，以实际渲染的全身边界、朝向、脸点和下身几何可见性、邻近其他伙伴和行人投影重叠、真实地形和碰撞决定构图。优先正面/斜正面，避免石头和其他精灵挡住主角；不藏其他世界角色，当不存在安全镜头时回退通用镜头，实际玩家位置不变。
++- 被玩家实际观察的伙伴渐渐抬头、转向玩家、少量转步，观察取消时渐回原有姿态；实际供水、选择、喝水、结伴、主线阶段和存档原规则不变。不把旋转做成瞬间替换，不为取景让其他角色消失。注意：动画手感仍需更多真实视觉评估，不能将几何单测当作自然动作质量证据。
++
++## 验收与未完成
++- C402 真实未结伴存档复用在 C403 预览，无任何坐标或基础存档注入。三次真实走近、E打开火/水/草选择，取消前两次不结伴；实拍三个光照真实世界镜头。第一次尝试火团獾虽露脸但暖石遮下身，后迭代面向实际玩家/排除重叠后暖石移至画面侧边、四肢可见。水泡獭选中时居中且脸/背囊同显，芽角兽头及嫩叶完整，巡路学徒留在实景。
++- 真实 Tab 聚焦芽角兽邀请，Enter 确认，真正走位、喝水（实拍有碗/低头）、对话“一起走吧”，E 完成后随行芽角兽 45/45 生命，简芜在左侧可交谈，原流程未掉档。未用新数值或自动选择。
++- 22个真实场景取景案例：三种精灵多侧实际可通行接近位置，宽/390×844纵横比，正面角度、实际碰撞光线、身体中心，不改变状态；观察开始/结束角度连续且不移动世界位置。新增艺术细节测试共252件、裁剪/地面/可通行的实际候选及碗点。
++- 418项完整回归加1项独立艺术检查全部通过，最终10项相关检查复验全部通过。22个真实取景几何案例包含窄屏，但本阶段的三个实景镜头均为桌面试玩，未宣称移动设备完整验收。C102旧试玩不变。
++
++### 存档复验
++同一个测试浏览器存在多份旧预览标签，直接复用默认存档刷新后意外回到未结伴状态（原因尚未确认，不应当作保存成功）。随后在仅用于隔离验证的构建副本中，克隆当前自然存档到独立键，不变更坐标、数值、剧情或伙伴：实走到火团獾、实际选择、饮水及确认，火团獾加入 42/42 生命；刷新后实际继续旅程，仍为同一只火团獾 42/42，简芜主线入口保持。独立键的持久性已验证，旧标签并行写同一默认键的风险仍需单独验证、避免真实玩家意外回退。测试注入在构建后已清理；旧标签风险保留为下一独立修复项，本阶段归档前通过原有功能回归及实际单独存档恢复。
+diff --git a/lab/arrival-rest-art-check.mjs b/lab/arrival-rest-art-check.mjs
+new file mode 100644
+index 0000000..200d688
+--- /dev/null
++++ b/lab/arrival-rest-art-check.mjs
+@@ -0,0 +1,24 @@
++import assert from 'node:assert/strict';
++import {arrivalRestDetails} from '../src/arrival-rest-art.mjs';
++import {ARRIVAL,ARRIVAL_PROPS,ARRIVAL_STARTERS,arrivalBowlPoint} from '../src/arrival-journey.mjs';
++import {createWorld,ground,canWalk} from '../src/world.mjs';
++import {HUMAN_CLEARANCE} from '../src/human-scale.mjs';
++const all=[],again=[],remote=[],world=createWorld(),keys=JSON.stringify(ARRIVAL_PROPS);
++arrivalRestDetails(all,ARRIVAL,ARRIVAL_PROPS,ground,()=>true,0);
++arrivalRestDetails(again,ARRIVAL,ARRIVAL_PROPS,ground,()=>true,18);
++arrivalRestDetails(remote,ARRIVAL,ARRIVAL_PROPS,ground,()=>false,0);
++assert.equal(all.length%11,0);assert(all.length/11>100&&all.length/11<350);assert(all.every(Number.isFinite));assert.deepEqual(again,all);assert.deepEqual(remote,[]);assert.equal(JSON.stringify(ARRIVAL_PROPS),keys);
++for(const q of ARRIVAL_STARTERS){
++ const bowl=arrivalBowlPoint({starterChoice:q.species},q.species);
++ assert(canWalk(world,q.x,q.z,ground(q.x,q.z),.33,HUMAN_CLEARANCE));
++ assert(canWalk(world,bowl.x,bowl.z,ground(bowl.x,bowl.z),.33,HUMAN_CLEARANCE));
++}
++const groups={};
++for(const [name,loc] of [['pavilion',ARRIVAL.camp],...Object.entries(ARRIVAL_PROPS)]){
++ const q=[];arrivalRestDetails(q,ARRIVAL,ARRIVAL_PROPS,ground,(x,z)=>Math.hypot(x-loc.x,z-loc.z)<.015);
++ assert(q.length>0);groups[name]=q.length/11;
++ // Keep all new individual pieces grounded or attached to the existing
++ // pavilion and original tiny habitat silhouettes.
++ for(let i=0;i<q.length;i+=11){const [x,y,z,sx,sy,sz]=q.slice(i,i+6);assert(sx>0&&sy>0&&sz>0);assert(y-sy/2>=ground(x,z)-.10);}
++}
++console.log('Arrival craft detail pieces, culling and intact selection approach:',groups,all.length/11);
+diff --git a/lab/starter-portrait-check.mjs b/lab/starter-portrait-check.mjs
+new file mode 100644
+index 0000000..8b59221
+--- /dev/null
++++ b/lab/starter-portrait-check.mjs
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict';
++import {starterPortraitCamera,starterObservationFrame} from '../src/starter-portrait-camera.mjs';
++import {ARRIVAL_STARTERS,restoreArrival,arrivalPetFrames} from '../src/arrival-journey.mjs';
++import {wildMeetingBounds} from '../src/wild-meeting.mjs';
++import {createWorld,ground,cameraClear,canWalk} from '../src/world.mjs';
++import {HUMAN_CLEARANCE} from '../src/human-scale.mjs';
++const world=createWorld(),s=restoreArrival(null,true);s.step=1;
++const see=(eye,at)=>{
++ const d=Math.hypot(...at.map((v,i)=>v-eye[i])),end=Math.max(0,1-.23/d),step=Math.min(.075,.26/Math.max(.5,d));
++ for(let t=0;t<end;t+=step){const [x,y,z]=eye.map((v,i)=>v+(at[i]-v)*t);if(ground(x,z)>y-.08||!cameraClear(world,x,y,z,.12))return false;}return true;
++};
++let cases=0;
++for(const q of ARRIVAL_STARTERS)for(const [dx,dz] of [[0,2],[-1.2,1.7],[1.3,1.7],[0,1.3]]){
++ const x=q.x+dx,z=q.z+dz,y=ground(x,z);if(!canWalk(world,x,z,y,.33,HUMAN_CLEARANCE))continue;
++ const player={x,y,z},frames=arrivalPetFrames(s,'ember',ground,1,player),source=frames.find(p=>p.species===q.species),pet=starterObservationFrame(source,player,1),b=wildMeetingBounds(pet,1),others=frames.filter(p=>p!==source).map(p=>wildMeetingBounds(p,1)),baseline=JSON.stringify([player,pet,s]);
++ const start=starterObservationFrame(source,player,0),half=starterObservationFrame(source,player,.35);
++ assert.equal(start.yaw,source.yaw);assert.equal(start.x,source.x);assert.equal(half.z,source.z);
++ const targetYaw=Math.atan2(player.x-pet.x,-(player.z-pet.z));
++ assert(Math.abs(Math.atan2(Math.sin(pet.yaw-targetYaw),Math.cos(pet.yaw-targetYaw)))<.001);
++ for(const aspect of [1.45,390/844]){
++  const cam=starterPortraitCamera(player,pet,b,aspect,see,others);assert(cam,`No genuine starter shot: ${q.species} ${dx},${dz} aspect ${aspect}`);
++  assert.equal(cam.storyShot,'starter-portrait');assert(cam.hidePlayer&&cam.eye.every(Number.isFinite));
++  const view=Math.atan2(cam.eye[0]-pet.x,-(cam.eye[2]-pet.z)),off=Math.abs(Math.atan2(Math.sin(view-pet.yaw),Math.cos(view-pet.yaw)));assert(off<Math.PI*.5);
++  assert(see(cam.eye,[pet.x,(b.min[1]+b.max[1])*.5,pet.z]));assert.equal(JSON.stringify([player,pet,s]),baseline);cases++;
++  console.log(q.species,dx,dz,aspect.toFixed(2),'face offset',off.toFixed(2),'eye',cam.eye.map(v=>v.toFixed(2)).join(','));
++ }
++}
++assert(cases>=14);
++console.log('Actual young starter introductions, face-side clear framing, unchanged world and state:',cases);
+diff --git a/src/arrival-journey.mjs b/src/arrival-journey.mjs
+index 909642c..f3003d3 100644
+--- a/src/arrival-journey.mjs
++++ b/src/arrival-journey.mjs
+@@ -1,3 +1,4 @@
++import {arrivalRestDetails} from './arrival-rest-art.mjs';
+ import {residentTravel,residentRest,residentStride} from './resident-stride.mjs';
+ import {restoreRouteReview,routeReviewNote} from './travel-register.mjs';
+ // Prologue: a stranger, an ordinary object from home, a first creature,
+@@ -252,6 +253,7 @@ export function arrivalMarkerPose(fixed,time,repairAt=-Infinity){
+ }
+ export function arrivalModels(out,a,ground,time,near,offerAt=-Infinity,repairAt=-Infinity,candidate=null,watchHeld=false){
+  if(!a)return;
++ arrivalRestDetails(out,ARRIVAL,ARRIVAL_PROPS,ground,near,time);
+  if(near(ARRIVAL.marker.x,ARRIVAL.marker.z)){
+   const {x,z}=ARRIVAL.marker,y=ground(x,z),pose=arrivalMarkerPose(a.markChecked,time,repairAt);
+   // South-facing, raised plate, with a stamped dark chevron for the route
+diff --git a/src/arrival-rest-art.mjs b/src/arrival-rest-art.mjs
+new file mode 100644
+index 0000000..55f8579
+--- /dev/null
++++ b/src/arrival-rest-art.mjs
+@@ -0,0 +1,89 @@
++// Regional craft and three small habitat niches, using the same ceramic,
++// warm timber, stone and brass language as the new home furniture.
++// Trim sits inside/against the existing solid silhouettes. Foliage below
++// knee-height remains traversable as in the rest of the world.
++import {box} from './render.mjs';
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {MAT} from './render-lighting.mjs';
++import {packRotation} from './pose.mjs';
++import {hash} from './math.mjs';
++const F=facetTag(MAT.STONE),J=facetTag(MAT.TILE),L=facetTag(MAT.LEAF),Leaf=hullTag(MAT.LEAF),W=facetTag(MAT.WOOD);
++const p={jade:'#72978a',deep:'#476a65',edge:'#a5bbb0',oak:'#98764f',dark:'#655646',brass:'#c9a676',stone:'#aca88d',ivory:'#e8d9b4',cream:'#c1d0b3',soil:'#79795e'};
++export function arrivalRestDetails(out,layout,props,ground,near,time=0){
++ const {x,z}=layout.camp,y=ground(x,z),q=(a,h,b,w,H,d,c,shape=W,rot=0)=>box(out,x+a,y+h,z+b,w,H,d,c,rot,shape);
++ if(near(x,z)){
++  // Roof edges: fired ceramic drip tiles with subtle copper terminal bands.
++  for(const side of [-1,1]){
++   for(let i=0;i<11;i++){const a=-2.35+i*.47;q(a,3.49,side*2.46,.43,.16,.17,i%3===0?p.deep:p.jade,J);}
++   for(let j=0;j<9;j++){const b=-2.1+j*.51;q(side*2.44,3.47,b,.155,.14,.47,j%3===0?p.deep:p.jade,J);}
++   q(side*2.32,3.42,0,.10,.13,4.73,p.brass,J);
++   // Joints stay attached to the original roof support and post feet.
++   for(const b of [-1.9,1.9]){
++    q(side*2.05,.36,b,.36,.11,.36,p.brass,J);
++    q(side*2.05,3.0,b,.37,.13,.38,p.deep,W);
++    q(side*2.05,1.95,b+side*.165,.20,.06,.027,p.brass,F);
++   }
++  }
++  for(let i=0;i<10;i++)q(-2.14+i*.48,4.41,0,.44,.09,.38,i%3===0?p.brass:p.deep,J);
++  // Route board: framed enamel, pinned path papers, incremental travel
++  // symbols, a waxed slip rather than a floating quest marker.
++  for(const a of [-.55,.92])q(a,1.95,-1.59,.085,1.11,.07,p.dark,W);
++  for(const h of [1.43,2.46])q(.19,h,-1.59,1.53,.09,.07,p.oak,W);
++  q(.20,2.32,-1.56,.89,.15,.034,p.deep,J);
++  for(let k=0;k<5;k++){
++   q(-.24+k*.23,1.66+k*.095,-1.54,.12,.042,.028,p.deep,J);
++   q(-.20+k*.23,1.71+k*.095,-1.535,.028,.035,.02,p.brass,F);
++  }
++  q(.52,1.68,-1.53,.27,.34,.025,p.ivory,J);q(.52,1.80,-1.514,.16,.024,.018,p.cream,J);
++  // Bench: oiled edge caps, fine slats over original surface, folded woven
++  // travel blanket with a band and hand-stitched details.
++  for(const a of [-1.86,-1.12])q(a,.95,0,.05,.055,2.57,p.oak,W);
++  for(let j=0;j<7;j++)q(-1.49,.952,-1.08+j*.36,.67,.035,.026,p.dark,W);
++  for(const b of [-1.26,1.26])q(-1.47,.93,b,.73,.075,.09,p.brass,F);
++  for(let j=0;j<4;j++){q(-1.54+j*.115,1.088,-.67,.040,.025,.58,j%2?p.cream:p.edge,J);}
++  // Cargo box has visible stowed handle, hinges and brass banding.
++  for(const a of [.49,1.11]){q(a,.68,1.35,.065,.06,.72,p.brass,F);q(a,.55,1.75,.12,.085,.035,p.brass,F);}
++  q(.8,.77,1.35,.28,.05,.14,p.dark,W);q(.8,.79,1.35,.18,.047,.045,p.brass,F);
++  // Turn the little hanging lamp into an actual caged lantern, not a
++  // glowing solid cube; fine frame surrounds the original emissive core.
++  for(const a of [1.73,2.11])for(const b of [-1.17,-.83])q(a,2.52,b,.045,.44,.045,p.dark,W);
++  q(1.92,2.83,-1.0,.38,.045,.37,p.brass,J);q(1.92,2.20,-1.0,.29,.055,.28,p.brass,J);
++ }
++ const local=(center,a,h,b,w,H,d,c,shape=F,rot=0)=>{const X=center.x+a,Z=center.z+b,Y=ground(center.x,center.z);box(out,X,Y+h,Z,w,H,d,c,rot,shape);};
++ const leaf=(X,Z,h,angle,c)=>{let Y=ground(X,Z);box(out,X,Y+h*.47,Z,.052,h,.057,p.deep,packRotation(angle,.16,.19),L);box(out,X+Math.sin(angle)*.11,Y+h*.75,Z+Math.cos(angle)*.11,.14,.07,.25,c,packRotation(angle,.28,.21),Leaf);};
++ if(near(props.warmStone.x,props.warmStone.z)){
++  const w=props.warmStone;
++  // The sun-warmed ochre slab has strata and flecks of quartz, not a
++  // fireplace in the middle of a creature's running route.
++  for(let k=0;k<5;k++){const a=-.23+k*.112;local(w,a,.351,.01,.075,.023,.42,k%2?'#c2aa7d':'#d7bf8c',F,.23);}
++  for(const [a,b,h,c] of [[.37,-.31,.075,'#ae9671'],[.43,.26,.055,'#bda578'],[-.39,.30,.058,'#9f997a']])local(w,a,h,b,.17,h*2,.15,c,F,.5);
++  for(let k=0;k<3;k++)leaf(w.x+.32+k*.13,w.z-.49,.15+k*.03,.6+k*.7,'#9aaf70');
++ }
++ if(near(props.basin.x,props.basin.z)){
++  const w=props.basin;
++  // Ceramic inlay on the original stone drinking trough, moss, and a
++  // shallow water-visible lip. No new barrier or raised collision.
++  for(const a of [-.40,.40])local(w,a,.225,0,.075,.041,.60,p.jade,J);
++  for(const b of [-.30,.30])local(w,0,.225,b,.68,.041,.07,p.jade,J);
++  for(const a of [-.37,.37])for(const b of [-.27,.27])local(w,a,.251,b,.11,.027,.095,p.ivory,J);
++  for(let k=0;k<5;k++){const a=-.33+k*.16;local(w,a,.162,-.24,.065,.016,.045,p.edge,J);}
++  for(let k=0;k<4;k++)leaf(w.x+.50+(k%2)*.10,w.z-.24+k*.18,.18+.055*(k%3),1.7+k*.42,'#a4c5a4');
++ }
++ if(near(props.buddingGrass.x,props.buddingGrass.z)){
++  const w=props.buddingGrass;
++  // Tender foliage in a soft crescent, palette shared with the real
++  // forest lamp flowers without implying a harvestable item.
++  for(let k=0;k<8;k++){
++   const a=k*Math.PI/6,r=.33+.08*hash(k,18,4),X=w.x+Math.cos(a)*r,Z=w.z-.07+Math.sin(a)*r*.7,h=.24+hash(k,21,6)*.11;
++   leaf(X,Z,h,a,'#a2bc79');
++   if(k%3===0){const Y=ground(X,Z);for(let i=0;i<4;i++){const q=i*Math.PI/2;box(out,X+Math.cos(q)*.061,Y+h+.025,Z+Math.sin(q)*.06,.10,.05,.10,'#dfd79b',q,Leaf);}box(out,X,Y+h+.039,Z,.076,.055,.076,'#c9a76a',0,Leaf);}
++  }
++ }
++ // Low groundcover accents sit off the original central survey path and
++ // the actual starter bowl/contact coordinates. Tall props stay inside
++ // the existing pavilion and habitat footprints.
++ for(const [X,Z] of [[.25,44.15],[1.06,37.65],[4.8,44.25],[5.4,43.55],[10.9,38.15],[10.24,45.45]]){
++  if(!near(X,Z))continue;
++  for(let k=0;k<4;k++){const a=X+(hash(X,k,11)-.5)*.65,b=Z+(hash(Z,k,29)-.5)*.50,h=.17+hash(k,X,13)*.16,angle=k*1.7;leaf(a,b,h,angle,k%2?'#93ad8d':'#789a72');if(k===0){const Y=ground(a,b);for(let j=0;j<4;j++){const r=j*Math.PI/2;box(out,a+Math.cos(r)*.05,Y+h+.025,b+Math.sin(r)*.05,.095,.065,.09,'#a8bacd',r,Leaf);}box(out,a,Y+h+.041,b,.075,.055,.075,'#e6c488',0,Leaf);}}
++ }
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index d3d96d3..6a694a7 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {starterPortraitCamera,starterObservationFrame} from './starter-portrait-camera.mjs';
+ import {renderFieldContext,renderFieldRewards,renderStarterContext,focusedDialogAction} from './field-collaboration-view.mjs';
+ import {planSpringBedScene,chooseSpringBedCamera} from './field-collaboration-camera.mjs';
+ import {renderSettings,graphicsMetrics} from './settings-view.mjs';
+@@ -293,7 +294,7 @@ function stopMistWitness(){if(mistWitness){mistWitness=false;delete document.bod
+ function begin(d){Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
+  ridgeRide=null;lichenRuntime={hold:0};gardenCareFx=null;
+  Object.assign(trackRuntime,createTrackRuntime());const rare=WILD.find(w=>w.id==='sandear-rare');if(rare){rare.entry=null;rare.x=rare.hx;rare.z=rare.hz;rare.y=ground(rare.x,rare.z);rare.field=null;}
+- arrivalCandidate=null;arrivalRepairAt=-Infinity;arrivalRepair=null;arrivalContact=null;arrivalInspect=null;arrivalOfferView=null;delete document.body.dataset.arrivalContact;delete document.body.dataset.markerRepair;skipArrivalReveal();arrivalRevealAt=!d&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now():-Infinity;storyFx=freshStoryFx();clinicCareChangedAt=[-Infinity,-Infinity];berthRepairedAt=-Infinity;yardMovedAt=-Infinity;yardMoving=false;arrivalOfferAt=-Infinity;borderDeliveredAt=-Infinity;borderClinicAt=-Infinity;branchCleared=-Infinity;archiveOpened=-Infinity;archiveRelease=-Infinity;archiveDialChanged=-Infinity;for(const w of WILD)if(w.story){if(w.story==='warden'){w.hx=-58;w.hz=-90;}w.entry=null;w.x=w.hx;w.z=w.hz;w.y=ground(w.x,w.z);w.field=null;if(w.story==='mist'){w.guardAmount=0;w.pose=null;w.animWalk=0;}}
++ arrivalCandidate=null;arrivalWatch=null;arrivalRepairAt=-Infinity;arrivalRepair=null;arrivalContact=null;arrivalInspect=null;arrivalOfferView=null;delete document.body.dataset.arrivalContact;delete document.body.dataset.markerRepair;skipArrivalReveal();arrivalRevealAt=!d&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now():-Infinity;storyFx=freshStoryFx();clinicCareChangedAt=[-Infinity,-Infinity];berthRepairedAt=-Infinity;yardMovedAt=-Infinity;yardMoving=false;arrivalOfferAt=-Infinity;borderDeliveredAt=-Infinity;borderClinicAt=-Infinity;branchCleared=-Infinity;archiveOpened=-Infinity;archiveRelease=-Infinity;archiveDialChanged=-Infinity;for(const w of WILD)if(w.story){if(w.story==='warden'){w.hx=-58;w.hz=-90;}w.entry=null;w.x=w.hx;w.z=w.hz;w.y=ground(w.x,w.z);w.field=null;if(w.story==='mist'){w.guardAmount=0;w.pose=null;w.animWalk=0;}}
+  const starter=d?.starter||select,initial=makePet(starter,d?.level||1,'ally-1');if(Number.isFinite(d?.hp))initial.hp=clamp(d.hp,1,initial.maxHp);
+  state={starter,travelFocus:restoreTravelFocus(d?.travelFocus),arrival:restoreArrival(d?.arrival,!d),lighthouseMode:d?.lighthouseMode===1?1:0,waypoint:d?.waypoint&&Number.isFinite(d.waypoint.x)&&Number.isFinite(d.waypoint.z)?{x:clamp(d.waypoint.x,-SIZE,SIZE),z:clamp(d.waypoint.z,-SIZE,SIZE),label:typeof d.waypoint.label==='string'?d.waypoint.label.slice(0,24):null,routeId:typeof d.waypoint.routeId==='string'?d.waypoint.routeId.slice(0,32):null}:null,landmarks:initLandmarks(d?.landmarks),home:restoreHome(d?.home),trust:d?.trust||{},side:d?.side||{},sideFacts:d?.sideFacts||{},visited:d?.visited||[],story:restoreChapter(d?.story,d?.goals||0),story2:restoreChapter2(d?.story2,restoreChapter(d?.story,d?.goals||0).done),league:restoreLeague(d?.league),party:Array.isArray(d?.party)&&d.party.length?d.party:[initial],box:Array.isArray(d?.box)?d.box:[],capture:Number.isFinite(d?.capture)?d.capture:5,serial:ownedSerial(d),caughtWorld:d?.caughtWorld||[],discovered:d?.discovered||[starter]};
+  normalizeCarry(state);
+@@ -330,7 +331,7 @@ function syncArrivalGuide(){
+  const guide=NPC.find(n=>n.id===ARRIVAL.guideId),p=arrivalGuidePlacement(state.arrival);if(!guide)return;
+  Object.assign(guide,{x:p.x,z:p.z,y:ground(p.x,p.z),yaw:state.arrival.step<3?Math.PI*.9:Math.PI/2,animWalk:0,gait:0,pathTravel:state.arrival.step===3&&(state.arrival.routeIndex!==2||state.arrival.markChecked)});
+ }
+-let arrivalCandidate=null,arrivalRevealAt=-Infinity,arrivalRepairAt=-Infinity,arrivalRepair=null,arrivalContact=null,arrivalInspect=null,arrivalOfferView=null;
++let arrivalCandidate=null,arrivalWatch=null,arrivalRevealAt=-Infinity,arrivalRepairAt=-Infinity,arrivalRepair=null,arrivalContact=null,arrivalInspect=null,arrivalOfferView=null;
+ function skipArrivalReveal(){arrivalRevealAt=-Infinity;delete document.body.dataset.arrivalReveal;}
+ function arrivalOnboarding(n){
+  const a=state.arrival,touch=matchMedia('(hover:none)').matches;
+@@ -408,7 +409,7 @@ function startArrivalAction(kind,target,species=null){
+  if(!run){toast(kind==='watch'?'从旧表所在的草地再靠近一点。':'留一点空地给它，靠近小家伙再试。');return false;}
+  if(kind==='offer'){
+   dialog=null;dialogAction=null;$('dialog').hidden=true;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;
+-  $('friendChoices').hidden=true;phase='world';arrivalCandidate=species;arrivalOfferAt=-Infinity;
++  $('friendChoices').hidden=true;phase='world';arrivalCandidate=species;arrivalOfferAt=-Infinity;if(arrivalWatch)arrivalWatch.released=time;
+  }
+  resetLocomotion(player,true);keys.clear();arrivalContact=run;
+  document.body.dataset.arrivalContact='walk';$('interaction').hidden=true;$('onboardingHint').hidden=true;
+@@ -473,8 +474,8 @@ function handleArrival(n){
+   const bond=()=>startArrivalAction('offer',arrivalBowlPoint(a,candidate?id:null),id);
+   if(a.starterChoice==='pending'&&candidate){
+    arrivalOfferAt=-Infinity;
+-   openDialog(pet.n+' · '+pet.element,[candidate.text],()=>{arrivalCandidate=null;arrivalOfferAt=-Infinity;},bond,focus());
+-   $('dialog').classList.add('starter-decision');
++   openDialog(pet.n+' · '+pet.element,[candidate.text],()=>{arrivalCandidate=null;arrivalOfferAt=-Infinity;if(arrivalWatch)arrivalWatch.released=time;},bond,focus());
++   $('dialog').classList.add('starter-decision');arrivalWatch={species:id,at:time,released:null};
+    setDialogueContext(renderStarterContext(ARRIVAL_STARTERS,SPECIES,id));$('dialogAction').textContent='邀请它同行';$('dialogNext').textContent='再观察其他伙伴';
+   }else bond();
+   return;
+@@ -2870,7 +2871,17 @@ function camera(dt){
+    if(dialog.oasisInsert===undefined||Math.abs((dialog.oasisInsertAspect??aspect)-aspect)>.025){dialog.oasisInsert=oasisNoteCamera(player,dialog.landmark,canSee,aspect,NPC.filter(a=>Math.hypot(a.x-dialog.landmark.x,a.z-dialog.landmark.z)<6))||false;dialog.oasisInsertAspect=aspect;}
+    insert=dialog.oasisInsert;
+   }
+-  const shot=dialog.fieldCamera||mistView||markerView||pair||gift||insert||staged||dialogueCamera(player,dialog.baseFocus?.id===ARRIVAL.marker.id?dialog.baseFocus:focus,canSee);
++  let starterShot=null;
++  if($('dialog').classList.contains('starter-decision')&&dialog.baseFocus?.species){
++   if(dialog.starterShot===undefined||Math.abs((dialog.starterAspect??aspect)-aspect)>.025){
++    const young=arrivalPetFrames(state.arrival,state.starter,ground,time,player,-Infinity,null),original=young.find(p=>p.species===dialog.baseFocus.species),child=starterObservationFrame(original,player,1);
++    const others=[...young.filter(p=>p!==original).map(p=>wildMeetingBounds(p,time)),...NPC.filter(a=>Math.hypot(a.x-player.x,a.z-player.z)<7).map(a=>meetingBystanderBounds(a,time))];
++    dialog.starterShot=child&&starterPortraitCamera(player,child,wildMeetingBounds(child,time),aspect,canSee,others)||false;
++    dialog.starterAspect=aspect;
++   }
++   starterShot=dialog.starterShot;
++  }
++  const shot=dialog.fieldCamera||starterShot||mistView||markerView||pair||gift||insert||staged||dialogueCamera(player,dialog.baseFocus?.id===ARRIVAL.marker.id?dialog.baseFocus:focus,canSee);
+   if(shot){priorWorldCamera=null;firstEyeState.valid=false;return shot;}
+  }
+  let yaw=player.yaw,pitch=camMode==='third'?clamp(player.pitch,-.8,.55):player.pitch,fx=Math.sin(yaw)*Math.cos(pitch),fz=-Math.cos(yaw)*Math.cos(pitch),fy=Math.sin(pitch);
+@@ -3234,7 +3245,11 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+    if(touch||Math.hypot(q.x-cam.eye[0],q.z-cam.eye[2])<3&&actorBlocksLens(items,at,cam.eye))items.length=at;
+    else shadow(q.x,q.z,1.03,.89,q.y,1.0);
+   }
+- }else{for(const p of arrivalPetFrames(state.arrival,state.starter,ground,time,player,arrivalOfferAt,arrivalCandidate))if(actorNear(p.x,p.z)){drawAnimal(p,time,p.animWalk);shadow(p.x,p.z,.89,.78,p.y,.8);}}shadow(player.x,player.z,1.17,.88,player.y,HUMAN_HEIGHT);}
++ }else{for(const p of arrivalPetFrames(state.arrival,state.starter,ground,time,player,arrivalOfferAt,arrivalCandidate))if(actorNear(p.x,p.z)){
++  let age=arrivalWatch&&arrivalWatch.species===p.species?Math.min(time-arrivalWatch.at,.70):0;
++  if(arrivalWatch?.released!=null)age*=clamp(1-(time-arrivalWatch.released)/.54,0,1);
++  const pose=age>0&&(!arrivalContact||!Number.isFinite(arrivalOfferAt))?starterObservationFrame(p,player,age):p;
++  drawAnimal(pose,time,pose.animWalk);shadow(p.x,p.z,.89,.78,p.y,.8);}}shadow(player.x,player.z,1.17,.88,player.y,HUMAN_HEIGHT);}
+  if(phase==='world'&&near&&interactionBearing(player,near).front&&['npc','wild'].includes(near.kind)&&Math.hypot(near.x-player.x,near.z-player.z)<3.2){
+   const k=near.kind==='npc'?(HUMAN_HEIGHT+.28)*(near.scale||1):(near.field?.drawY-near.y||0)+2.25*(near.scale||1);
+   const y=near.y+k+.14+Math.sin(time*3.3)*.065;
+diff --git a/src/starter-portrait-camera.mjs b/src/starter-portrait-camera.mjs
+new file mode 100644
+index 0000000..20a187d
+--- /dev/null
++++ b/src/starter-portrait-camera.mjs
+@@ -0,0 +1,64 @@
++// The first meeting is a character introduction, not an inspection of a
++// creature's back. Frame its rendered body from a three-quarter angle,
++// without changing physical yaw, forcing a player pose, or moving actors.
++import {cameraBasis} from './render-lighting.mjs';
++import {HUMAN_EYE} from './human-scale.mjs';
++import {rad,dot,sub,clamp} from './math.mjs';
++const corners=b=>Array.from({length:8},(_,j)=>b.min.map((v,i)=>j&(1<<i)?b.max[i]:v));
++const inside=(r,p)=>p.every((v,i)=>v>=r.min[i]-.05&&v<=r.max[i]+.05);
++const lerp=(a,b,t)=>a+(b-a)*t;
++// Looking at a creature is a real event: it lifts its head, plants its
++// paws and turns to acknowledge the traveler. Do not puppet it toward the
++// camera. The same eased rig is rendered and used for the chosen shot.
++export function starterObservationFrame(frame,player,age){
++ if(!frame||!player)return frame;
++ const t=clamp((age-.03)/.66,0,1),u=t*t*(3-2*t);
++ const target=Math.atan2(player.x-frame.x,-(player.z-frame.z)),delta=Math.atan2(Math.sin(target-frame.yaw),Math.cos(target-frame.yaw)),yaw=frame.yaw+delta*u;
++ const pose=frame.pose?{...frame.pose}:{};pose.squash=lerp(pose.squash??1,1,u);pose.pitch=lerp(pose.pitch??0,-.03,u);pose.roll=lerp(pose.roll??0,.018,u);
++ const steps=.32*Math.sin(Math.PI*t)*Math.min(1,Math.abs(delta)/.85);
++ return {...frame,yaw,pose,animWalk:(frame.animWalk??.04)+steps,arrivalDrinking:false};
++}
++function projection(cam,q,aspect,basis){
++ const p=sub(q,cam.eye),z=dot(p,basis.forward),s=Math.tan(rad(cam.fov*.5));
++ return {x:dot(p,basis.right)/(z*s*aspect),y:dot(p,basis.up)/(z*s),z};
++}
++const rect=p=>({left:Math.min(...p.map(q=>q.x)),right:Math.max(...p.map(q=>q.x)),bottom:Math.min(...p.map(q=>q.y)),top:Math.max(...p.map(q=>q.y)),near:Math.min(...p.map(q=>q.z)),far:Math.max(...p.map(q=>q.z))});
++function overlap(a,b){return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.top,b.top)-Math.max(a.bottom,b.bottom));}
++function castOther(eye,at,others){
++ const distance=Math.hypot(...sub(at,eye)),n=Math.max(10,Math.ceil(distance/.12));
++ for(let i=0;i<n-2;i++){const p=eye.map((v,j)=>lerp(v,at[j],i/n));if(others.some(b=>inside(b,p)))return false;}
++ return true;
++}
++export function starterPortraitCamera(player,target,bounds,aspect,canSee,others=[]){
++ if(!target||!bounds||!Number.isFinite(target.yaw)||!Number.isFinite(aspect)||aspect<=0)return null;
++ const narrow=aspect<.80,c=[target.x,(bounds.min[1]+bounds.max[1])*.5,target.z],body=corners(bounds),top=bounds.max[1]-bounds.min[1];
++ const base=[player.x,player.y+HUMAN_EYE,player.z],face=target.yaw,front=[Math.sin(face),-Math.cos(face)];
++ const noseReach=Math.max(.20,Math.max(...body.map(q=>(q[0]-target.x)*front[0]+(q[2]-target.z)*front[1]))*.70);
++ const eyeLine=Math.min(bounds.max[1]-.04, c[1]+top*.13);
++ const nose=[target.x+front[0]*noseReach,eyeLine,target.z+front[1]*noseReach],headInterior=[target.x+front[0]*noseReach*.50,eyeLine+.09,target.z+front[1]*noseReach*.50];
++ const candidates=[],lowY=bounds.min[1]+Math.max(.16,top*.20),lower=[target.x,lowY,target.z];
++ for(const a of [.45,-.45,.66,-.66,.94,-.94,.22,-.22,0,1.15,-1.15,1.38,-1.38]){
++  const yaw=face+a;
++  for(const range of narrow?[4.4,4.9,5.4,6.0]:[2.75,3.25,3.75,4.3,5.0])for(const rise of [.8,1.05,1.30,1.60]){
++   const eye=[target.x+Math.sin(yaw)*range,c[1]+rise,target.z-Math.cos(yaw)*range],at=[c[0],c[1]-(narrow?.36:.23),c[2]],cam={eye,at,fov:narrow?56:54};
++   const basis=cameraBasis(cam),p=body.map(q=>projection(cam,q,aspect,basis));
++   if(p.some(q=>q.z<.35||Math.abs(q.x)>.88||q.y<(narrow?-.32:-.48)||q.y>.87))continue;
++   const extent=Math.max(...p.map(q=>q.y))-Math.min(...p.map(q=>q.y));
++   const bodyRect=rect(p),bodyArea=Math.max(.01,(bodyRect.right-bodyRect.left)*(bodyRect.top-bodyRect.bottom));
++   let crowd=0;
++   for(const other of others){const q=corners(other).map(v=>projection(cam,v,aspect,basis));if(q.some(v=>v.z<.22))continue;const r=rect(q);
++    crowd+=overlap(bodyRect,r)/bodyArea*(other.bystander?1.3:2.2);
++   }
++   const score=Math.abs(Math.abs(a)-.52)*.75+Math.abs(extent-(narrow?.48:.65))*.75+Math.abs(rise-1.05)*.18+range*.04+crowd;
++   candidates.push({cam,score});
++  }
++ }
++ candidates.sort((a,b)=>a.score-b.score);
++ for(const {cam} of candidates){
++  if(!canSee(base,cam.eye,true)||!canSee(cam.eye,c,true)||!canSee(cam.eye,nose,true)||!canSee(cam.eye,headInterior,true)||!canSee(cam.eye,lower,true))continue;
++  if(![c,nose,headInterior].every(p=>castOther(cam.eye,p,others)))continue;
++  const d=sub(cam.at,cam.eye);
++  return {...cam,yaw:Math.atan2(d[0],-d[2]),pitch:Math.atan2(d[1],Math.hypot(d[0],d[2])),conversation:true,hidePlayer:true,storyShot:'starter-portrait'};
++ }
++ return null;
++}
