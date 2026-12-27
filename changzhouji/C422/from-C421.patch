@@ -1,0 +1,220 @@
+diff --git a/design/c422-material-uses.md b/design/c422-material-uses.md
+new file mode 100644
+index 0000000..be74b7d
+--- /dev/null
++++ b/design/c422-material-uses.md
+@@ -0,0 +1,10 @@
++# C422 值得收下的生活材料
++在行囊中的种植及牧作专属材料下，直接呈现当前已知制品的原生模型、用途、每件耗用数量、材料缺口或已完成状态。避免玩家必须记住一大堆配方、到工坊翻找才能理解材料为什么珍贵。沿用工作台相同名目和真正的配方预览，不创建独立数值、虚假消耗或新界面。
++普通物资、种籽、补给及耐用工具保持原有界面；仅生活特产显示此区块，未发现的工具不泄露（护理包原就属于工作台常备配方）。永久工具完成后显示已拥有或已架设，不鼓励反复制造。新区域配方在真实观察后出现；从前静态材料说明漏掉的听风翼等用途现在会自动反映最新已知配方。
++行囊仍然只预览，不会远程制作，不扣材料、不修改存档。原生图标及局部统一青黛、苔绿与铜金配色，紧凑列表没有额外点击操作；长内容沿用原来的独立滚动。首次桌面/窄屏实际浏览器验证尚待完成，本地预览端口在 C421 结束后连接失败，不能宣称视觉验收。已通过新专项与既有物品视图/生活行囊检查。
++
++针对生活材料缩小原生大图的空白展示高度、减少重复用途段，优先暴露真实获取途径和配方列表；普通物品、种子、补给、工具仍用原有大图与独立用途面板。桌面和竖屏都沿用真实既有滚动结构，实际视觉仍待浏览器复核。
++
++2026-12-27 14:13–14:18 UTC 实景验收：恢复实际种养产出的隔离存档，在工作台和行囊间切换。原生月绒纤丝1，显示桥绳、旅灯已拥有，露营包和听风翼材料已齐；暖绒纤芯2，露营每件2、听风翼每件1。现场制造听风翼一次，月绒1→0、晴绒4→2、暖绒2→1、木材22→20，工具0→1；重复按钮禁用，行囊即时变为听风翼已拥有且露营包还缺2种。刷新后持有量与制品状态恢复。首轮390×844竖屏实际发现图标被窄列裁剪、列表占据右半列；重新调整为全宽产品行、原生图标完整、删去重复来源文字，桌面四行同时可见，窄屏滑动看完所有四行及说明。实际复查了桌面及窄屏；护理包旧功能实测芽角兽10/55→52/55、包1→0，符合42点预览，未改变普通补给。没有在行囊远程制造。不同的隔离存档用于桌面和窄屏，未声称从零旅程取得所有种源。保持原体验版未发布。
++
++最终回归 440 项全部通过：原整套运行仅旅灯历史检查仍引用已删除的静态用途文案，改为严格核对同一工作台实际三种材料成本、两种主材料行的可制作/已拥有状态和实际耗用数量，再单项复测通过。生产代码在整套运行期间未改动。
+diff --git a/inventory-ui.css b/inventory-ui.css
+index 60bc51e..7eecb6e 100644
+--- a/inventory-ui.css
++++ b/inventory-ui.css
+@@ -251,3 +251,48 @@
+  .kit-detail-actions{padding:5px 7px 7px}
+  .kit-detail-actions .kit-effect strong{font-size:15px}
+ }
++
++/* Materials are valuable when their concrete products are understandable.
++   Reuse the field ledger's typography, muted brass and moss-green palette. */
++.kit-material-uses{margin:8px 0 2px;border-top:1px solid #abc3aa45;padding-top:8px;display:grid;gap:7px}
++.kit-material-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
++.kit-material-head b{font-size:13px;color:#ebd6aa;font-weight:700}
++.kit-material-head span{font-size:10px;color:#b3c7b9}
++.kit-material-list{display:grid;gap:4px}
++.kit-material-result{display:grid;grid-template-columns:43px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:46px;padding:3px 6px 3px 3px;border:1px solid #acc0a339;border-left:2px solid color-mix(in srgb,var(--material-tint) 65%,#476461);background:linear-gradient(110deg,#36534e,#223e46);border-radius:4px;color:#e1e5d3}
++.kit-material-art{width:43px;height:38px;display:grid;place-items:center;filter:drop-shadow(0 2px 2px #132b2c80)}
++.kit-material-art canvas{max-width:100%;height:auto;max-height:100%}
++.kit-material-result>div:nth-child(2),.kit-material-qty{min-width:0;display:grid;gap:3px}
++.kit-material-result>div:nth-child(2) b{font-size:12px;line-height:1.2;font-weight:650;color:#efe0bc;overflow-wrap:anywhere}
++.kit-material-result>div:nth-child(2) small{font-size:10px;line-height:1.2;color:#b7cabf;overflow-wrap:anywhere}
++.kit-material-qty{justify-items:end;white-space:nowrap;align-content:center}
++.kit-material-qty strong{font-size:14px;color:#e9d4a7;font-variant-numeric:tabular-nums;line-height:1.1}
++.kit-material-qty span{font-size:10px;color:#d7b8a1}
++.kit-material-result[data-material-state=ready] .kit-material-qty span{color:#d3e5b0}
++.kit-material-result[data-material-state=complete] .kit-material-qty span{color:#9fbeb1}
++.kit-material-foot,.kit-material-unknown{font-size:10px;color:#b5c8bd;line-height:1.4}
++@media(max-width:650px){.kit-material-uses{padding-top:5px;margin-top:5px;gap:4px}.kit-material-result{min-height:41px;grid-template-columns:34px minmax(0,1fr) auto;gap:4px;padding:3px}.kit-material-art{width:34px;height:32px}.kit-material-result>div:nth-child(2) b{font-size:11px}.kit-material-result>div:nth-child(2) small,.kit-material-qty span,.kit-material-foot{font-size:9px}.kit-material-qty strong{font-size:12px}}
++/* Life-material facts take priority over unused hero height and generic
++   usage copy. Keep the native artwork, reclaim space for real recipes. */
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-showcase{min-height:126px;height:126px}
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero{height:112px;width:150px}
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero-ring{height:95px;width:95px}
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-detail-copy{padding-top:7px}
++@media(max-width:650px){.kit-inventory .kit-detail[data-kit-life-material=true] .kit-showcase{height:104px;min-height:104px}.kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero{height:94px;width:126px}.kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero-ring{height:80px;width:80px}}
++/* A compact life-material overview and full-width product list. Native
++   icons remain legible; narrow screens do not waste an empty portrait
++   column beside the list. */
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-detail-copy{padding-bottom:2px}
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-uses{margin:5px 13px 9px}
++.kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-result{min-height:43px}
++@media(max-width:650px){
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-detail-scroll{grid-template-columns:95px minmax(0,1fr);align-items:start}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-showcase{padding-top:0;height:94px;min-height:94px;align-items:center}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero{height:85px;width:88px;max-width:100%;max-height:100%}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero canvas{max-width:100%;max-height:100%;object-fit:contain}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-hero-ring{width:66px;height:66px}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-uses{grid-column:1/-1;margin:5px 7px 8px;padding-top:7px}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-result{min-height:42px;grid-template-columns:36px minmax(0,1fr) auto}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-result>div:nth-child(2) b{font-size:12px}
++ .kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-result>div:nth-child(2) small,.kit-inventory .kit-detail[data-kit-life-material=true] .kit-material-qty span{font-size:10px}
++}
+diff --git a/lab/material-product-uses-check.mjs b/lab/material-product-uses-check.mjs
+new file mode 100644
+index 0000000..07bac94
+--- /dev/null
++++ b/lab/material-product-uses-check.mjs
+@@ -0,0 +1,35 @@
++import assert from 'node:assert/strict';
++import {workshopMaterialUses,workshopRecipes} from '../src/workshop-view.mjs';
++import {renderInventory} from '../src/inventory-view.mjs';
++import {newHome,claim,build} from '../src/home.mjs';
++import {windSailPreview,craftWindSail,WIND_SAIL_KIT,MIST_WEAVE_BUILT} from '../src/life-craft.mjs';
++import {windRecord} from '../src/southwind.mjs';
++const s={home:newHome(),sideFacts:{},party:[],box:[],capture:6,contracts:{wishes:0}};
++claim(s.home);
++const h=s.home;
++Object.assign(h.unlocks,{moonFleece:true,sunFlax:true,shadeBloom:true,rootCap:true});
++Object.assign(h,{moonLint:2,sunLint:2,warmDown:1,wood:10,stone:5,rootGel:2,shadeNectar:1,moonSeed:1});
++assert(workshopMaterialUses(s,'moonLint').some(q=>q.key==='mistWeaveKit'));
++assert(!workshopMaterialUses(s,'moonLint').some(q=>q.key==='windSail'));
++let v=renderInventory(s,'materials','moonLint');assert(v.html.includes('已知制品用途'));assert(!v.html.includes('data-material-result="windSail"'));
++assert(!v.html.includes('data-material-result="capture"'));
++assert(!renderInventory(s,'materials','wood').html.includes('kit-material-uses'));
++assert(!renderInventory(s,'seeds','moonSeed').html.includes('kit-material-uses'));
++assert(windRecord(s,'vista'));
++const k=workshopMaterialUses(s,'moonLint').find(q=>q.key==='windSail');
++assert(k.ready&&!k.complete);assert.equal(k.need,WIND_SAIL_KIT.need.moonLint);assert.equal(k.amount,2);
++assert.equal(workshopMaterialUses(s,'sunLint').find(q=>q.key==='windSail').need,WIND_SAIL_KIT.need.sunLint);
++assert.equal(workshopMaterialUses(s,'warmDown').find(q=>q.key==='windSail').need,WIND_SAIL_KIT.need.warmDown);
++const original=JSON.stringify(s);
++for(const key of ['moonLint','sunLint','warmDown']){const r=renderInventory(s,'materials',key);assert(r.html.includes('data-material-result="windSail" data-material-state="ready"'));assert(!r.html.includes('data-bag-feed'));}
++assert.equal(JSON.stringify(s),original);
++h.sunLint=1;
++assert.equal(workshopMaterialUses(s,'moonLint').find(q=>q.key==='windSail').status,'还缺 1 种材料');
++assert(!windSailPreview(s).can);h.sunLint=2;
++assert(build(h,'build-1','table'));assert(craftWindSail(s));
++let finished=workshopMaterialUses(s,'moonLint').find(q=>q.key==='windSail');assert(finished.complete&&!finished.ready&&finished.status==='已拥有');
++assert(renderInventory(s,'materials','moonLint').html.includes('data-material-result="windSail" data-material-state="complete"'));
++s.sideFacts[MIST_WEAVE_BUILT]=true;
++assert(workshopMaterialUses(s,'moonLint').find(q=>q.key==='mistWeaveKit').status==='已架设');
++assert(workshopMaterialUses(s,'rootGel').some(q=>q.key==='wildCareKit'));
++console.log({discoveredOnly:true,exactRecipeQty:true,readOnly:true,missingAndCompletedStates:true,nonMaterialUnchanged:true,oneCraftConsumed:true});
+diff --git a/lab/travel-lamp-check.mjs b/lab/travel-lamp-check.mjs
+index c4f5cbd..0cdaf6b 100644
+--- a/lab/travel-lamp-check.mjs
++++ b/lab/travel-lamp-check.mjs
+@@ -9,6 +9,7 @@ import {withTravelLampLight,travelLampLight,drawTravelLamp} from '../src/travel-
+ import {human} from '../src/creatures.mjs';
+ import {makePet} from '../src/battle.mjs';
+ import {facilityUseView,renderFacilityUse} from '../src/facility-view.mjs';
++import {workshopMaterialUses} from '../src/workshop-view.mjs';
+ import {renderInventory,inventoryItems} from '../src/inventory-view.mjs';
+ import {itemPreviewBoxes} from '../src/item-models.mjs';
+ import {inventoryArtBoxes} from '../src/inventory-art.mjs';
+@@ -19,10 +20,14 @@ assert(claim(h));h.wood=10;h.stone=8;assert(clearShadeDrain(s));assert(gatherSha
+ assert(plant(h,'plot-1','shade')&&plant(h,'plot-2','moon'));tickHome(h,201);assert(harvest(h,'plot-1')&&harvest(h,'plot-2'));
+ assert.deepEqual([h.shadeNectar,h.moonLint,h.shadeSeed,h.moonSeed],[1,1,1,1]);assert(travelLampPreview(s).can);assert(!craftTravelLamp(s),'no actual worktable');
+ assert(build(h,'build-1','table'));const v=facilityUseView(s,'table',{recipe:'lamp'});assert(v.lamp.known&&v.lifeRecipe==='lamp');
+-assert(renderFacilityUse(v).includes('lifeLampCraft')&&renderFacilityUse(v).includes('荫铃花露'));
++assert(renderFacilityUse(v).includes('lifeLampCraft')&&renderFacilityUse(v).includes('荫铃花露')&&renderFacilityUse(v).includes('月绒纤丝'));
++assert.deepEqual(v.lamp.cost.map(x=>[x.key,x.need]),[['shadeNectar',1],['moonLint',1],['wood',1]]);
++for(const key of ['shadeNectar','moonLint']){const uses=workshopMaterialUses(s,key).find(q=>q.key==='fieldLamp');assert(uses&&uses.need===1&&uses.ready&&!uses.complete);assert(renderInventory(s,'materials',key).html.includes('data-material-result="fieldLamp" data-material-state="ready"'));}
+ const before=h.wood;assert(craftTravelLamp(s));assert.deepEqual([h.shadeNectar,h.moonLint,h.wood,h.fieldLamp,h.fieldLampLit],[0,0,before-1,1,false]);assert(!craftTravelLamp(s));
+ const a=renderInventory(s,'all','fieldLamp');assert(a.detail.key==='fieldLamp'&&a.html.includes('点亮旅灯'));
+-assert(renderInventory(s,'materials','shadeNectar').html.includes('在手作台与月绒纤丝制成荫铃旅灯'));
++// The old hard-coded sentence is now a genuine recipe row, derived from
++// the same workbench cost, and reflects the completed durable item.
++for(const key of ['shadeNectar','moonLint']){const uses=workshopMaterialUses(s,key).find(q=>q.key==='fieldLamp'),html=renderInventory(s,'materials',key).html;assert(uses.complete&&uses.need===1&&uses.status==='已拥有');assert(html.includes('data-material-result="fieldLamp" data-material-state="complete"')&&html.includes('荫铃旅灯，每件用 1，已拥有'));}
+ assert(itemPreviewBoxes('fieldLamp').length>130&&inventoryArtBoxes('fieldLamp').length>130);
+ const actor={x:5,y:3,z:-4,yaw:Math.PI*.72,bodyYaw:Math.PI*.72,pack:true};
+ const env={night:1,localLights:[{x:0,y:4,z:0,power:.3,color:[1,1,1]},{x:1,y:4,z:1,power:.3,color:[1,1,1]},{x:2,y:4,z:2,power:.3,color:[1,1,1]},{x:3,y:4,z:3,power:.3,color:[1,1,1]}]};
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index ddf67d3..7a03bfd 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,3 +1,4 @@
++import {workshopMaterialUses} from './workshop-view.mjs';
+ import {CULTIVARS,LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
+ import {sailLearned} from './wind-sail.mjs';
+@@ -15,7 +16,7 @@ const sourceInfo=k=>{
+  return special[k]||{type:'usual',label:'物资',source:''};
+ };
+ const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+-const lifeUse={rootGel:'在手作台与暖绒纤芯制成林野护理包。',shadeNectar:'在手作台与月绒纤丝制成荫铃旅灯。',moonLint:'可用于绒纹桥绳、荫铃旅灯或露营包。',sunLint:'与月绒纤丝等特产制成绒纹桥绳或露营包。'};
++const lifeUse={rootGel:'温和敷剂的原料，需在工作台加工。',shadeNectar:'可在工作台与其他生长特产制成耐用器物。',moonLint:'一种稀有编织纤丝，可制成耐用纺织工具。',sunLint:'轻而结实的细纤，可用于制成远行器物。'};
+ const uses={
+  capture:{label:'野外结伴',where:'战斗 · 收服',note:'在战斗里选择收服；先削弱目标更容易结伴。此处不会消耗捕捉器。'},
+  berry:{label:'补充体力',where:'喂养 · 陪伴',note:'离开战斗后给自己的伙伴喂食；也可在野外对温和生灵友好使用。'},
+@@ -24,10 +25,10 @@ const uses={
+  wood:{label:'建造与制作',where:'家园 · 工坊',note:'放置建设设施或制作捕捉器时按实际配方消耗，不在行囊直接使用。'},
+  stone:{label:'建筑资源',where:'家园 · 工坊',note:'在家园建设和制作时与其他材料一并消耗。'},
+  fiber:{label:'牧作资源',where:'家园 · 牧栏',note:'收取牧栏产品后用于纤绒休憩亭建造，不在行囊直接使用。'},
+- lensShard:{label:'牧作特产',where:'家园 · 石木拾材台、工作台',note:'棱晶鼹自然整理出的薄片可以磨制望野镜。'},
++ lensShard:{label:'牧作特产',where:'家园 · 石木拾材台、工作台',note:'精细磨制后用于远行器物。'},
+  windSail:{label:'远行器具',where:'雾背岭 · 南坡风道 / 南风草岭 · 草脊风道',note:'站在已勘察风道的帆形石纹，按 E 展开。A/D 调整方向，W/S 调整速度，安全落地后自动收翼。不用于跨区域或绕过任务。'},
+  fieldLens:{label:'远行器具',where:'大世界 · 栖息地观察',note:'从行囊取出，转向可见野生生灵。保持片刻后记录见闻。不透视障碍、不改变亲近或捕捉。'},
+- warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'拥有合适温绒伙伴后在牧栏整理纤芯，可用于生活制造。'},
++ warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'手作台可将纤芯与种植特产合并制造。'},
+  fieldCampKit:{label:'远行器具',where:'大世界 · 安全歇脚地',note:'前往绒灯西林南林或南风草岭南路的歇脚地按 E。仅有一套营具，需收起旧营地才可换地方。'},
+  fieldLamp:{label:'远行器具',where:'旅行 · 挂在旅包边',note:'从行囊点亮或收起。光线照在真实夜路和附近物体上，不改变战斗数值与剧情门槛。'},
+  mistWeaveKit:{label:'远行器具',where:'溪雾谷 · 西岸或旧渡石桥桩',note:'持有套件后到桥桩按 E，确认架设。联络桥永久保留，无需重复制造。原岸路和渡石仍可通行。'},
+@@ -64,11 +65,17 @@ const art=(key,cls='',size='tile')=>'<span class="kit-art '+cls+'" data-kit-art=
+ function itemTile(i,selected){
+  return '<button type="button" class="kit-tile" data-kit-item="'+i.key+'" data-kit-kind="'+i.provenance.type+'" aria-pressed="'+(i.key===selected)+'" aria-label="'+e(i.n+'，持有 '+i.amount)+'" style="--kit-item:'+i.color+'" data-empty="'+(i.amount===0)+'"><span class="kit-mark">'+e(i.provenance.label)+'</span>'+art(i.key)+'<span class="kit-qty">×'+i.amount+'</span><b>'+e(i.n)+'</b></button>';
+ }
++function materialUseRows(state,item){
++ if(item?.category!=='materials'||item?.provenance?.type!=='life')return '';
++ const uses=workshopMaterialUses(state,item.key);
++ if(!uses.length)return '<div class="kit-material-uses"><div class="kit-material-head"><b>制品用途</b></div><div class="kit-material-unknown">尚未发现相关配方，先留在行囊中。</div></div>';
++ return '<section class="kit-material-uses" aria-label="已知制品用途"><div class="kit-material-head"><b>制品用途</b><span>'+uses.length+' 种已知</span></div><div class="kit-material-list">'+uses.map(q=>'<article class="kit-material-result" aria-label="'+e(q.name+'，每件用 '+q.need+'，'+q.status)+'" data-material-result="'+e(q.key)+'" data-material-state="'+(q.complete?'complete':q.ready?'ready':'missing')+'" style="--material-tint:'+e(q.color)+'">'+art(q.key,'kit-material-art','tile')+'<div><b>'+e(q.name)+'</b><small>'+e(q.purpose)+'</small></div><div class="kit-material-qty"><strong>×'+q.need+'</strong><span>'+e(q.status)+'</span></div></article>').join('')+'</div><div class="kit-material-foot">数量为每件所需。到手作台或驿站制作；这里只预览。</div></section>';
++}
+ export function renderInventory(state,category,selected){
+  const v=resolveInventory(state,category,selected),d=v.detail,lamp=travelLampPreview(state),coins=itemAmount(state,'coins'),wishes=Math.max(0,Math.floor(Number(state?.contracts?.wishes)||0));
+  const nav=tabs.map(([k,n])=>'<button type="button" data-kit-tab="'+k+'" aria-pressed="'+(v.category===k)+'">'+ico(k)+'<span>'+n+'</span><small>'+(k==='all'?v.items.length:v.items.filter(i=>i.category===k).length)+'</small></button>').join('');
+- const actionable=d&&(d.heal||d.key==='fieldLamp'||d.key==='fieldLens');
+- const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+e(groupLabel(d.category)===d.provenance.label?d.provenance.label:groupLabel(d.category)+' · '+d.provenance.label)+'</span><b>持有 '+d.amount+'</b></div><div class="kit-detail-scroll"><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p>'+(d.provenance.source?'<div class="kit-provenance" data-kit-origin="'+e(d.provenance.type)+'"><small>获取途径 · '+e(d.provenance.label)+'</small><b>'+e(d.provenance.source)+'</b>'+(d.provenance.renew?'<span>'+e(d.provenance.renew)+'</span>':'')+'</div>':'')+'<div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(!actionable?'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>':'')+'</div></div>'+(actionable?'<div class="kit-detail-actions">'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':d.key==='fieldLens'?'<div class="kit-effect"><span>观察范围</span><strong>6–23m</strong></div><button type="button" class="primary kit-primary" data-lens-use '+(d.amount?'':'disabled')+'>'+(d.amount?'取出望野镜':'尚未制作')+'</button>':'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>')+'</div>':'')+'</section>':'<div class="kit-detail">此分类暂无物品。</div>';
++ const actionable=d&&(d.heal||d.key==='fieldLamp'||d.key==='fieldLens'),lifeMaterial=d?.category==='materials'&&d?.provenance?.type==='life';
++ const detail=d?'<section class="kit-detail" data-kit-life-material="'+!!lifeMaterial+'" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+e(groupLabel(d.category)===d.provenance.label?d.provenance.label:groupLabel(d.category)+' · '+d.provenance.label)+'</span><b>持有 '+d.amount+'</b></div><div class="kit-detail-scroll"><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2>'+(!lifeMaterial?'<p>'+e(d.desc)+'</p>':'')+(d.provenance.source?'<div class="kit-provenance" data-kit-origin="'+e(d.provenance.type)+'"><small>获取途径 · '+e(d.provenance.label)+'</small><b>'+e(d.provenance.source)+'</b>'+(d.provenance.renew?'<span>'+e(d.provenance.renew)+'</span>':'')+'</div>':'') +(!lifeMaterial?'<div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>':'')+(!actionable&&!(d.category==='materials'&&d.provenance.type==='life')?'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>':'')+'</div>'+(lifeMaterial?materialUseRows(state,d):'')+'</div>'+(actionable?'<div class="kit-detail-actions">'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':d.key==='fieldLens'?'<div class="kit-effect"><span>观察范围</span><strong>6–23m</strong></div><button type="button" class="primary kit-primary" data-lens-use '+(d.amount?'':'disabled')+'>'+(d.amount?'取出望野镜':'尚未制作')+'</button>':'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>')+'</div>':'')+'</section>':'<div class="kit-detail">此分类暂无物品。</div>';
+  const html='<div class="travel-kit kit-inventory"><header class="kit-top"><div><span class="kit-kicker">旅途备给 · 物资册</span><p>持有 '+v.owned+' 种物资 <small>· 共 '+v.items.length+' 种已知</small></p></div><div class="kit-wallet">'+art('coins','kit-coin','coin')+'<div><small>路银</small><b>'+coins+'</b></div></div><button type="button" id="bagContract" class="kit-link">契物 <span>契愿 '+wishes+' ›</span></button><button type="button" id="bagResearch" class="kit-link">伙伴档案 <span>›</span></button></header><div class="kit-tabs" aria-label="物资分类">'+nav+'</div><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>'+groupLabel(v.category)+' · '+v.visible.length+' 种</span><small>选中查看 · 滚动查看更多</small></div><div class="kit-grid" data-kit-scroll aria-label="物品">'+(v.visible.length?v.visible.map(i=>itemTile(i,v.selected)).join(''):'<div class="kit-empty-list"><span aria-hidden="true">◇</span><b>尚无已知物品</b><p>在旅途中发现种源，或到家园学习制作配方。</p></div>')+'</div><div class="kit-footnote">采集、购买与家园产出共用同一份行囊。</div></div>'+detail+'</div></div>';
+  return {...v,html};
+ }
+diff --git a/src/workshop-view.mjs b/src/workshop-view.mjs
+index 5b5953c..7a095cd 100644
+--- a/src/workshop-view.mjs
++++ b/src/workshop-view.mjs
+@@ -1,6 +1,7 @@
+ // A single product catalogue shared by the physical handwork table and
+ // waystation. Every selected object is rendered from our native geometry;
+ // recipe status and exact costs come from existing read-only previews.
++import {lifeCraftPreview,bridgeKitPreview,travelLampPreview,campKitPreview,fieldLensPreview,windSailPreview} from './life-craft.mjs';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const art=(key,large=false)=>'<span class="workshop-object'+(large?' workshop-object-hero':'')+'" data-home-item-art="'+esc(key)+'" '+(large?'data-hero="true"':'')+' aria-hidden="true"></span>';
+ const kinds={
+@@ -24,6 +25,17 @@ export function workshopRecipes(v){
+   return {...k,known:true,can:!!p.can,amount:q(p.amount),limit:q(p.limit),owned,finished,needs,status,reason:p.reason,active:p.active||null,kind:id==='capture'||id==='care'?'consumable':'lasting'};
+  });
+ }
++// Read-only reverse lookup: one recipe source for workshop and material details.
++export function workshopMaterialUses(state,key){
++ const previews={care:lifeCraftPreview(state),bridge:bridgeKitPreview(state),lamp:travelLampPreview(state),camp:campKitPreview(state),lens:fieldLensPreview(state),sail:windSailPreview(state)};
++ return WORKSHOP_IDS.filter(id=>id!=='capture'&&(id==='care'||previews[id]?.known)).flatMap(id=>{
++  const q=previews[id],m=q.cost.find(x=>x.key===key),k=kinds[id];if(!m)return [];
++  const complete=q.built?'已架设':id!=='care'&&q.amount>=1?'已拥有':q.amount>=q.limit?'已达上限':null;
++  const short=q.cost.filter(x=>x.amount<x.need).length;
++  const status=complete||(short?'还缺 '+short+' 种材料':!state?.home?.claimed?'先领取家园':'材料已齐');
++  return [{key:k.key,name:k.name,purpose:k.purpose,need:m.need,amount:m.amount,status,ready:!complete&&!short&&!!state?.home?.claimed,complete:!!complete,color:k.color}];
++ });
++}
+ function recipeButton(r,selected){
+  const status=r.finished?'已架设':r.owned?'已拥有':r.can?'可制作':(r.amount>=r.limit?'已达上限':'缺少材料');
+  return '<button type="button" class="workshop-recipe" data-life-recipe="'+r.id+'" aria-pressed="'+(r.id===selected)+'" data-available="'+r.can+'" style="--workshop-tint:'+r.color+'">'+art(r.key)+'<span class="workshop-recipe-copy"><b>'+r.name+'</b><small>'+r.role+'</small></span><span class="workshop-status '+(r.can?'ready':'')+'">'+status+'</span></button>';
