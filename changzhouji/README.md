@@ -149,3 +149,13 @@ C426 后依次应用 `changzhouji/C427/from-C426.patch`；SHA-256 `2923b6173a0cb
 
 ### C428（2026-12-28）
 C427 后依次应用 `changzhouji/C428/from-C427.patch`；SHA-256 `f7ddedcbf6a732155bbfddf0a058f9d79543e9e7f64cb09c78278a25f46645fc`。448 项回归全部通过。伙伴庭院真实休息、个体回应、按物种体型、原生手部照料和自愿第一人称轻柔视线；实际桌面及390×844喂食、重载、原存档和动作中间帧验收。仅开发源备份，不包含测试存档或正式发布。
+
+### C442 独立 UI / 粗体块美术候选（2026-12-28）
+稳定恢复链仍到 C428；下面的压缩补丁是**另存候选，不是稳定发布、不是覆盖 C428**。在独立 C428 源码副本（不含托管项目配置）的根目录使用：
+```sh
+gzip -dc from-C428-candidate.patch.gz > from-C428-candidate.patch
+git apply --check from-C428-candidate.patch
+git apply from-C428-candidate.patch
+node build.mjs
+```
+补丁路径 `changzhouji/C442/from-C428-candidate.patch.gz`，压缩 SHA-256 `b3910be880aaa1a93cb19772376f9bffd53b729fb8d346d1814ee5c403d872e3`，原始补丁 SHA-256 `54b68d9337318da9c3ea5a069cb961344401acec37ff123f3eda518797563f3c`，原始 666065 字节。独立开发候选完整 461 项回归通过，历史艺术数量约束按大体块规范更新、原功能和碰撞验证保留。改动含探索/遭遇与两只真实首发 HUD、行囊/伙伴/契物/战斗结构、角色大体块辨识、实景建筑与钟楼/集市及日月纹、实战镜头与真实结算夹具。尚需整体手感与表现、实际实时防御验收。源备份不含网页部署、个人存档、QA运行时数据、图片日志、托管配置。
