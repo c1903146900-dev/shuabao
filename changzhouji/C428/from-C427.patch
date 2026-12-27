@@ -1,0 +1,371 @@
+diff --git a/design/c428-garden-companions.md b/design/c428-garden-companions.md
+new file mode 100644
+index 0000000..1f8a5e8
+--- /dev/null
++++ b/design/c428-garden-companions.md
+@@ -0,0 +1,12 @@
++# C428 · 伙伴也在家里生活
++承接 C427 的已拥有生灵真实个体差异，庭院不是刷数值的另一个牧作区。旧庭院动物位置不停正弦漂移，即使步行动画为零；原所有伙伴也使用类似的跳跃和粒子回应。此次把日常行为改成有静止休息阶段、缓慢踏步换位及真实回位。不同个体的周期、活动幅度和回应各异，水生保持极小的水垫游弋，飞行伙伴短暂舒展翼膜再落回，笨重伙伴不做虚假弹跳。位置受原真实软垫限制，不增加碰撞/产量/经验或复制个体。来客靠近时有温和朝向；玩耍、喂食时暂保留动作开始的位置，再自然恢复日常。受伤休息状态仍是真实静止。
++- 同样的原生性格纹章在庭院安置和照料中显示，并用自然一句话区别回应。不添加新按钮。原“摸摸它”动作无法保证远距离真的摸到，统一改成真实“陪它玩”，不会误导。
++- 喂食事务仍由唯一 gardenCare 立即保存：灯果只扣1颗、原15 HP回复、玩耍没有属性提升。动作层加入真实旅人出手，按目标当前坐标把灯果由手部向具体伙伴送出，第一人称保留手臂，第三人称原生角色使用真实关节姿态。移动、跳跃、切场景和目标不存在会取消视觉，不会再扣资源。由于首次第一人称正对较低伙伴时它容易落到画面下方，最终补充仅在该动作内、幅度受限的短暂向下看，主动鼠标调整/移动/减少动态效果设定立即取消；不改玩家原存储视角，不强行切相机。第三人称本次仍保持正常玩家相机，近距离遮挡问题后续专门打磨。
++- 纯实测36物种×5个体性格、36180姿态和19579个相邻步态真正静止的时刻；步长采样0.1秒最大0.0215米，同种芽角兽五种回应不同，全部原生模型有限值。真实业务照料一次、食物飞向真实目标、第一/第三人称手部几何、取消逻辑、镜头自愿退出和无重复结算通过。
++- 实际桌面独立准备存档，2米处E选择谨慎芽角兽，切至第一人称、原生模型/性格卡可见；实际喂食10/55→25/55、灯果1→0，再陪玩生命及等级不变；刷新回到同一实际场景后保持25/55、0果实、喂食禁用。390×844实际窄屏同样喂食10→25，扣1，信息与原生模型可见，发现“陪它玩一会儿”在窄按钮断单字，已缩为“陪它玩”。最终短按钮和镜头偏移通过专项代码测试；云浏览器两次读取超时，未完成最终 UI 截图复验，也未拍到完整2.25秒手部/镜头中间动作，后续负载较低时再实测。不宣称已发布或通过全量验收。
++
++最终原生模型尺寸验算发现旧通用0.70比例让最大长尾伙伴在小型休息垫上伸到相邻路面，逐物种调整庭院展示比例（常见小型仍0.70，不改战斗/随行体型），并将共用原生鸟类的连续 restBlend、restPose 与翼折叠传给模型。3780帧真实几何顶点保守包围域最大1.301米，未超过1.40米的安全范围；64处钟翅鸟实际休息帧足底距离垫面≤0.03米。此项为本地几何实测，不是全物种浏览器验收。
++再独立依据实际地图三处休息垫与既有高于0.45米的围栏、柱和其他结构，抽查全部物种与五种性格共 14040 帧原生模型保守顶点，最大水平延伸1.438米，实际固定结构相交0。低矮休息垫本身是允许接触面；没有删除碰撞或隐去模型。
++最终真实复验在 C427 全量结束后成功恢复浏览器：390×844新独立样本中，短按钮“陪它玩”完整单行，实际点击喂食时截得动画中间帧，第一人称由原墙面朝向实际芽角兽，右手进入画面；结束后的同一页面恢复原墙面和玩家视角，不改变第一人称模式。返查仍为25/55，0灯果，禁用重复喂食。该中间帧是近距离窄屏，无法保证整个身体总在画面内，也不能代替完整动作视频。另一个真实样本在相同软垫的位置看到钟翅鸟实际收翼、低姿休息，足底精确接触由前述64个模型帧验证。原试用仍不动。
++
++最终完整独立回归 448 / 448 全部为0。
+diff --git a/homestead-ui.css b/homestead-ui.css
+index dae307c..1f67090 100644
+--- a/homestead-ui.css
++++ b/homestead-ui.css
+@@ -566,3 +566,6 @@
+ .ranch-work-temperament{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+ .ranch-work-temperament small{white-space:normal}
+ .ranch-ledger-candidate .owned-trait-mark{margin-right:5px}
++.garden-trait-detail{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
++.garden-trait-detail small{white-space:normal}
++.garden-view-slot>.owned-trait-mark{justify-content:center}
+diff --git a/lab/garden-all-slots-check.mjs b/lab/garden-all-slots-check.mjs
+new file mode 100644
+index 0000000..bdc1a61
+--- /dev/null
++++ b/lab/garden-all-slots-check.mjs
+@@ -0,0 +1,26 @@
++import assert from 'node:assert/strict';
++import {gardenActorFrame} from '../src/garden-personality.mjs';
++import {COMPANION_GARDEN} from '../src/home-garden.mjs';
++import {SPECIES,animal} from '../src/creatures.mjs';
++import {makePet} from '../src/battle.mjs';
++import {rotatePose} from '../src/pose.mjs';
++import {createWorld,ground} from '../src/world.mjs';
++const world=createWorld(),all=['friendly','bold','cautious','nesting','territorial'];let worst=0,total=0;
++for(const [i,slot] of COMPANION_GARDEN.slots.entries()){
++ // Real taller fence/post/structure obstacles, excluding the low mat
++ // directly beneath the resting pet, where its feet are supposed to be.
++ const obstacles=world.solids.filter(s=>Math.hypot(s.x-slot.x,s.z-slot.z)<3.0&&s.h>.45);
++ for(const species of Object.keys(SPECIES))for(const personality of all)for(let j=0;j<=25;j++){
++  let t=j*.7,p={...makePet(species,3,species),personality},a=gardenActorFrame(p,slot,i,t,ground),rows=[];animal(rows,a,t,a.motion);total++;
++  for(let l=0;l<rows.length;l+=11){
++   const [x,y,z,w,h,d,,,,rot]=rows.slice(l,l+11);
++   for(let k=0;k<8;k++){
++    const r=rotatePose([w*(k&1?-.5:.5),h*(k&2?-.5:.5),d*(k&4?-.5:.5)],rot),X=x+r[0],Y=y+r[1],Z=z+r[2];
++    worst=Math.max(worst,Math.abs(X-slot.x),Math.abs(Z-slot.z));
++    for(const o of obstacles)if(Math.abs(X-o.x)<o.sx*.5-.02&&Math.abs(Z-o.z)<o.sz*.5-.02&&Y>o.y+.03&&Y<o.y+o.h-.02)assert.fail(JSON.stringify({i,species,personality,j,X,Y,Z,o}));
++   }
++  }
++ }
++}
++assert(worst<1.50);
++console.log({actualGeometryFrames:total,maxExtentMetres:worst,fixedGardenObstacleIntersections:0});
+diff --git a/lab/garden-personality-check.mjs b/lab/garden-personality-check.mjs
+new file mode 100644
+index 0000000..3e7ea54
+--- /dev/null
++++ b/lab/garden-personality-check.mjs
+@@ -0,0 +1,69 @@
++import assert from 'node:assert/strict';
++import {gardenActorFrame,gardenTemperament,gardenCareGesture,gardenCareLook} from '../src/garden-personality.mjs';
++import {COMPANION_GARDEN,gardenActors,gardenAssignments,gardenCare,chooseGarden} from '../src/home-garden.mjs';
++import {SPECIES,animal,human} from '../src/creatures.mjs';
++import {makePet} from '../src/battle.mjs';
++import {newHome,claim} from '../src/home.mjs';
++import {motionFamily} from '../src/battle-motion.mjs';
++import {drawGatherToken} from '../src/field-gather.mjs';
++import {box} from '../src/render.mjs';
++import {rotatePose} from '../src/pose.mjs';
++import {gardenCareView,renderGardenCare} from '../src/garden-view.mjs';
++const slot=COMPANION_GARDEN.slots[0],ground=()=>3,all=['friendly','bold','cautious','nesting','territorial'];
++const states=[],moves=new Set();let poses=0,idleStable=0,maxStep=0,modelFrames=0,modelRange=0,birdRestFeet=0;
++for(const species of Object.keys(SPECIES)){
++ const f=motionFamily(species);
++ for(const personality of all){
++  const p={...makePet(species,3,species),personality},appearance=gardenTemperament(p);
++  assert.equal(appearance.id,personality);let prev=null,modes=new Set(),range=0;
++  for(let j=0;j<=200;j++){
++   const t=j*.10,a=gardenActorFrame(p,slot,0,t,ground);modes.add(a.mode);poses++;
++   assert.equal(a.personality,personality);assert([a.x,a.y,a.z,a.motion,a.yaw,a.pose.pitch].every(Number.isFinite));
++   assert(Math.hypot(a.x-slot.x,a.z-slot.z)<=.33);range=Math.max(range,Math.hypot(a.x-slot.x,a.z-slot.z));
++   if(prev){
++    const d=Math.hypot(a.x-prev.x,a.z-prev.z);maxStep=Math.max(maxStep,d);assert(d<.055,species+' step '+d);
++    if(a.mode==='rest'&&prev.mode==='rest'){assert(d<.002&&a.motion<.01&&prev.motion<.01,species+' rest must not slide');idleStable++;}
++   }
++   if(j%10===0){
++    const b=[];animal(b,a,t,a.motion);assert(b.length>55&&b.every(Number.isFinite));modelFrames++;let low=Infinity;
++    for(let l=0;l<b.length;l+=11){const [x,y,z,w,h,d,,,,rot]=b.slice(l,l+11);
++     for(let k=0;k<8;k++){
++      const r=rotatePose([w*(k&1?-.5:.5),h*(k&2?-.5:.5),d*(k&4?-.5:.5)],rot),range=Math.max(Math.abs(x+r[0]-slot.x),Math.abs(z+r[2]-slot.z));
++      modelRange=Math.max(modelRange,range);low=Math.min(low,y+r[1]-3);
++      assert(range<1.40,species+' rest footprint '+range);
++     }
++    }
++    if(species==='chimebird'&&a.mode==='rest'){assert(Math.abs(low-.135)<.03);birdRestFeet++;}
++   }
++   prev=a;
++  }
++  assert(f==='swim'?modes.has('swim'):modes.has('rest')&&modes.has('shift'));assert(range>0);
++  const resting={...p,hp:0},r=gardenActorFrame(resting,slot,0,2,ground);
++  assert.equal(r.mode,'sleep');assert.equal(r.motion,0);assert.equal(r.x,slot.x);assert.equal(r.z,slot.z);
++  const player={x:slot.x,z:slot.z-1.65,y:3,yaw:Math.PI,bodyYaw:Math.PI,walk:0,vy:0},fx={petId:p.id,start:2,kind:'play',at:player};
++  const poseSamples=Array.from({length:22},(_,i)=>gardenActorFrame(p,slot,0,2+i*.10,ground,fx,player));
++  assert(poseSamples.every(a=>a.mode==='care'));assert(poseSamples.every(a=>Math.hypot(a.x-slot.x,a.z-slot.z)<.34));
++  if(species==='bud')moves.add(JSON.stringify(poseSamples.map(a=>[a.x,a.y,a.z,a.pose.pitch,a.pose.roll])));
++  states.push([species,personality]);
++ }
++}
++assert.equal(moves.size,5);
++const s={home:newHome(),party:[makePet('brook',3,'lead')],box:[{...makePet('bud',3,'bud-rest'),personality:'cautious'}]};claim(s.home);s.home.berry=1;const p=s.box[0];p.hp=10;
++assert(chooseGarden(s,0,p.id));const t0=5,player={x:slot.x,z:slot.z-1.55,y:3,yaw:Math.PI,bodyYaw:Math.PI,walk:0,vy:0};
++const r=gardenCare(s,p.id,'fruit');assert(r.ok&&s.home.berry===0&&p.hp===25);
++const fx={petId:p.id,start:t0,kind:r.kind,at:{...player}},frame=t=>gardenActors(s,t,ground,fx,player).find(a=>a.petId===p.id);
++const saved=JSON.stringify(s),gesture=t=>gardenCareGesture(fx,player,t,frame(t));
++const held=gesture(5.5),moving=gesture(6.05),cam={eye:[player.x,4.9,player.z],at:[slot.x,3.8,slot.z]},first=gardenCareGesture(fx,player,6.00,frame(6),{first:true,camera:cam});
++assert(held.storyProp==='gather-berry'&&moving.token&&first.viewArm&&first.token);
++const items=[],body=[];drawGatherToken(box,items,first);human(body,{...player,pack:true,...held},5.5,0);assert(items.length>55&&items.every(Number.isFinite)&&body.every(Number.isFinite));
++assert(!gardenCareGesture(fx,{...player,x:player.x+1},6,frame(6)));assert(!gardenCareGesture(fx,player,6,frame(6),{active:false}));assert(!gardenCareGesture(fx,player,7.4,frame(7.4)));
++assert(!gardenCareGesture(fx,player,6,{...frame(6),petId:'different'}));
++assert.equal(JSON.stringify(s),saved);assert(!gardenCare(s,p.id,'fruit').ok);
++const eyePlayer={...player,pitch:-.18},glance=gardenCareLook(fx,eyePlayer,6,frame(6),4.9);
++assert(glance&&glance.pitch<-.32&&glance.amount>.9);
++const start=gardenCareLook(fx,eyePlayer,5,frame(5),4.9),leave=gardenCareLook(fx,eyePlayer,7.2,frame(7.2),4.9);
++assert.equal(start.pitch,eyePlayer.pitch);assert(Math.abs(leave.pitch-eyePlayer.pitch)<.02);
++const tracked={...fx,at:{...fx.at,viewYaw:eyePlayer.yaw,viewPitch:eyePlayer.pitch}};
++assert(!gardenCareLook(tracked,{...eyePlayer,pitch:-.42},6,frame(6),4.9));assert(!gardenCareLook(tracked,eyePlayer,6,frame(6),4.9,{reduced:true}));
++const view=renderGardenCare(gardenCareView(s,p.id));assert(view.includes('谨慎')&&view.includes('陪它玩')&&view.includes('不会增加经验或战斗力'));
++console.log({individuals:states.length,poses,idleStable,maxStep,modelFrames,modelRange,birdRestFeet,sameSpeciesDifferentResponses:moves.size,actualCareOnce:true,firstThirdGestures:true,interruptionSafe:true});
+diff --git a/src/garden-personality.mjs b/src/garden-personality.mjs
+new file mode 100644
+index 0000000..356e176
+--- /dev/null
++++ b/src/garden-personality.mjs
+@@ -0,0 +1,99 @@
++// The garden is a rest place for owned individuals, not a display cabinet
++// or extra power loop. Small rooted shifts, true stationary rests and
++// personal care responses are synchronized with actual pet motion.
++import {ownedDisposition} from './field-disposition.mjs';
++import {motionFamily} from './battle-motion.mjs';
++import {cameraBasis} from './render-lighting.mjs';
++import {clamp,smooth,lerp} from './math.mjs';
++const E=t=>smooth(clamp(t,0,1)),angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
++const behavior={
++ friendly:{period:13,range:.28,brief:'容易放松，愿意轻轻回应旅人。'},
++ bold:{period:11.4,range:.31,brief:'爱抬头张望，对玩耍的回应更活泼。'},
++ cautious:{period:16.2,range:.17,brief:'喜欢安静地看一会儿，再慢慢回应。'},
++ nesting:{period:17.1,range:.15,brief:'安心待在熟悉的位置，安静地休息。'},
++ territorial:{period:15.1,range:.21,brief:'留意身边的小变化，回应沉稳。'}
++};
++export function gardenTemperament(p){const d=ownedDisposition(p),z=behavior[d.id]||behavior.friendly;return {id:d.id,name:d.name,...z};}
++const phaseOf=(id,i)=>{let n=0;for(const c of String(id||''))n=(Math.imul(n,31)+c.charCodeAt(0))>>>0;return (n%1009)/1009*7+i*2.37;};
++function idle(pet,i,t){
++ const temperament=gardenTemperament(pet),p=phaseOf(pet.id,i),f=motionFamily(pet.species),swim=f==='swim',fly=f==='fly',heavy=f==='heavy';
++ const u=((t+p)%temperament.period+temperament.period)%temperament.period/temperament.period;
++ const ax=Math.cos(p*2.13),az=Math.sin(p*2.13),radius=temperament.range*(heavy?.65:1),baseYaw=Math.PI*.57+Math.sin(p)*.36;
++ if(pet.hp<=0)return {dx:0,dz:0,motion:0,yaw:baseYaw,air:0,wingMove:0,wingFold:1,mode:'sleep',phase:p,temperament,f};
++ if(swim){
++  const a=u*Math.PI*2,r=Math.min(.20,radius);
++  return {dx:r*Math.cos(a),dz:r*.67*Math.sin(a),motion:.12+.045*Math.sin(a+.7),yaw:Math.atan2(-Math.sin(a),-Math.cos(a)),air:0,mode:'swim',phase:p,temperament,f};
++ }
++ const out=E((u-.27)/.19),back=E((u-.69)/.19),walk=out*(1-back);
++ const outward=u>.27&&u<.46?Math.sin(Math.PI*(u-.27)/.19):0,inward=u>.69&&u<.88?Math.sin(Math.PI*(u-.69)/.19):0;
++ const move=Math.max(outward,inward),turnOut=E((u-.20)/.07)*(1-E((u-.46)/.09)),turnBack=E((u-.62)/.07)*(1-E((u-.88)/.10));
++ let yaw=baseYaw;
++ if(turnOut)yaw+=angle(yaw,Math.atan2(ax,-az))*turnOut;
++ if(turnBack)yaw+=angle(yaw,Math.atan2(-ax,az))*turnBack;
++ const motion=move*(temperament.id==='bold'?.38:temperament.id==='cautious'?.21:.30)*(heavy?.82:1);
++ return {dx:ax*radius*walk,dz:az*radius*walk,motion,yaw,air:fly?.22*move:0,wingFold:fly?1-move*.88:undefined,wingMove:fly?.08+move*.72:undefined,mode:move>.015?'shift':'rest',phase:p,temperament,f};
++}
++// A rest mat is smaller than a wilderness habitat. Preserve relative
++// silhouettes but fit the largest tails/wings to this real resting space.
++const gardenSizes={mistcub:.60,lichenback:.54,rillisk:.46,tidetail:.52,tideeel:.47,mirrorfin:.48,sandear:.53,sandlizard:.55,windkite:.60,veilwing:.55,skybell:.58,crownback:.60,kilncrab:.57,wavewarden:.58,warden:.63,ridgeshell:.61,fanflight:.64,moonbat:.63,heron:.65,sailheron:.62,grovehart:.63};
++export const gardenDisplayScale=species=>gardenSizes[species]??.70;
++const CARE_TIME=2.25;
++function carePose(pet,age,kind,f){
++ const k=gardenTemperament(pet).id,swim=f==='swim',fly=f==='fly',heavy=f==='heavy',quick=f==='spring'||f==='quick';
++ if(age<0||age>=CARE_TIME||pet.hp<=0)return {lift:0,pitch:0,roll:0,squash:1,flap:0,active:false};
++ const delay=k==='cautious'?.34:k==='nesting'?.20:.10,start=kind==='fruit'?.42:delay;
++ const pulse=E((age-start)/.33)*(1-E((age-1.40)/.65)),beat=Math.max(0,Math.sin((age-start)*Math.PI*2.1))*pulse;
++ if(kind==='fruit')return {lift:0,pitch:-.17*pulse,roll:.028*pulse,squash:1-.035*pulse,flap:.15*pulse,active:true};
++ if(k==='bold')return {lift:swim||heavy?0:quick?.13*beat:fly?.19*beat:.07*beat,pitch:-.13*pulse,roll:.10*Math.sin(age*5)*pulse,squash:1-.065*beat,flap:.28*pulse,active:true};
++ if(k==='cautious')return {lift:fly?.06*pulse:0,pitch:-.08*pulse,roll:.035*pulse,squash:1-.03*pulse,flap:.09*pulse,active:true};
++ return {lift:fly?.10*beat:quick?.045*beat:0,pitch:-.11*pulse,roll:.055*Math.sin(age*3.4)*pulse,squash:1-.045*pulse,flap:.18*pulse,active:true};
++}
++export function gardenActorFrame(pet,slot,i,t,ground,fx=null,player=null){
++ const a=idle(pet,i,t),age=fx?.petId===pet.id?t-fx.start:Infinity,care=carePose(pet,age,fx?.kind,a.f),held=care.active?1-E((age-1.52)/.70):0;
++ const b=held?idle(pet,i,fx.start):a,dx=lerp(a.dx,b.dx,held),dz=lerp(a.dz,b.dz,held),x=slot.x+dx,z=slot.z+dz,swim=a.f==='swim',fly=a.f==='fly',resting=pet.hp<=0;
++ const lift=lerp(a.air,b.air,held),settle=fly?1-clamp(lift/.22,0,1):0,fold=fly?clamp(lerp(a.wingFold,b.wingFold,held)-care.flap,0,1):0,wing=fly?clamp(lerp(a.wingMove,b.wingMove,held)+care.flap,0,1):0;
++ const y=ground(x,z)+(swim?-.22:.135)+lift+care.lift;
++ let yaw=a.yaw+angle(a.yaw,b.yaw)*held;
++ if(player&&!resting){const d=Math.hypot(player.x-x,player.z-z),facing=Math.atan2(player.x-x,-(player.z-z)),weight=E((3.35-d)/1.8)*(a.temperament.id==='cautious'?.73:1);yaw+=angle(yaw,facing)*weight;}
++ const release=care.active?Math.sin(Math.PI*clamp((age-1.52)/.70,0,1))*Math.min(.25,Math.hypot(a.dx-b.dx,a.dz-b.dz)*.95):0;
++ return {id:'garden-pet-'+pet.id,petId:pet.id,kind:'home-companion',species:pet.species,n:pet.n+' · 休息中',x,y,z,scale:gardenDisplayScale(pet.species),phase:a.phase,yaw,motion:Math.max(lerp(a.motion,0,held),release),mode:care.active?'care':a.mode,personality:a.temperament.id,
++  ...(fly?{wingFold:fold,wingMove:wing,perch:settle,restBlend:settle,restPose:settle}:{}),
++  pose:{family:a.f,pitch:resting?.19:care.pitch,roll:resting?.13:care.roll,squash:resting?.78:care.squash,pivot:.15,lift,...(fly?{wingFold:fold,wingMove:wing}:{})}};
++}
++// Real nearby gesture. It is cancelled immediately when the player moves,
++// changes scene, or the targeted real owned partner is no longer there.
++// The actual care transaction has already happened; this is presentation.
++export function gardenCareGesture(fx,p,t,target,{active=true,first=false,camera=null,clear=()=>true}={}){
++ if(!active||!fx?.at||!target||fx.petId!==target.petId||p.airborne||Math.abs(p.vy||0)>.8||(p.walk||0)>.45||
++   Math.hypot(p.x-fx.at.x,p.z-fx.at.z)>.48)return null;
++ const age=t-fx.start,d=Math.hypot(target.x-p.x,target.z-p.z);if(age<0||age>=CARE_TIME||d<.55||d>2.90)return null;
++ const yaw0=fx.at.yaw??p.bodyYaw??p.yaw??0,face=Math.atan2(target.x-p.x,-(target.z-p.z)),turn=E(age/.32)*(1-E((age-1.70)/.49)),yaw=yaw0+angle(yaw0,face)*turn;
++ const reach=E((age-.16)/.36)*(1-E((age-1.3)/.58)),low=target.y-p.y<.58,down=low?.74*reach:.23*reach;
++ const fxn=Math.sin(yaw),fzn=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw),hand={x:p.x+fxn*(.25+.46*reach)+rx*.38,y:p.y+1.13-.32*down,z:p.z+fzn*(.25+.46*reach)+rz*.38};
++ let viewArm=null,viewHand=null;
++ if(first&&camera&&reach>.035){
++  const {forward,right,up}=cameraBasis(camera),A=(f,r,v)=>camera.eye.map((x,i)=>x+forward[i]*f+right[i]*r+up[i]*v);
++  const start=A(.30,.48,-.59),elbow=A(.48,.49,-.52-.08*down),end=A(.69+.12*reach,.32-.055*reach,-.29-.15*down),wrist=end.map((x,i)=>lerp(elbow[i],x,.76));
++  if([start,elbow,wrist,end].every(a=>clear(...a))){viewArm={start,elbow,wrist,end,right,up};viewHand={x:end[0],y:end[1],z:end[2]};}
++ }
++ const source=viewHand||hand,fruit=fx.kind==='fruit',isHold=fruit&&age>.14&&age<.70;
++ let token=first&&isHold&&viewHand?{...source,scale:.85,yaw}:null;
++ if(fruit&&age>=.70&&age<1.42){
++  const u=E((age-.70)/.72),front=.25*target.scale,tx=target.x+Math.sin(target.yaw)*front,tz=target.z-Math.cos(target.yaw)*front,ty=target.y+.48*target.scale;
++  token={x:lerp(source.x,tx,u),y:lerp(source.y,ty,u)+.12*Math.sin(Math.PI*u),z:lerp(source.z,tz,u),scale:.85*(1-E((age-1.22)/.20)),yaw};
++ }
++ return {yaw,gatherCrouch:down,signal:.70*reach+.11*turn,armRoll:-.14*reach,offhandSignal:.19*reach,lookPitch:-.12*down,storyProp:!first&&isHold?'gather-berry':null,token,type:'berry',viewArm};
++}
++
++// A short eye-level glance toward the actual pet, never a camera-mode
++// switch. It is purely an aim offset and gives control back immediately
++// from a deliberate mouse turn, walking or reduced-motion preference.
++export function gardenCareLook(fx,p,t,target,eyeY,{reduced=false,active=true}={}){
++ if(reduced||!active||!fx?.at||!target||fx.petId!==target.petId||p.airborne||(p.walk||0)>.45||Math.abs(p.vy||0)>.8||Math.hypot(p.x-fx.at.x,p.z-fx.at.z)>.48)return null;
++ const age=t-fx.start,d=Math.hypot(target.x-p.x,target.z-p.z);
++ if(age<0||age>=CARE_TIME||d<.55||d>2.90||!Number.isFinite(eyeY))return null;
++ const yaw=p.yaw||0,pitch=p.pitch||0;
++ if(Math.abs(angle(fx.at.viewYaw??yaw,yaw))>.12||Math.abs((fx.at.viewPitch??pitch)-pitch)>.10)return null;
++ const amount=E(age/.42)*(1-E((age-1.62)/.60)),aimYaw=Math.atan2(target.x-p.x,-(target.z-p.z)),aimPitch=Math.atan2(target.y+.68*target.scale-eyeY,d);
++ return {yaw:yaw+clamp(angle(yaw,aimYaw),-.36,.36)*amount,pitch:pitch+clamp(aimPitch-pitch,-.56,.24)*amount,amount};
++}
+diff --git a/src/garden-view.mjs b/src/garden-view.mjs
+index cd06321..f238eff 100644
+--- a/src/garden-view.mjs
++++ b/src/garden-view.mjs
+@@ -5,13 +5,15 @@ import {ranchAssignedIds} from './ranch.mjs';
+ import {SPECIES} from './creatures.mjs';
+ import {rosterName} from './party-presentation.mjs';
+ import {homesteadResources} from './homestead-view.mjs';
++import {gardenTemperament} from './garden-personality.mjs';
++import {renderTraitMark} from './encounter-identity.mjs';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const image=(species,big=false)=>'<span class="garden-view-art" data-home-pet-art="'+esc(species)+'" '+(big?'data-hero="true"':'')+' aria-hidden="true"></span>';
+ const slotArt=i=>'<span class="garden-view-mat" data-mat="'+i+'" aria-hidden="true"><i></i><i></i></span>';
+ const tag=(s,cls='')=>'<span class="garden-view-tag '+cls+'">'+esc(s)+'</span>';
+ const clone=s=>({home:structuredClone(s.home||{}),party:s.party||[],box:s.box||[],coins:s.coins});
+ function partner(p,roster){
+- return p?{id:p.id,name:rosterName(roster,p),species:p.species,level:p.level,element:p.element,hp:p.hp,maxHp:p.maxHp,desc:SPECIES[p.species]?.desc||''}:null;
++ return p?{id:p.id,name:rosterName(roster,p),species:p.species,level:p.level,element:p.element,hp:p.hp,maxHp:p.maxHp,desc:SPECIES[p.species]?.desc||'',temperament:gardenTemperament(p)}:null;
+ }
+ function stateView(s){
+  const q=gardenState(s),assigned=gardenAssignments(s),roster=[...s.party,...s.box],working=ranchAssignedIds(s);
+@@ -34,17 +36,17 @@ export function gardenCareView(state,id){
+ const health=p=>'<span class="garden-view-hp" role="progressbar" aria-label="生命" aria-valuemin="0" aria-valuemax="'+p.maxHp+'" aria-valuenow="'+p.hp+'"><i style="width:'+Math.round(p.hp/p.maxHp*100)+'%"></i></span>';
+ const themePreview=t=>'<span class="garden-view-swatch" style="--g-roof:'+t.roof+';--g-edge:'+t.edge+';--g-cloth:'+t.cloth+';--g-border:'+t.border+'" aria-hidden="true"><i class="garden-view-roof"></i><i class="garden-view-post post-a"></i><i class="garden-view-post post-b"></i><i class="garden-view-cushion"></i></span>';
+ export function renderGardenOverview(v){
+- return '<div class="homestead-ledger garden-view"><header class="garden-ledger-head"><div><small>暮铃镇 · 伙伴的家</small><h2>和旅伴一起歇脚</h2><p>寄存的伙伴可以在软垫上休息、在庭中玩耍。参与牧作的伙伴会去工作区，不会同时出现在这里。</p><div>'+tag(v.count+' / 3 位在庭院')+tag(v.working+' 位在牧作')+'</div></div><div class="garden-view-mode"><small>安置方式</small><b>'+(v.mode==='auto'?'按天赋自动安置':'手动安排')+'</b><button id="gardenAuto" '+(v.mode==='auto'?'disabled':'')+'>恢复自动安置</button></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>伙伴的休息处</h3><small>可单独调整</small></div><div class="garden-view-slot-grid">'+v.slots.map(q=>'<button class="garden-view-slot" data-garden-slot="'+q.i+'"><span class="garden-view-slot-stage">'+(q.pet?image(q.pet.species,true):slotArt(q.i))+'</span><small>'+esc(q.name)+' · '+esc(q.preferred.join(' / '))+'</small><b>'+esc(q.pet?.name||'空置')+'</b>'+(q.pet?'<span class="garden-view-vitals"><small>Lv.'+q.pet.level+' · '+esc(q.pet.element)+' · '+q.pet.hp+'/'+q.pet.maxHp+'</small>'+health(q.pet)+'</span>':'<small>可安置休息伙伴</small>')+'<span class="garden-view-more">调整伙伴 <b>›</b></span></button>').join('')+'</div></section><section class="garden-view-section"><div class="garden-view-section-head"><h3>庭院配色</h3><small>免费换装 · 不影响能力</small></div><div class="garden-view-theme-grid">'+THEMES.map(t=>'<button class="garden-view-theme" data-garden-theme="'+t.id+'" aria-pressed="'+(v.theme===t.id)+'">'+themePreview(t)+'<b>'+esc(t.n)+'</b><small>'+esc(t.s)+'</small>'+tag(v.theme===t.id?'当前配色':'应用配色',v.theme===t.id?'chosen':'')+'</button>').join('')+'</div></section><p class="home-note">庭院不增加经验、战斗属性或离线收益。要带伙伴上路，请到饲养中心领回。</p></div>';
++ return '<div class="homestead-ledger garden-view"><header class="garden-ledger-head"><div><small>暮铃镇 · 伙伴的家</small><h2>和旅伴一起歇脚</h2><p>寄存的伙伴可以在软垫上休息、在庭中玩耍。参与牧作的伙伴会去工作区，不会同时出现在这里。</p><div>'+tag(v.count+' / 3 位在庭院')+tag(v.working+' 位在牧作')+'</div></div><div class="garden-view-mode"><small>安置方式</small><b>'+(v.mode==='auto'?'按天赋自动安置':'手动安排')+'</b><button id="gardenAuto" '+(v.mode==='auto'?'disabled':'')+'>恢复自动安置</button></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>伙伴的休息处</h3><small>可单独调整</small></div><div class="garden-view-slot-grid">'+v.slots.map(q=>'<button class="garden-view-slot" data-garden-slot="'+q.i+'"><span class="garden-view-slot-stage">'+(q.pet?image(q.pet.species,true):slotArt(q.i))+'</span><small>'+esc(q.name)+' · '+esc(q.preferred.join(' / '))+'</small><b>'+esc(q.pet?.name||'空置')+'</b>'+(q.pet?renderTraitMark(q.pet.temperament.id,q.pet.temperament.name)+'<span class="garden-view-vitals"><small>Lv.'+q.pet.level+' · '+esc(q.pet.element)+' · '+q.pet.hp+'/'+q.pet.maxHp+'</small>'+health(q.pet)+'</span>':'<small>可安置休息伙伴</small>')+'<span class="garden-view-more">调整伙伴 <b>›</b></span></button>').join('')+'</div></section><section class="garden-view-section"><div class="garden-view-section-head"><h3>庭院配色</h3><small>免费换装 · 不影响能力</small></div><div class="garden-view-theme-grid">'+THEMES.map(t=>'<button class="garden-view-theme" data-garden-theme="'+t.id+'" aria-pressed="'+(v.theme===t.id)+'">'+themePreview(t)+'<b>'+esc(t.n)+'</b><small>'+esc(t.s)+'</small>'+tag(v.theme===t.id?'当前配色':'应用配色',v.theme===t.id?'chosen':'')+'</button>').join('')+'</div></section><p class="home-note">庭院不增加经验、战斗属性或离线收益。要带伙伴上路，请到饲养中心领回。</p></div>';
+ }
+ const same=(a,b)=>a?.id===b?.id;
+ const smallPet=(p,i)=>p?image(p.species):slotArt(i);
+ export function renderGardenSlot(v){
+  const curr=v.slot.pet;
+- return '<div class="homestead-ledger garden-view"><header class="garden-view-current"><span class="garden-view-slot-stage">'+(curr?image(curr.species,true):slotArt(v.slot.i))+'</span><div><small>庭院安置 · '+esc(v.slot.preferred.join(' / '))+'偏好</small><h2>'+esc(v.slot.name)+'</h2><p>当前：'+esc(curr?.name||'空置')+'</p><small>安置只决定休息位置，不会改变携带、治疗或战斗状态。</small></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>选择安置伙伴</h3><small>仅显示没有参加牧作的寄存伙伴</small></div><div class="garden-view-candidates"><button class="garden-view-candidate" data-garden-select-empty aria-pressed="'+(v.selected===null)+'">'+slotArt(v.slot.i)+'<span><b>暂时空置</b><small>保留这一处休息垫</small></span>'+tag(v.selected===null?'已选择':'可选择',v.selected===null?'chosen':'')+'</button>'+v.candidates.map(p=>'<button class="garden-view-candidate" data-garden-select="'+esc(p.id)+'" aria-pressed="'+(v.selected?.id===p.id)+'">'+image(p.species)+'<span><b>'+esc(p.name)+'</b><small>Lv.'+p.level+' · '+esc(p.element)+' · '+p.hp+'/'+p.maxHp+'</small><small>'+esc(p.slot>=0?v.slots[p.slot].name:'暂未展示')+'</small></span>'+tag(v.selected?.id===p.id?'已选择':p.slot===v.slot.i?'在此休息':p.slot>=0?'可交换':'可安置',v.selected?.id===p.id?'chosen':'')+'</button>').join('')+'</div>'+(!v.candidates.length?'<p>没有空闲寄存伙伴。请先在饲养中心寄存，或在牧作区取消已安排的工作。</p>':'')+'</section>'+
++ return '<div class="homestead-ledger garden-view"><header class="garden-view-current"><span class="garden-view-slot-stage">'+(curr?image(curr.species,true):slotArt(v.slot.i))+'</span><div><small>庭院安置 · '+esc(v.slot.preferred.join(' / '))+'偏好</small><h2>'+esc(v.slot.name)+'</h2><p>当前：'+esc(curr?.name||'空置')+'</p><small>安置只决定休息位置，不会改变携带、治疗或战斗状态。</small></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>选择安置伙伴</h3><small>仅显示没有参加牧作的寄存伙伴</small></div><div class="garden-view-candidates"><button class="garden-view-candidate" data-garden-select-empty aria-pressed="'+(v.selected===null)+'">'+slotArt(v.slot.i)+'<span><b>暂时空置</b><small>保留这一处休息垫</small></span>'+tag(v.selected===null?'已选择':'可选择',v.selected===null?'chosen':'')+'</button>'+v.candidates.map(p=>'<button class="garden-view-candidate" data-garden-select="'+esc(p.id)+'" aria-pressed="'+(v.selected?.id===p.id)+'">'+image(p.species)+'<span><b>'+esc(p.name)+'</b><small>Lv.'+p.level+' · '+esc(p.element)+' · '+p.hp+'/'+p.maxHp+'</small><small>'+esc(p.slot>=0?v.slots[p.slot].name:'暂未展示')+' · '+esc(p.temperament.name)+'</small></span>'+tag(v.selected?.id===p.id?'已选择':p.slot===v.slot.i?'在此休息':p.slot>=0?'可交换':'可安置',v.selected?.id===p.id?'chosen':'')+'</button>').join('')+'</div>'+(!v.candidates.length?'<p>没有空闲寄存伙伴。请先在饲养中心寄存，或在牧作区取消已安排的工作。</p>':'')+'</section>'+
+  (v.preview?'<section class="garden-view-section garden-view-preview"><div class="garden-view-section-head"><h3>安置预览</h3><small>确认后成为自选安置</small></div>'+v.preview.map((q,i)=>'<div class="garden-view-swap '+(same(q.pet,v.slots[i].pet)?'unchanged':'changed')+'"><small>'+esc(q.name)+'</small><span>'+smallPet(v.slots[i].pet,i)+'<b>'+esc(v.slots[i].pet?.name||'空置')+'</b></span><i>→</i><span>'+smallPet(q.pet,i)+'<b>'+esc(q.pet?.name||'空置')+'</b></span></div>').join('')+'<button class="home-primary" data-garden-confirm>确认安置</button></section>':'<p class="home-note">先选择伙伴，将显示三处休息位置是否发生交换。</p>')+
+  '<button class="garden-view-back" id="gardenBack">‹ 返回庭院</button></div>';
+ }
+ export function renderGardenCare(v){
+  const p=v.p;
+- return '<div class="homestead-ledger garden-view"><header class="garden-care-hero">'+image(p.species,true)+'<div><small>'+esc(p.element)+'属性 · 庭院休息</small><h2>'+esc(p.name)+'</h2><small>Lv.'+p.level+' · 生命 '+p.hp+'/'+p.maxHp+'</small>'+health(p)+'<p>'+esc(p.desc)+'</p></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>'+esc(p.hp<=0?'它还需要休息':v.cared?'它记得你的照顾':'它在熟悉的垫子旁休息')+'</h3><small>照料随心 · 无属性养成</small></div><div class="garden-view-care-actions"><article><div><b>拍拍它、陪它玩</b><p>让它回应你，不会增加经验或战斗力。</p></div><button data-garden-care="play" '+(v.canPlay?'':'disabled')+'>摸摸它</button></article><article><div><b>给它一颗灯果</b><p>'+(p.hp>=p.maxHp?'体力充足，不需要补给。':v.berry<=0?'行囊中没有灯果。':'生命 '+p.hp+' → '+v.after+'；灯果 '+v.berry+' → '+(v.berry-1))+'</p></div><button class="home-primary" data-garden-care="fruit" '+(v.canFeed?'':'disabled')+'>喂灯果</button></article></div></section><p class="home-note">领回伙伴请前往暮铃饲养中心。</p></div>';
++ return '<div class="homestead-ledger garden-view"><header class="garden-care-hero">'+image(p.species,true)+'<div><small>'+esc(p.element)+'属性 · 庭院休息</small><h2>'+esc(p.name)+'</h2><small>Lv.'+p.level+' · 生命 '+p.hp+'/'+p.maxHp+'</small>'+health(p)+'<span class="garden-trait-detail">'+renderTraitMark(p.temperament.id,p.temperament.name)+'<small>'+esc(p.temperament.brief)+'</small></span><p>'+esc(p.desc)+'</p></div></header><section class="garden-view-section"><div class="garden-view-section-head"><h3>'+esc(p.hp<=0?'它还需要休息':v.cared?'它记得你的照顾':'它在熟悉的垫子旁休息')+'</h3><small>照料随心 · 无属性养成</small></div><div class="garden-view-care-actions"><article><div><b>和它打个招呼、陪它玩</b><p>让它回应你，不会增加经验或战斗力。</p></div><button data-garden-care="play" '+(v.canPlay?'':'disabled')+'>陪它玩</button></article><article><div><b>给它一颗灯果</b><p>'+(p.hp>=p.maxHp?'体力充足，不需要补给。':v.berry<=0?'行囊中没有灯果。':'生命 '+p.hp+' → '+v.after+'；灯果 '+v.berry+' → '+(v.berry-1))+'</p></div><button class="home-primary" data-garden-care="fruit" '+(v.canFeed?'':'disabled')+'>喂灯果</button></article></div></section><p class="home-note">领回伙伴请前往暮铃饲养中心。</p></div>';
+ }
+diff --git a/src/home-garden.mjs b/src/home-garden.mjs
+index 38be22e..696dad8 100644
+--- a/src/home-garden.mjs
++++ b/src/home-garden.mjs
+@@ -6,6 +6,7 @@ import {SPECIES} from './creatures.mjs';
+ import {motionFamily} from './battle-motion.mjs';
+ import {MAT,box} from './render.mjs';
+ import {clamp,smooth,lerp} from './math.mjs';
++import {gardenActorFrame} from './garden-personality.mjs';
+ export const COMPANION_GARDEN={id:'companion-garden',n:'旅人家园 · 伙伴庭院',x:38.5,z:57.4,
+  post:{id:'garden-roster-post',kind:'home-garden',n:'伙伴庭院 · 安置牌',x:35.16,z:54.15},
+  slots:[
+@@ -69,19 +70,9 @@ export function homeGardenFlatten(x,z,h){
+  if(d>=3.2)return h;return lerp(h,3.0,1-smooth(clamp(d/3.2,0,1)));
+ }
+ export function gardenActors(s,t,ground,fx=null,player=null){
+- if(!s?.home?.claimed)return [];return gardenAssignments(s).map((pet,i)=>{
+-  if(!pet)return null;const slot=COMPANION_GARDEN.slots[i],f=motionFamily(pet.species),phase=(pet.id.charCodeAt(0)||0)%9+i*2,local=t*.7+phase;
+-  const resting=pet.hp<=0,swim=f==='swim',fly=f==='fly';
+-  const playing=fx?.petId===pet.id?clamp((t-fx.start)/1.9,0,1):1,bell=playing<1?Math.sin(Math.PI*playing):0;
+-  const walk=!resting&&!swim&&!fly?(Math.sin(local*.55)>.58?.17:0):0,dx=resting?0:Math.sin(local)*.25,dz=resting?0:Math.cos(local*.9)*.20;
+-  let x=slot.x+dx,z=slot.z+dz,y=ground(x,z),size=.70;
+-  if(swim)y-=.22;else {y+=.135;if(fly&&!resting)y+=.26+.07*Math.sin(local*2);}
+-  if(!resting)y+=.14*bell;
+-  let yaw=Math.PI*.57+Math.sin(local*.6)*.39;
+-  if(player){const dist=Math.hypot(player.x-x,player.z-z);if(dist<3.4&&!resting){const face=Math.atan2(player.x-x,-(player.z-z)),delta=Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw));yaw+=delta*clamp((3.4-dist)/1.65,0,1);}}
+-  return {id:'garden-pet-'+pet.id,petId:pet.id,kind:'home-companion',species:pet.species,n:pet.n+' · 休息中',x,y,z,scale:size,phase,motion:walk+bell*.24,yaw,
+-   pose:{family:f,pitch:resting?.19:bell*.08,roll:resting?.13:bell*.12*Math.sin(playing*Math.PI*4),squash:resting?.78:1-.07*bell,pivot:.15,lift:fly?.28:0}};
+- }).filter(Boolean);}
++ if(!s?.home?.claimed)return [];
++ return gardenAssignments(s).map((pet,i)=>pet?gardenActorFrame(pet,COMPANION_GARDEN.slots[i],i,t,ground,fx,player):null).filter(Boolean);
++}
+ export function buildCompanionGarden({B,S,ground,sites,lights}){
+  const stone='#a59f83',oak='#876a4b',light='#d2bb93',green='#749a75';
+  const F=(x,z,w,d,y)=>{B(x,y+.14,z,w,.28,d,stone,0,MAT.STONE);B(x,y+.33,z,w-.13,.12,d-.14,light,0,MAT.WOOD);S(x,z,w,d,y,.40);};
+@@ -119,9 +110,9 @@ export function gardenModels(out,s,ground,time,player,fx=null){
+  for(let j=0;j<5;j++)B(35.16+j*.58,y+3.13,54.24,.58,.28,.09,j%2?theme.edge:theme.cloth,0,MAT.WOOD);
+  for(const o of COMPANION_GARDEN.slots){const h=ground(o.x,o.z);B(o.x,h+.123,o.z,1.43,.028,1.11,theme.cloth,0,MAT.WOOD);for(let j=0;j<3;j++)B(o.x-.43+j*.43,h+.143,o.z+.44,.18,.014,.13,theme.border);}
+  if(!s?.home?.claimed)return;
+- if(fx&&time-fx.start>=0&&time-fx.start<1.9){
+-  const p=gardenActors(s,time,ground,fx,player).find(v=>v.petId===fx.petId),u=(time-fx.start)/1.9;
+-  if(p){for(let i=0;i<5;i++){let a=i*2.39+u*1.8,rad=.24+u*.43,h=.65+u*.58;B(p.x+Math.cos(a)*rad,p.y+h+Math.sin(a)*.13,p.z+Math.sin(a)*rad,.075*(1-u)+.027,.075*(1-u)+.027,.075*(1-u)+.027,fx.kind==='fruit'?'#f3d492':'#c5dba9',a,.40);}}
++ if(fx&&time-fx.start>=.85&&time-fx.start<2.25){
++  const p=gardenActors(s,time,ground,fx,player).find(v=>v.petId===fx.petId),u=(time-fx.start-.85)/1.4;
++  if(p){for(let i=0;i<3;i++){let a=i*2.39+u*1.8,rad=.24+u*.33,h=.65+u*.38;B(p.x+Math.cos(a)*rad,p.y+h+Math.sin(a)*.13,p.z+Math.sin(a)*rad,.075*(1-u)+.027,.075*(1-u)+.027,.075*(1-u)+.027,fx.kind==='fruit'?'#f3d492':'#c5dba9',a,.40);}}
+  }
+  for(const [i,p] of gardenAssignments(s).entries())if(p&&motionFamily(p.species)==='swim'){
+   const o=COMPANION_GARDEN.slots[i],h=ground(o.x,o.z);B(o.x,h+.15,o.z,1.68,.30,1.44,'#83a5a3',0,MAT.STONE);
+diff --git a/src/main.mjs b/src/main.mjs
+index 188763d..5116af1 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -92,6 +92,7 @@ import {EAST_SADDLE,EAST_SADDLE_PATH,eastSaddleAt,SADDLE_KEEPER,resetSaddleKeepe
+ import {worldSlopeAt} from './world-slope.mjs';
+ import {MIST_BASIN,MIST_SITES,mistDistance,mistBasinRecord,mistBasinHarvest,mistBasinModels} from './mist-basin.mjs';
+ import {COTTAGE,cottageMemories,cottageModels,memoryPreview} from './home-interior.mjs';
++import {gardenCareGesture,gardenCareLook} from './garden-personality.mjs';
+ import {COMPANION_GARDEN,THEMES,gardenState as homeGardenState,gardenAssignments,chooseGarden,autoGarden,themeGarden,gardenCare,gardenAt as homeGardenAt,gardenActors,gardenModels as homeGardenModels} from './home-garden.mjs';
+ import {LICHEN,lichenState,lichenPosition,lichenAction,lichenObserve,lichenEntry,hiddenLichen,lichenJournal} from './ridge-lichen.mjs';
+ import {RIDGE,ridgeAt,ridgeState,ridgeStage,ridgeBoardable,beginRidgeRide,stepRidgeRide,ridgeDurablePosition,finishRidgeRide,ridgeCache,ridgeJournal,ridgeModels} from './ridge-lift.mjs';
+@@ -1470,7 +1471,7 @@ function gardenPetPanel(n){
+  panel(p.name+' · 庭院照料',renderGardenCare(v));drawHomeLedgerArt();
+  $('panelBody').onclick=e=>{const b=e.target.closest('[data-garden-care]');if(!b||b.disabled)return;const r=gardenCare(state,p.id,b.dataset.gardenCare);
+   if(!r.ok){toast(r.text);return;}if(r.first)ledgerOptional(state.journey,'home:care:'+p.species);setPartner();save();closePanel();
+-  gardenCareFx={petId:p.id,start:time,kind:r.kind};sound.commandFeedback('confirm');toast(r.kind==='fruit'?p.name+' 恢复了体力。':'你陪 '+p.name+' 玩了一会儿。');
++  gardenCareFx={petId:p.id,start:time,kind:r.kind,at:{x:player.x,y:player.y,z:player.z,yaw:player.bodyYaw??player.yaw,viewYaw:player.yaw,viewPitch:player.pitch}};sound.commandFeedback('confirm');toast(r.kind==='fruit'?p.name+' 恢复了体力。':'你陪 '+p.name+' 玩了一会儿。');
+  };
+ }
+ function cottageMemoryPanel(selected=null){
+@@ -3106,7 +3107,8 @@ function camera(dt){
+   const shot=dialog.fieldCamera||starterShot||mistView||markerView||pair||gift||insert||staged||dialogueCamera(player,dialog.baseFocus?.id===ARRIVAL.marker.id?dialog.baseFocus:focus,canSee);
+   if(shot){priorWorldCamera=null;firstEyeState.valid=false;return shot;}
+  }
+- let yaw=player.yaw,pitch=camMode==='third'?clamp(player.pitch,-.8,.55):player.pitch,fx=Math.sin(yaw)*Math.cos(pitch),fz=-Math.cos(yaw)*Math.cos(pitch),fy=Math.sin(pitch);
++ const careLook=camMode==='first'&&phase==='world'&&state&&gardenCareFx&&time-gardenCareFx.start<2.25?gardenCareLook(gardenCareFx,player,time,gardenActors(state,time,ground,gardenCareFx,player).find(p=>p.petId===gardenCareFx.petId),player.y+HUMAN_EYE,{reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}):null;
++ let yaw=careLook?.yaw??player.yaw,pitch=careLook?.pitch??(camMode==='third'?clamp(player.pitch,-.8,.55):player.pitch),fx=Math.sin(yaw)*Math.cos(pitch),fz=-Math.cos(yaw)*Math.cos(pitch),fy=Math.sin(pitch);
+  if(phase==='start'){priorWorldCamera=null;firstEyeState.valid=false;yaw=-.18;pitch=-.13;fx=Math.sin(yaw)*Math.cos(pitch);fz=-Math.cos(yaw)*Math.cos(pitch);fy=Math.sin(pitch);let eye=[4,12,37];return{eye,at:[eye[0]+fx*15,eye[1]+fy*15,eye[2]+fz*15],yaw,pitch};}
+  let y=Math.max(player.y+HUMAN_EYE,(pondAt(player.x,player.z)?.level||0)+1.02),eye=[player.x,y,player.z],at=[eye[0]+fx*10,eye[1]+fy*10,eye[2]+fz*10];
+  if(camMode==='third'){
+@@ -3465,7 +3467,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+    box(shadows,x,y+.014,z,.62,.014,.67,'#24312d',w.yaw,-3);
+   }
+  }else if(w.species==='heron'&&w.field?.shore){for(const p of w.field.shore.worldFeet)if(!shoreWater(p.x,p.z))shadow(p.x,p.z,.23,.31,ground(p.x,p.z),.15);}else if(w.species!=='reedfin'||!shoreWater(w.x,w.z))shadow(w.x,w.z,1.35,1.1,w.y,.95);}
+- if(phase!=='start'&&state){const sailHands=sailRide?{}:null;const picking=gatherFrame(gatherFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying,camera:cam,clear:(x,y,z)=>cameraClear(world,x,y,z,.07)})||contractCacheReachPose(contractCacheFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying});const ringPose=clockReachPose(clockReach,player,time),openingRun=arrivalContact||arrivalInspect||arrivalOfferView,openingPose=arrivalContactPose(openingRun),openingSockets=openingRun?{}:null;if(picking)drawGatherToken(box,items,picking);if(cam.showPlayer||camMode==='third'&&!cam.conversation&&!cam.hidePlayer){const authoredTraveler=phase==='dialog'&&(['traveler-two','traveler-gift','border-three'].includes(cam.storyShot)||cam.showPlayer&&dialog?.beat?.borderScene)&&!!dialog?.beat,engaged=authoredTraveler?{...travelerStoryPose(player,dialog.beat,dialog.facing?.traveler,(performance.now()-dialog.lineStart)/1000,dialog.previousBeat),...(cam.storyShot==='traveler-gift'&&dialog.giftTrack?.settled?{lookPitch:-.11*Math.min(1,dialog.giftTrack.reactionAge/.35)}:{})}:cam.showPlayer&&dialog?.focus?{yaw:Math.atan2(dialog.focus.x-player.x,-(dialog.focus.z-player.z)),...friendGesture(friendFx,time,player,dialog.focus)}:{},poseYaw=arrivalRepair?player.bodyYaw:(openingPose?.yaw??engaged.yaw??ringPose?.yaw??picking?.yaw??player.bodyYaw);human(items,{...player,yaw:player.bodyYaw,idleBlend:phase==='world'&&!picking&&!arrivalRepair&&!borderCarrying(state.story)&&!roostState(state).carrying?player.idleBlend||0:0,lookYaw:phase==='world'&&!picking&&!arrivalRepair?(player.headLook||0):0,lookPitch:phase==='world'&&!picking&&!arrivalRepair?(player.headPitch||0):0,footTerrain:playerFootTerrain(poseYaw),pack:true,travelLamp:phase==='world'&&state.home.fieldLamp===1,travelLampLit:state.home.fieldLampLit===true,travelLampSocket,storyProp:borderCarrying(state.story)?'parcel':roostState(state).carrying?'seedtray':null,signal:borderCarrying(state.story)||roostState(state).carrying?-.72:null,...(picking?{yaw:picking.yaw,gatherCrouch:picking.gatherCrouch,signal:picking.signal,armRoll:picking.armRoll,offhandSignal:picking.offhandSignal,storyProp:picking.storyProp,...(picking.lookPitch!=null?{lookPitch:picking.lookPitch}:{})}:{}),...engaged,...(ringPose||{}),...(arrivalRepair?{yaw:player.bodyYaw,...markerRepairPose(arrivalRepair)}:{}),...(openingPose?{...openingPose,handSockets:openingSockets}:{} ),...(sailRide?{...windSailGesture(sailRide),yaw:sailRide.yaw,handSockets:sailHands,footTerrain:null}:{} )},time,ringPose||authoredTraveler||phase==='dialog'&&friendFx||openingRun&&openingRun.stage!=='walk'&&!openingRun.retreating?0:player.walk);if(openingRun&&openingSockets?.[1]){const prop=arrivalHandProp(openingRun,openingSockets[1]);if(prop?.kind==='watch')drawArrivalWatch(items,prop);else if(prop?.kind==='offer')drawArrivalBowl(items,prop,time);}}if(sailRide)drawWindSailActor(items,player,sailRide,sailHands||{},time);if(arrivalBonded(state.arrival)){if((!cam.conversation||cam.showFollower)&&!companion.hideGeometry&&!fieldAssistReplacesFollower(fieldAssist,lead(),time)){const at=items.length,curious=cam.showFollower&&dialog?.giftTrack?ownedGiftVisual(companion,dialog.giftTrack.reactionAge,dialog.giftTrack.settled):curiosityVisual(companionCuriosity,companion,time);drawAnimal({...curious.actor,ownedFollower:true},time,curious.motion);
++ if(phase!=='start'&&state){const sailHands=sailRide?{}:null,gardenTarget=gardenCareFx&&phase==='world'&&time-gardenCareFx.start<2.25?gardenActors(state,time,ground,gardenCareFx,player).find(p=>p.petId===gardenCareFx.petId):null;const picking=gatherFrame(gatherFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying,camera:cam,clear:(x,y,z)=>cameraClear(world,x,y,z,.07)})||contractCacheReachPose(contractCacheFx,player,time,{active:phase==='world',first:camMode==='first',carrying:borderCarrying(state.story)||roostState(state).carrying})||gardenCareGesture(gardenCareFx,player,time,gardenTarget,{active:phase==='world'&&!borderCarrying(state.story)&&!roostState(state).carrying,first:camMode==='first',camera:cam,clear:(x,y,z)=>cameraClear(world,x,y,z,.07)});const ringPose=clockReachPose(clockReach,player,time),openingRun=arrivalContact||arrivalInspect||arrivalOfferView,openingPose=arrivalContactPose(openingRun),openingSockets=openingRun?{}:null;if(picking)drawGatherToken(box,items,picking);if(cam.showPlayer||camMode==='third'&&!cam.conversation&&!cam.hidePlayer){const authoredTraveler=phase==='dialog'&&(['traveler-two','traveler-gift','border-three'].includes(cam.storyShot)||cam.showPlayer&&dialog?.beat?.borderScene)&&!!dialog?.beat,engaged=authoredTraveler?{...travelerStoryPose(player,dialog.beat,dialog.facing?.traveler,(performance.now()-dialog.lineStart)/1000,dialog.previousBeat),...(cam.storyShot==='traveler-gift'&&dialog.giftTrack?.settled?{lookPitch:-.11*Math.min(1,dialog.giftTrack.reactionAge/.35)}:{})}:cam.showPlayer&&dialog?.focus?{yaw:Math.atan2(dialog.focus.x-player.x,-(dialog.focus.z-player.z)),...friendGesture(friendFx,time,player,dialog.focus)}:{},poseYaw=arrivalRepair?player.bodyYaw:(openingPose?.yaw??engaged.yaw??ringPose?.yaw??picking?.yaw??player.bodyYaw);human(items,{...player,yaw:player.bodyYaw,idleBlend:phase==='world'&&!picking&&!arrivalRepair&&!borderCarrying(state.story)&&!roostState(state).carrying?player.idleBlend||0:0,lookYaw:phase==='world'&&!picking&&!arrivalRepair?(player.headLook||0):0,lookPitch:phase==='world'&&!picking&&!arrivalRepair?(player.headPitch||0):0,footTerrain:playerFootTerrain(poseYaw),pack:true,travelLamp:phase==='world'&&state.home.fieldLamp===1,travelLampLit:state.home.fieldLampLit===true,travelLampSocket,storyProp:borderCarrying(state.story)?'parcel':roostState(state).carrying?'seedtray':null,signal:borderCarrying(state.story)||roostState(state).carrying?-.72:null,...(picking?{yaw:picking.yaw,gatherCrouch:picking.gatherCrouch,signal:picking.signal,armRoll:picking.armRoll,offhandSignal:picking.offhandSignal,storyProp:picking.storyProp,...(picking.lookPitch!=null?{lookPitch:picking.lookPitch}:{})}:{}),...engaged,...(ringPose||{}),...(arrivalRepair?{yaw:player.bodyYaw,...markerRepairPose(arrivalRepair)}:{}),...(openingPose?{...openingPose,handSockets:openingSockets}:{} ),...(sailRide?{...windSailGesture(sailRide),yaw:sailRide.yaw,handSockets:sailHands,footTerrain:null}:{} )},time,ringPose||authoredTraveler||phase==='dialog'&&friendFx||openingRun&&openingRun.stage!=='walk'&&!openingRun.retreating?0:player.walk);if(openingRun&&openingSockets?.[1]){const prop=arrivalHandProp(openingRun,openingSockets[1]);if(prop?.kind==='watch')drawArrivalWatch(items,prop);else if(prop?.kind==='offer')drawArrivalBowl(items,prop,time);}}if(sailRide)drawWindSailActor(items,player,sailRide,sailHands||{},time);if(arrivalBonded(state.arrival)){if((!cam.conversation||cam.showFollower)&&!companion.hideGeometry&&!fieldAssistReplacesFollower(fieldAssist,lead(),time)){const at=items.length,curious=cam.showFollower&&dialog?.giftTrack?ownedGiftVisual(companion,dialog.giftTrack.reactionAge,dialog.giftTrack.settled):curiosityVisual(companionCuriosity,companion,time);drawAnimal({...curious.actor,ownedFollower:true},time,curious.motion);
+   const nearBuilding=world.rooms.some(a=>Math.abs(a.x-companion.x)<a.w*.5+1.3&&Math.abs(a.z-companion.z)<a.d*.5+1.3),touch=nearBuilding&&modelTouchesGeometry(items,at,companion.y,(x,y,z,r)=>cameraClear(world,x,y,z,r));companion.hideGeometry=touch;
+   if(touch||Math.hypot(companion.x-cam.eye[0],companion.z-cam.eye[2])<3&&actorBlocksLens(items,at,cam.eye))items.length=at;if(!touch)shadow(companion.x,companion.z,1.03,.89,companion.y,1.0);}
+   if(phase==='world'&&travelWing.visible&&!cam.conversation&&travelWing.id===travelWingPet(state.party,lead())?.id&&actorNear(travelWing.x,travelWing.z)){
