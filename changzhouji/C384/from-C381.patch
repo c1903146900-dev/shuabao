@@ -1,0 +1,686 @@
+diff --git a/design/c382-survey-fox-ecology.md b/design/c382-survey-fox-ecology.md
+new file mode 100644
+index 0000000..9077755
+--- /dev/null
++++ b/design/c382-survey-fox-ecology.md
+@@ -0,0 +1,13 @@
++# C382 候选 · 旧站的暮雾狐有自己的日常
++
++交灯径之外的实际旧巡测站原有 w16 暮雾狐。此前它用普通巡逻圆弧的通用行为，缺少足以让玩家驻足的具体生物活动。本候选不刷新敌人、不提高回报、不增加任务；给已有同一只野生个体一组能被玩家从远处看到的日常。它沿着去旧灯柱的碎石低头嗅闻，朝陶然所在方向转头听纸响，然后到背风碎石处停留，垂下尾巴，最后回到原路线。
++
++头部、耳朵、尾巴的活动分层；闻地面时不靠整体身体旋转来拖着脚掌穿坡。各脚掌按实际落点支撑高度调整，走动时保留原四足分段节奏；接近目标逐渐减速，访客靠近立即停下与通常的观察交互衔接。原捕捉 ID、等级、属性、风险、遭遇和掉落不变。玩家可以绕过，不需要追赶，不需要重复观察。无新货币、经验、装置、UI 或任务。故事暮雾狐与其他野生/已捕捉狐狸保持原行为。
++
++实际世界几何模拟 3 种体型、5400 帧、三处停点、5 种行为（含主动关注玩家），每帧实际渲染几何与固体检查；最大步进 .0384m/40ms，静止脚底采样低于地面 0m、最高 .0441m；玩家接近不追赶或强制开战，离开后恢复活动。开始时两个停点因尾巴/鼻尖转身碰到实体桌或灯柱，已向空地移动并全量复验三种体型。直接对比 C381 60 组普通/故事/战斗模型样本及其他 61 只基础场景生物 1464 帧，完全一致。独立程序几何渲染看到闻地面、转头、垂尾三个动作确实不同，模型仍属风格化粗多面体，并非真实游戏画面或完成精修的证明。
++
++浏览器候选预览在本轮环境中无法连接本地服务；独立自动浏览器测试也发现系统 Chromium 启动器缺少实际可执行文件。未声称真实浏览器试玩或完成新阶段。待恢复浏览器后应使用隔离存档，实走接近→自然停留观察→原捕捉/战斗→离开/刷新，确认动作肉眼可见、提示不盖画面，随后再归档。保持旧线上版本不动。
++
++完整生产源码回归：396/396 全通过；原线上试炼仍未替换。由于本轮浏览器预览无法连通，候选不标记真实实机验收完成。
++
++C384合并候选实际浏览器验收已完成：真实旧档副本仅定位档馆起点；玩家看到狐狸嗅闻、听陶然的方向、背风歇息，走近停下、后退恢复，再实际进入普通Lv.4遭遇及成功撤离。前后契愿、抽取、捕捉器和原章节不变；详细记录见 C384 slope dispatch。
+diff --git a/design/c383-finite-exploration-treasures.md b/design/c383-finite-exploration-treasures.md
+new file mode 100644
+index 0000000..c662916
+--- /dev/null
++++ b/design/c383-finite-exploration-treasures.md
+@@ -0,0 +1,17 @@
++# C383 候选 · 让真正的探索遗藏值得寻找
++
++玩家希望抽卡提高探索奖励的珍贵程度、消耗探索得来的资源，不希望玩家天天刷本。此前星镜灯岛经过三座镜灯、湖心桥和晶塔，赤阶渠谷经过寻找旧滑轮、恢复水流、桥与巡渠台，最终仍只获得通用材料和经验。这两处是已有的完整探索机关；补足真正值得的稀有遗藏，不新增一个任务步骤，不新增任何强制机关、抽卡入口、每日奖励或付费项目。
++
++- 星镜灯岛湖心晶塔遗藏：一次性的四星 **星镜折光佩**，基础速度 +2，攻击带主要元素状态的目标时威力 +11%，8 契砂、2 界纹、2 契愿。
++- 赤阶渠谷东岸巡渠手记遗藏：一次性的三星 **引泉铜扣**，基础速度 +2，治疗技能额外恢复 2 点生命，6 契砂、1 界纹、2 契愿。
++- 契物使用既有规则，不提供新技能、不改变携带上限或战斗要求；本来存在的材料、XP、物理机关与伙伴生态全部保留。收下实物遗藏且退出对话时，通过既有便捷奖励小卡显示新物件，可直接查看佩戴，不需再做任务。
++- 两个物件有不同的真实器物图形和地区由来：水道铜扣、折光晶佩。抽取星级概率/八次保底完全不变，五星仍只能抽到；新增 3/4 星进入对应池，不提高五星稀有度门槛。
++- 对早已完成两个地标的旧存档，用已有持久完成标记补发真实遗藏一次；新源 ID 与旧地标标记共同校验，熔炼后也不能再次领取。未解锁/只解谜未取遗藏/旧试炼重复胜利均不发新奖励。
++
++验收：3 种初选属性 × 两种探索顺序共 6 组实际地标逻辑流程，均取得这两个新遗藏，总增量 14 契砂、3 界纹、4 契愿；重复点击、刷新、熔炼后仍不会再次获得；章节数据和 0 抽取/0 试炼成绩保持不变。原先八种有限奖励仍给出 14 契愿、48 契砂、10 界纹；额外完成两处完整地标后共 18 契愿、62 契砂、13 界纹。实际 256 个不同抽取种子在这 18 次中至少抽到两个五星（最多 7），无重复刷本。16 种 SVG 物件图形各自不同，两件新图已经独立栅格化肉眼检查。现有契物系统、培养无损、界面和战斗反馈专项检查均通过。
++
++这不是对新机制实际浏览器试玩的声明。本轮本地浏览器服务不能连通，另行测试的系统 Chromium 缺少实际二进制，官方浏览器下载被拒。下一次可用时，必须实际完成镜岛/渠谷领取、奖励小卡、佩戴、重复领取和刷新，仍不覆盖原线上试炼。原 C381 227.3 米、15 点长夜路线的静态真实导航图证明位置可达，不代表实际两小时探索；先把值得探索的成就做扎实。
++
++与 C382 野生暮雾狐局部生态候选合并，397/397 个完整生产源检查全部通过。还分别以实际战斗引擎验证折光佩的带状态目标攻击预估与结算相等，铜扣带来确切 +2 治疗、两件速度 +2；实际栅格化 44/58/96 像素缩略图均能识别不同器物。只证明源代码逻辑、实际模型几何及图形资产，不替代真实浏览器可玩性。保留候选，不替换旧试玩。
++
++C384合并候选实际浏览器验收已完成：从实际旧档副本只定位两个物理地区入口，分别真实解三镜、跨桥、领取四星，及寻找滑轮、登阶、修渠、跨桥、领取三星；两件契物真实装备，领取+2愿各一次、重复不能获得、刷新保留；渠谷奖励卡点击直达确切物件，两处新生灵可见，零抽取即可完整探索。详细路径及状态见 C384 slope dispatch。
+diff --git a/design/c384-slope-dispatch.md b/design/c384-slope-dispatch.md
+new file mode 100644
+index 0000000..d3b9410
+--- /dev/null
++++ b/design/c384-slope-dispatch.md
+@@ -0,0 +1,28 @@
++# C384 候选 · 不牺牲场景细节的地形 CPU 优化
++
++随着世界拥有更多连续真实坡面，原逻辑执行 `worldSlopeHeight` 或 `worldSlopeVertex` 时，为处理旧地形与新地形重合的先后优先级，最多重复检查完整旧区域链三次；`ground` 在此之前还单独查一次。保持原有各地形计算本身和全部优先级原样，仅选择一次所属区域，在高度和顶点两处复用同样的区域分发。`ground` 改为单次 `worldSlopeSample`；普通地面仍使用原来等价的量化采样缓存。地貌、植被、角色、建筑、交互、碰撞、存档和奖励均不变化。
++
++本阶段基于待实际浏览器复验的 C383 候选，保留上一候选和 C381 线上无关的最后实机已验收源码；不替换 C102 试玩。C384 当前也是候选，不代表实机流畅度已改变。
++
++## 等价证据
++- 原 C383 源与 C384 源在就地交错比较中，89,618 采样点（规则网格、偏移格点、12,000 个固定随机点）包含 15,297 个斜坡点和 74,321 个普通点；`worldSlopeAt`、高度、顶点、`ground` 完全相等，38,409 种身躯半径/碰撞检查也完全相等，所有步进支撑点相等。
++- 两个版本独立 `createWorld()` 后逐项精确深比较，13 个返回字段全部相等（含全部 152,045 个方块、3714 个碰撞体、579 层行走平台、216 个交互点、相机碰撞、光照和植物材质等）。不是仅对数量或近似高度做检查。
++- `lab/slope-dispatch-check.mjs` 自带冻结的历史分发基准 `lab/slope-dispatch-baseline.mjs`，保留 89,618 点的独立长期对应检查，后续增加地形需有意维护对应关系。另行实测两版本全量世界等价脚本/计时 JSON 位于工作区审计文件，不作为生产依赖。
++- 地形接缝、实际南侧换灯径、旧观测站北侧、区域连通、物理索引、暮雾狐实际模型等六个针对性检查通过。全量 398 项回归已通过。
++
++## 单机 Node 源算法计时（配对、预热后交替7次，取中位数）
++| 同一批点的算法 | C383 ms | C384 ms | 变化 |
++|---|---:|---:|---:|
++| 地面 `ground`（完整89,618点 × 5） | 374.30 | 335.56 | CPU 用时 -10.35% |
++| 坡面顶点（15,297点 × 16） | 207.14 | 177.30 | -14.41% |
++| 直接坡面高度（15,297点 × 16） | 530.11 | 537.03 | +1.31%，无可靠加速 |
++
++只证明计算子路径，不代表整体 FPS、GPU 加速或用户设备流畅。测量首次存在并发负载的样本另存，不用该样本中较好的高度数字做宣传。下一步实际浏览器仍是重要质量门：待云浏览器能访问正常私有本地服务，先验证真正的角色移动、镜头、狐生态、两个地标奖励，再观察同样路线的实际帧计时，不减少画质，不借低 FPS 推迟玩家操作。
++
++## 2026-12-27 03:36 UTC · 实机验收
++
++全部 398 项生产源码检查通过。通过平台支持的管理式 Sites 本地预览成功启动实际 WebGL2 渲染；没有对外发布、没有替换旧试玩。隔离存档由真实 C381 旧档副本创建，三个专项仅更改起始位置、朝向，后续真实操作，无数值注入。测试覆盖：
++- 档馆暮雾狐：实际看见在灯柱碎石嗅闻（状态、鼻部动作与模型）、前往陶然方向停听、移动到背风处休息；实地走近至约4.3米时停止观察，后退至5.8米左右恢复到歇息，之后靠近触发正常 Lv.4 野生遭遇、敌先发撕咬14HP，成功撤离，队伍HP真实持久、道具6未消耗、契愿3/抽取0未改变。实际第一/第三人称、人与双宠路径碰撞正常。生态任务不新增。
++- 星镜灯岛：从岸边实走，读刻板，三镜分别转1/2/2次，实际光路连续、湖心桥/返程捷径打开，镜尾魟出现在湖心。玩家跨桥至晶塔记录台，实际领取 ct-3 4星星镜折光佩、契愿3→5；真实奖励小卡显示 +8砂/+2纹/+2愿，档案展示速度+2、带元素状态目标威力+11%，装备成功。重复交互提示已记录，刷新后 ct-3、佩戴关系、5愿/0抽取和原章节步6全部保留。
++- 赤阶渠谷：使用上述实测存档副本仅放置在北入口，实走谷底到实体维修亭，获得滑轮；返回西路并从3.5m走上10.5m高台，修绞盘，桥和渠水真实出现。跨过高桥到东岸手记，领取 ct-4 3星引泉铜扣、契愿5→7、伙伴正常升Lv4。真正的奖励卡点击“查看契物”直接进入选中 ct-4 的养成界面，效果速度+2、治疗+2；为第二宠佩戴，保留第一宠的 ct-3。重复领取无再发、刷新后装备和7愿（零抽取）准确保留。实际走下东岸阶梯至3.5m，见到新出现的渠纹鳍蜥。
++- 为新UI方向额外检查：在测试档中真实打开旧契愿页，实际抽一次，7→6、抽取0→1、正确收入3星余温琥珀（不是玩家档）。当前抽取界面过于平面化、两张网页式信息卡，抽取直接换卡缺少独特揭晓过程；伙伴/契物页重叠标题、面板过多、主要操作不够突出。世界视角存在一条不正常的顶边黑带，下一轮优先排查。用户明确要求参考成熟游戏的结构与视听表现，但形成统一原创新风格。现有实机仅证明上述流程，不证明高画质、帧率改进、原神级视觉或2小时内容。
+diff --git a/lab/contract-presentation-check.mjs b/lab/contract-presentation-check.mjs
+index a2d5d7f..0029830 100644
+--- a/lab/contract-presentation-check.mjs
++++ b/lab/contract-presentation-check.mjs
+@@ -4,7 +4,7 @@ import {CONTRACTS,restoreContracts,makeContract,equipContract,meltContract,drawC
+ import {contractArtwork,contractWishArtwork,CONTRACT_LORE} from '../src/contract-art.mjs';
+ import {contractPanelHTML,contractComparison,contractProfileCard} from '../src/contract-panel.mjs';
+ const kinds=Object.keys(CONTRACTS);
+-assert.equal(kinds.length,14);
++assert.equal(kinds.length,16);
+ const shape=new Set();
+ for(const kind of kinds){
+  const q=CONTRACTS[kind],a=contractArtwork(kind,49),b=contractArtwork(kind,172,{framed:false});
+@@ -15,7 +15,7 @@ for(const kind of kinds){
+  assert(CONTRACT_LORE[kind]&&CONTRACT_LORE[kind].length>=7,kind);
+  shape.add(b.slice(b.indexOf('>')+1,-6));
+ }
+-assert.equal(shape.size,14);
++assert.equal(shape.size,16);
+ assert(contractWishArtwork(110).includes('aria-label="契愿"'));
+ assert(!contractWishArtwork(110).includes('穹光余印'));
+ assert(contractArtwork(null).includes('空契物槽'));
+diff --git a/lab/exploration-contract-treasure-check.mjs b/lab/exploration-contract-treasure-check.mjs
+new file mode 100644
+index 0000000..207dc1a
+--- /dev/null
++++ b/lab/exploration-contract-treasure-check.mjs
+@@ -0,0 +1,85 @@
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {CONTRACTS,CONTRACT_REWARDS,LANDMARK_CONTRACT_SOURCE,restoreContracts,claimExplorationLandmarkContract,claimContractReward,drawContract,equipContract,contractStats,meltContract,contractItem} from '../src/contracts.mjs';
++import {LAKE,initLandmarks,lakeAction,canyonAction} from '../src/landmarks.mjs';
++import {CANYON} from '../src/canyon-world.mjs';
++import {makePet,makeBattle,unit,resolveOne,estimateAttack,healAmount} from '../src/battle.mjs';
++import {contractFieldReceipt} from '../src/contract-field-reward.mjs';
++import {contractArtwork,CONTRACT_LORE} from '../src/contract-art.mjs';
++import {createWorld} from '../src/world.mjs';
++const w=createWorld();
++for(const q of ['lake-reward','canyon-reward'])assert(w.sites.some(x=>x.id===q),'existing physical landmark '+q);
++for(const d of Object.values(CONTRACT_REWARDS))assert(CONTRACTS[d.kind].star<=4);
++const finite=['star-relay-treasure','red-channel-treasure'];
++const restoredIds=new Set();let runs=0,totalWishes=0;
++for(const species of ['bud','brook','ember'])for(const order of [[LAKE.id,CANYON.id],[CANYON.id,LAKE.id]]){
++ const pet=makePet(species,3,'qa-'+species),s={party:[pet],box:[],landmarks:initLandmarks(),contracts:restoreContracts({seed:44},[pet]),story:{step:0}};
++ const original=structuredClone(s.story);
++ assert(!claimExplorationLandmarkContract(s,LAKE.id));assert(!claimExplorationLandmarkContract(s,CANYON.id));
++ for(const id of order){
++  if(id===LAKE.id){
++   assert(!lakeAction(s,'reward').ok);assert(!claimExplorationLandmarkContract(s,id));lakeAction(s,'observe');
++   for(let i=0;i<3;i++)while(s.landmarks[id].aim[i]!==LAKE.correct[i])lakeAction(s,'mirror'+i);
++   assert(s.landmarks[id].open);assert(!claimExplorationLandmarkContract(s,id));assert(lakeAction(s,'reward').reward);
++  }else{
++   assert(!canyonAction(s,'reward').ok);assert(!canyonAction(s,'repair').ok);canyonAction(s,'runner');
++   assert(canyonAction(s,'repair').ok);assert(!claimExplorationLandmarkContract(s,id));assert(canyonAction(s,'reward').reward);
++  }
++  const before=structuredClone(s.contracts),result=claimExplorationLandmarkContract(s,id),key=LANDMARK_CONTRACT_SOURCE[id],spec=CONTRACT_REWARDS[key];assert(result&&result.item.kind===spec.kind);
++  assert.deepEqual([s.contracts.wishes-before.wishes,s.contracts.dust-before.dust,s.contracts.core-before.core],[2,spec.dust,spec.core]);
++  assert.equal(CONTRACTS[result.item.kind].star,id===LAKE.id?4:3);
++  assert(s.contracts.claims.includes(key));assert.equal(s.contracts.items.length,before.items.length+1);
++  const receipt=contractFieldReceipt(result,id,true);assert(receipt.includes(result.item.id)&&receipt.includes(CONTRACTS[result.item.kind].n)&&receipt.includes('data-art-kind="'+result.item.kind+'"'));
++  assert(contractArtwork(result.item.kind).includes('data-art-kind="'+result.item.kind+'"')&&CONTRACT_LORE[result.item.kind]);
++  const claimed=structuredClone(s.contracts);assert(!claimExplorationLandmarkContract(s,id));assert.deepEqual(s.contracts,claimed);
++  if(id===LAKE.id)assert(!lakeAction(s,'reward').ok);else assert(!canyonAction(s,'reward').ok);
++  const next=restoreContracts(JSON.parse(JSON.stringify(s.contracts)),[pet]);assert.deepEqual(next,s.contracts);
++  assert(equipContract(s,pet.id,result.item.id).ok);
++  assert(contractStats(contractItem(s.contracts,result.item.id)).bonus>=2);
++  restoredIds.add(key);
++ }
++ assert.equal(s.contracts.wishes,4);assert.equal(s.contracts.dust,14);assert.equal(s.contracts.core,3);
++ assert.equal(s.contracts.draws,0);assert.equal(s.contracts.trialWins,0);assert.deepEqual(s.story,original);
++ assert(equipContract(s,pet.id,null).ok);
++ const first=s.contracts.items[0].id;assert(meltContract(s.contracts,first).ok);
++ const after=structuredClone(s.contracts);for(const id of order)assert(!claimExplorationLandmarkContract(s,id));assert.deepEqual(s.contracts,after);
++ totalWishes+=s.contracts.wishes;runs++;
++}
++assert.deepEqual([...restoredIds].sort(),finite.sort());
++// A legacy player who already reached and physically completed these
++// places receives the newly introduced treasure once, not another mission.
++const legacy={landmarks:initLandmarks({[LAKE.id]:{aim:LAKE.correct,open:true,claimed:true},[CANYON.id]:{runner:true,open:true,claimed:true}}),contracts:restoreContracts({seed:99},[])};
++assert(claimExplorationLandmarkContract(legacy,LAKE.id));assert(claimExplorationLandmarkContract(legacy,CANYON.id));const legacySaved=restoreContracts(legacy.contracts,[]);
++legacy.contracts=legacySaved;assert(!claimExplorationLandmarkContract(legacy,LAKE.id));assert(!claimExplorationLandmarkContract(legacy,CANYON.id));
++assert.equal(legacy.contracts.wishes,4);assert.equal(legacy.contracts.draws,0);
++const forged={landmarks:{[LAKE.id]:{claimed:true,open:false}},contracts:restoreContracts(null,[])};
++assert(!claimExplorationLandmarkContract(forged,LAKE.id));
++// Earlier finite exploration routes still fund at least one rare draw.
++ // Including these two substantial discoveries funds at least two without
++ // repeating a challenge or touching the final chapter's requirements.
++const prior=['forest-left','south-travel','canopy-supply','ridge-cache','grotto-chest','glimmer-boss','warden-boss','ravine-amber'];
++let minFive=Infinity,maxFive=0;
++for(let seed=0;seed<256;seed++){
++ const a=restoreContracts({seed},[]);for(const k of prior)claimContractReward(a,k);
++ assert.deepEqual([a.wishes,a.dust,a.core],[14,48,10]);
++ for(const k of finite)claimContractReward(a,k);
++ assert.deepEqual([a.wishes,a.dust,a.core],[18,62,13]);
++ let five=0;while(a.wishes){const r=drawContract(a);assert(r.ok);if(r.star===5)five++;}
++ assert(five>=2&&a.trialWins===0);minFive=Math.min(minFive,five);maxFive=Math.max(maxFive,five);
++}
++// Both new sidegrades use existing combat systems, not a new skill or
++ // extra action. Check the real preview against the actual resolution.
++const left=makePet('bud',6,'left'),right=makePet('brook',6,'right'),battleState={party:[left,right],box:[],contracts:restoreContracts(null,[left,right],44)};
++const mirrored=claimContractReward(battleState.contracts,'star-relay-treasure').item,clasp=claimContractReward(battleState.contracts,'red-channel-treasure').item;
++assert(equipContract(battleState,left.id,mirrored.id).ok&&equipContract(battleState,right.id,clasp.id).ok);
++const enemy=makePet('brook',6,'enemy'),g=makeBattle([left,right],[enemy],{contracts:battleState.contracts,timeline:true});
++const a=unit(g,0,left.id),b=unit(g,0,right.id),e=unit(g,1,enemy.id);
++assert.equal(a.spd,left.spd+2);assert.equal(b.spd,right.spd+2);
++e.status={k:'burn',turn:2};const damage=estimateAttack(g,0,left.id,'leaf',enemy.id);assert.equal(damage.contractEffect,CONTRACTS[mirrored.kind].n);
++g.phase='resolve';g.pending=[{type:'skill',s:0,user:left.id,move:'leaf',target:enemy.id}];const hit=resolveOne(g).hits[0];assert.equal(hit.dealt,damage.hp);assert.equal(hit.contractEffect,CONTRACTS[mirrored.kind].n);
++a.hp-=20;b.moves=['heal'];const normal=healAmount({kind:'heal',v:12},a),heal=healAmount({kind:'heal',v:12},a,b);assert.equal(heal,normal+2);
++g.phase='resolve';g.pending=[{type:'skill',s:0,user:right.id,move:'heal',target:left.id}];const healed=resolveOne(g).hits[0];assert.equal(healed.heal,heal);assert.equal(healed.contractEffect,CONTRACTS[clasp.kind].n);
++const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8');
++assert(main.includes('claimExplorationLandmarkContract(state,LAKE.id);claimExplorationLandmarkContract(state,CANYON.id);'));
++for(const id of ['LAKE','CANYON'])assert(main.includes('const cr=result.reward?claimExplorationLandmarkContract(state,'+id+'.id):null;'));
++console.log({starterAndOrderRuns:runs,totalWishes,extraFiniteWishesPerRun:4,legacyOnce:true,repeatPuzzleNoReward:true,meltNoReclaim:true,existingPhysicalSites:2,newArt:2,fiveStarOnlyPull:true,minFive,maxFive,finiteRouteWishes:18,actualCombatEffects:true,chapterUnaffected:true});
+diff --git a/lab/slope-dispatch-baseline.mjs b/lab/slope-dispatch-baseline.mjs
+new file mode 100644
+index 0000000..a38a590
+--- /dev/null
++++ b/lab/slope-dispatch-baseline.mjs
+@@ -0,0 +1,37 @@
++// Historical reference for exact slope dispatch parity. Do not simplify the original condition chain here.
++import {southSurveyAt,southSurveyHeight,southSurveyVertex} from '../src/south-survey.mjs';
++import {northObservatoryAt,northObservatoryHeight,northObservatoryVertex} from '../src/north-observatory.mjs';
++import {ravineSurfaceAt,ravineHeight,ravineVertex} from '../src/weather-ravine.mjs';
++import {canopyRimAt,canopyRimHeight,canopyRimVertex} from '../src/canopy-rim.mjs';
++import {canopyHollowAt,canopyHollowVertex,canopyHollowHeight,canopyHollowColor} from '../src/canopy-hollow.mjs';
++import {northHillAt,northHillHeight,northHillVertex} from '../src/north-hill.mjs';
++import {forestFloorAt,forestFloorHeight,forestFloorVertex} from '../src/forest-floor.mjs';
++import {rootHollowAt,rootHollowHeight,rootHollowVertex} from '../src/root-hollow.mjs';
++import {oasisBankAt,oasisBankHeight,oasisBankVertex} from '../src/oasis-bank.mjs';
++import {sunShelfAt,sunShelfHeight,sunShelfVertex} from '../src/sun-shelf.mjs';
++import {canopyApproachAt,canopyApproachHeight,canopyApproachVertex} from '../src/canopy-approach.mjs';
++import {surveyAt,surveyHeight,surveyVertex} from '../src/observatory-approach.mjs';
++import {groveAt,groveHeight,groveVertex} from '../src/dusk-grove.mjs';
++import {windCutAt,windCutHeight,windCutVertex} from '../src/wind-cut.mjs';
++import {sunEcotoneAt,sunEcotoneHeight,sunEcotoneVertex} from '../src/sun-ecotone.mjs';
++import {shadeCourtAt,shadeCourtHeight,shadeCourtVertex} from '../src/shade-court.mjs';
++import {sandValleyAt,sandValleyHeight,sandValleyVertex,sandValleyColor,sandValleyHalo,valleyRimDistance} from '../src/sand-valley.mjs';
++import {clockbarkApronAt,clockbarkApronHeight,clockbarkApronVertex,clockbarkApronColor} from '../src/clockbark-apron.mjs';
++import {sunPassAt,sunPassHeight,sunPassVertex,sunPassColor,sunPassDistance} from '../src/sun-pass.mjs';
++import {sunFoothillAt,sunFoothillHeight,sunFoothillVertex,sunFoothillColor} from '../src/sun-foothill.mjs';
++import {orchardVergeAt,orchardVergeHeight,orchardVergeVertex} from '../src/orchard-verge.mjs';
++import {ochreAt,ochreHeight,ochreVertex,ochreHalo,ochreColor} from '../src/ochre-ridge.mjs';
++import {amberAt,amberHeight,amberVertex,amberHalo,amberColor} from '../src/amber-arch.mjs';
++import {orchardAt,orchardHeight,orchardVertex,orchardHalo,orchardColor} from '../src/warm-orchard.mjs';
++import {windAt,windHeight,windVertex,windHalo,windTransition,windColor} from '../src/southwind.mjs';
++import {silverAt,silverVertex,silverHeight,silverHalo,silverTransition,silverColor,silverTrailDistance} from '../src/silverfold.mjs';
++import {clamp,smooth,lerp} from '../src/math.mjs';
++import {northSlopeAt,northSlopeHeight,northSlopeVertex,northSlopeHalo,northSlopeColor} from '../src/north-slope.mjs';
++import {eastSaddleAt,eastSaddleHeight,eastSaddleVertex,eastSaddleHalo,eastSaddleColor,eastTrailDistance} from '../src/east-saddle.mjs';
++import {sunHamletAt,sunHamletHeight,sunHamletVertex,sunHamletHalo,sunHamletColor,sunHamletTrailDistance} from '../src/sun-hamlet.mjs';
++import {meadowAt,meadowHeight,meadowVertex,meadowHalo,meadowColor,meadowTransition,meadowTrailDistance} from '../src/lantern-meadow.mjs';
++import {westAt,westHeight,westVertex,westHalo,westColor,westTransition,westTrailDistance} from '../src/meadow-woodland.mjs';
++export const legacyWorldSlopeAt=(x,z)=>surveyAt(x,z)||windCutAt(x,z)||groveAt(x,z)||sunEcotoneAt(x,z)||shadeCourtAt(x,z)||northSlopeAt(x,z)||eastSaddleAt(x,z)||sunHamletAt(x,z)||meadowAt(x,z)||westAt(x,z)||silverAt(x,z)||windAt(x,z)||orchardAt(x,z)||orchardVergeAt(x,z)||sunFoothillAt(x,z)||sunShelfAt(x,z)||oasisBankAt(x,z)||sunPassAt(x,z)||clockbarkApronAt(x,z)||canopyApproachAt(x,z)||canopyHollowAt(x,z)||canopyRimAt(x,z)||amberAt(x,z)||ochreAt(x,z)||sandValleyAt(x,z)||rootHollowAt(x,z)||forestFloorAt(x,z)||northHillAt(x,z);
++export const worldSlopeAt=(x,z)=>legacyWorldSlopeAt(x,z)||ravineSurfaceAt(x,z)||northObservatoryAt(x,z)||southSurveyAt(x,z);
++export const worldSlopeHeight=(x,z)=>!legacyWorldSlopeAt(x,z)&&ravineSurfaceAt(x,z)?ravineHeight(x,z):!legacyWorldSlopeAt(x,z)&&northObservatoryAt(x,z)?northObservatoryHeight(x,z):!legacyWorldSlopeAt(x,z)&&southSurveyAt(x,z)?southSurveyHeight(x,z):surveyAt(x,z)?surveyHeight(x,z):windCutAt(x,z)?windCutHeight(x,z):shadeCourtAt(x,z)?shadeCourtHeight(x,z):groveAt(x,z)?groveHeight(x,z):orchardAt(x,z)?orchardHeight(x,z):amberAt(x,z)?amberHeight(x,z):orchardVergeAt(x,z)?orchardVergeHeight(x,z):sunFoothillAt(x,z)?sunFoothillHeight(x,z):sunShelfAt(x,z)?sunShelfHeight(x,z):oasisBankAt(x,z)?oasisBankHeight(x,z):sandValleyAt(x,z)?sandValleyHeight(x,z):sunPassAt(x,z)?sunPassHeight(x,z):clockbarkApronAt(x,z)?clockbarkApronHeight(x,z):canopyApproachAt(x,z)?canopyApproachHeight(x,z):canopyHollowAt(x,z)?canopyHollowHeight(x,z):canopyRimAt(x,z)?canopyRimHeight(x,z):sunEcotoneAt(x,z)?sunEcotoneHeight(x,z):ochreAt(x,z)?ochreHeight(x,z):northSlopeAt(x,z)?northSlopeHeight(x,z):eastSaddleAt(x,z)?eastSaddleHeight(x,z):sunHamletAt(x,z)?sunHamletHeight(x,z):meadowAt(x,z)?meadowHeight(x,z):westAt(x,z)?westHeight(x,z):windAt(x,z)?windHeight(x,z):rootHollowAt(x,z)?rootHollowHeight(x,z):forestFloorAt(x,z)?forestFloorHeight(x,z):northHillAt(x,z)?northHillHeight(x,z):silverHeight(x,z);
++export const worldSlopeVertex=(x,z)=>!legacyWorldSlopeAt(x,z)&&ravineSurfaceAt(x,z)?ravineVertex(x,z):!legacyWorldSlopeAt(x,z)&&northObservatoryAt(x,z)?northObservatoryVertex(x,z):!legacyWorldSlopeAt(x,z)&&southSurveyAt(x,z)?southSurveyVertex(x,z):surveyAt(x,z)?surveyVertex(x,z):windCutAt(x,z)?windCutVertex(x,z):shadeCourtAt(x,z)?shadeCourtVertex(x,z):groveAt(x,z)?groveVertex(x,z):orchardAt(x,z)?orchardVertex(x,z):amberAt(x,z)?amberVertex(x,z):orchardVergeAt(x,z)?orchardVergeVertex(x,z):sunFoothillAt(x,z)?sunFoothillVertex(x,z):sunShelfAt(x,z)?sunShelfVertex(x,z):oasisBankAt(x,z)?oasisBankVertex(x,z):sandValleyAt(x,z)?sandValleyVertex(x,z):sunPassAt(x,z)?sunPassVertex(x,z):clockbarkApronAt(x,z)?clockbarkApronVertex(x,z):canopyApproachAt(x,z)?canopyApproachVertex(x,z):canopyHollowAt(x,z)?canopyHollowVertex(x,z):canopyRimAt(x,z)?canopyRimVertex(x,z):sunEcotoneAt(x,z)?sunEcotoneVertex(x,z):ochreAt(x,z)?ochreVertex(x,z):northSlopeAt(x,z)?northSlopeVertex(x,z):eastSaddleAt(x,z)?eastSaddleVertex(x,z):sunHamletAt(x,z)?sunHamletVertex(x,z):meadowAt(x,z)?meadowVertex(x,z):westAt(x,z)?westVertex(x,z):windAt(x,z)?windVertex(x,z):rootHollowAt(x,z)?rootHollowVertex(x,z):forestFloorAt(x,z)?forestFloorVertex(x,z):northHillAt(x,z)?northHillVertex(x,z):silverVertex(x,z);
+diff --git a/lab/slope-dispatch-check.mjs b/lab/slope-dispatch-check.mjs
+new file mode 100644
+index 0000000..e273619
+--- /dev/null
++++ b/lab/slope-dispatch-check.mjs
+@@ -0,0 +1,12 @@
++import assert from 'node:assert/strict';
++import * as baseline from './slope-dispatch-baseline.mjs';
++import * as now from '../src/world-slope.mjs';
++import {ground,baseHeight,TILE} from '../src/world.mjs';
++const points=[];
++for(let z=-245;z<=245;z+=2.5)for(let x=-245;x<=245;x+=2.5){points.push([x,z],[x+.625,z+1.875]);}
++let seed=217835;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
++for(let i=0;i<12000;i++)points.push([(rand()-.5)*490,(rand()-.5)*490]);
++let slopes=0,others=0;
++for(const [x,z] of points){const active=baseline.worldSlopeAt(x,z);const expected=baseline.worldSlopeHeight(x,z);assert.equal(now.worldSlopeAt(x,z),active);assert.equal(now.worldSlopeSample(x,z),active?expected:null);assert.equal(now.worldSlopeHeight(x,z),expected);assert.equal(now.worldSlopeVertex(x,z),baseline.worldSlopeVertex(x,z));assert.equal(ground(x,z),active?expected:baseHeight(Math.floor(x/TILE)*TILE+TILE/2,Math.floor(z/TILE)*TILE+TILE/2));if(active)slopes++;else others++;}
++assert.equal(points.length,89618);assert(slopes>15000&&others>74000);
++console.log({samples:points.length,slopeSamples:slopes,otherSamples:others,heightVertexGroundParity:true,legacyPrecedencePreserved:true});
+diff --git a/lab/survey-fox-check.mjs b/lab/survey-fox-check.mjs
+new file mode 100644
+index 0000000..37bcc67
+--- /dev/null
++++ b/lab/survey-fox-check.mjs
+@@ -0,0 +1,47 @@
++import assert from 'node:assert/strict';
++import {createWorld,ground,canWalk,solidNeighborhood} from '../src/world.mjs';
++import {animal} from '../src/creatures.mjs';
++import {fieldStep,fieldVisual,fieldActorRadius,FIELD_SPAWNS} from '../src/field-life.mjs';
++import {fieldRisk} from '../src/field-risk.mjs';
++import {modelTouchesSolids} from '../src/follower-motion.mjs';
++import {SURVEY_FOX_ID,SURVEY_FOX_STOPS} from '../src/survey-fox.mjs';
++import {rotatePose} from '../src/pose.mjs';
++const world=createWorld(),[species,hx,hz]=FIELD_SPAWNS[16];
++assert.deepEqual([SURVEY_FOX_ID,species,hx,hz],['w16','mistcub',-52,-72]);
++const seen=new Set(),stops=new Set();
++let maxStep=0,frames=0,maxPawDepth=0,maxPawAir=0;
++function extrema(out,start){
++ const r=out.slice(start,start+11),[x,y,z,w,h,d]=r;
++ return [-.5,.5].flatMap(a=>[-.5,.5].flatMap(b=>[-.5,.5].map(c=>{const p=rotatePose([a*w,b*h,c*d],r[9]);return y+p[1]-ground(x+p[0],z+p[2]);})));
++}
++for(const scale of [.90,1.02,1.18]){
++ const w={id:SURVEY_FOX_ID,species,hx,hz,x:hx,z:hz,y:ground(hx,hz),yaw:12.8,phase:27.2,scale};
++ const api={valid:(x,z)=>Math.hypot(x-hx,z-hz)<3&&canWalk(world,x,z,w.y,fieldActorRadius(w)),height:ground,water:()=>null};
++ let old=[w.x,w.z],last='',transitions=0,paused=false,recovered=false;
++ const risk=fieldRisk(w,'forest',[]);
++ for(let i=0;i<1800;i++){
++  const time=i*.04,close=i>=680&&i<730,player=close?{x:w.x+1.5,z:w.z}:{x:-40,z:-72};
++  const f=fieldStep(w,time,.04,player,api),actor=fieldVisual(w),out=[];
++  animal(out,actor,time,f.stride);assert(out.every(Number.isFinite));
++  assert(!modelTouchesSolids(out,solidNeighborhood(world,w.x,w.z,w.y,2.5,3),w.y,.025),JSON.stringify({scale,time,key:f.key,pos:[w.x,w.z]}));
++  const step=Math.hypot(w.x-old[0],w.z-old[1]);maxStep=Math.max(maxStep,step);assert(step<.08);old=[w.x,w.z];
++  assert(Math.hypot(w.x-hx,w.z-hz)<3&&canWalk(world,w.x,w.z,w.y,fieldActorRadius(w)));
++  if(close){assert.equal(f.key,'notice');assert(step<.0001);paused=true;}
++  if(i>=730&&f.key!=='notice')recovered=true;
++  if(f.key!==last){transitions++;last=f.key;}
++  seen.add(f.key);for(const [j,p]of SURVEY_FOX_STOPS.entries())if(Math.hypot(w.x-p.x,w.z-p.z)<.12)stops.add(j);
++  if(f.stride<.02){for(const i of [2,5,8,11]){const q=extrema(out,i*11),bottom=Math.min(...q);maxPawDepth=Math.max(maxPawDepth,-bottom);maxPawAir=Math.max(maxPawAir,bottom);assert(bottom>-.14&&bottom<.16,JSON.stringify({scale,time,key:f.key,i,bottom}));}}
++  assert.deepEqual(fieldRisk(w,'forest',[]),risk);
++  frames++;
++ }
++ assert(paused&&recovered&&transitions>15);
++}
++assert.deepEqual([...stops].sort(),[0,1,2]);for(const k of ['patrol','lantern-sniff','survey-listen','survey-rest','notice'])assert(seen.has(k));
++const pose={species:'mistcub',x:0,y:0,z:0,yaw:0,phase:1.25,scale:1},normal=[],sniff=[],listen=[],rest=[];
++animal(normal,pose,1.4,0);animal(sniff,{...pose,foxSniff:1},1.4,0);animal(listen,{...pose,foxListen:1,foxHeadTurn:.24},1.4,0);animal(rest,{...pose,foxRest:1},1.4,0);
++for(const changed of [sniff,listen,rest]){assert.equal(changed.length,normal.length);assert.deepEqual(changed.slice(0,12*11),normal.slice(0,12*11),'feet unchanged by independent head or tail articulation');assert.notDeepEqual(changed,normal);}
++const muzzle=a=>{const q=[];for(let i=0;i<a.length;i+=11)if(a[i+2]<-.98)q.push(a[i+1]);return q.reduce((p,v)=>p+v,0)/q.length;};
++assert(muzzle(sniff)<muzzle(normal)-.15);
++const tail=a=>{const q=[];for(let i=0;i<a.length;i+=11)if(a[i+2]>1.25)q.push(a[i+1]);return q.reduce((p,v)=>p+v,0)/q.length;};
++assert(tail(rest)<tail(normal)-.25);
++console.log({frames,stops:stops.size,states:[...seen],maxStep,maxPawDepth,maxPawAir,independentHeadAndTail:true,unchangedEncounter:true});
+diff --git a/src/contract-art.mjs b/src/contract-art.mjs
+index 12afad5..7487226 100644
+--- a/src/contract-art.mjs
++++ b/src/contract-art.mjs
+@@ -12,6 +12,8 @@ export const CONTRACT_LORE=Object.freeze({
+  'dew-cup':'露水落在盏底，朝阳照过后依旧清凉。',
+  'shell-jade':'青岚山间的旧护具，石珀纹路像层层甲壳。',
+  'ember-lens':'行灯师留下的旧透镜，光从裂面里折射出去。',
++ 'sluice-clasp':'渠工曾把它扣在测深绳的末端，水从新的桥下流过时，铜扣便会轻轻颤动。',
++ 'mirror-periapt':'湖心晶塔的三束反光在这枚晶佩里相遇，旧夜航人用它辨识水面的方向。',
+  'wind-string':'旧风亭的琴架只有两根弦还完整，风经过便会响。',
+  'warden-seal':'守钟者的铜印曾给无数封归乡的信盖过章。',
+  'tide-disk':'海潮退去时，圆铭上六道刻线会留下一样深的水痕。',
+@@ -39,6 +41,27 @@ const pieces={
+  'dew-cup':()=>path('M18 31Q48 16 78 31L67 54 57 61 55 72 66 76 65 82H31L30 76 41 71 39 61 29 54Z','#567e8a','#35515b',2)+ellipse(48,31,29,12,'#bfded6')+ellipse(48,31,23,7,'#356876')+path('M30 31Q47 38 67 29Q62 40 47 41Q35 40 30 31Z','#9bd5cf')+poly('29,42 39,48 48,58 39,61 30,52','#84adae')+poly('48,58 57,61 55,72 47,73','#d7c69c')+ellipse(48,78,16,4,'#c5ae7a')+line('M21 33Q48 48 75 33M28 48Q48 57 68 48','#e6e4c6',2)+jewel(48,49,5,'#e5ffeb','#8bdacb','#318591'),
+  'shell-jade':()=>poly('48,13 68,20 81,40 75,58 48,81 21,58 15,39 27,20','#476e70','#31535c',2)+poly('48,13 68,20 68,42 48,53 28,41 27,20','#94c5bd')+poly('48,13 27,20 16,39 28,41 48,36','#bfd8bf')+poly('68,42 81,40 75,58 48,81 48,53','#376b77')+poly('16,39 28,41 48,53 48,81 21,58','#6ca49e')+line('M48 13L48 36L68 42M48 36L28 41M48 53L48 81M28 41L21 58','#d5e4c6',2)+jewel(48,51,11,'#e5f6d4','#9ad4b4','#418b87')+pin(48,19)+pin(23,40)+pin(73,40),
+  'ember-lens':()=>poly('48,10 76,29 83,48 67,72 48,85 29,72 13,48 20,29','#764c3d','#4c3a3e',2)+poly('48,15 73,31 78,48 64,67 48,79 32,67 18,48 23,31','#ba7d50')+poly('48,23 69,37 69,58 48,70 27,58 27,37','#de8d52')+poly('48,23 69,37 48,48 27,37','#ffd694')+poly('27,37 48,48 48,70 27,58','#bd6945')+poly('48,48 69,37 69,58 48,70','#8b4546')+line('M48 23L48 48 69 58M27 37L48 48 27 58','#ffdcaa',1.8)+jewel(48,46,8,'#fff2b4','#ffd06d','#c87845')+pin(48,14)+pin(20,48)+pin(76,48),
++ 'sluice-clasp':()=>ellipse(48,83,27,5,'#172a2b')+
++  path('M25 18L56 12 75 23 76 63 64 79 29 82 19 67 18 29Z','#594b43','#353e41',2)+
++  poly('25,18 56,12 71,23 47,31 21,28','#c5a67d')+
++  path('M25 29L45 34 45 68 29 70 25 62Z','#8e8465','#564d42',1.5)+
++  path('M54 29L67 25 69 59 58 71 53 70Z','#b19769','#665c46',1.5)+
++  path('M31 33Q36 37 40 38V60L34 66 28 62Z','#3c6570')+
++  path('M57 34L62 32 63 56 58 65 55 64Z','#497f86')+
++  path('M24 49L52 42 65 45 62 53 34 58Z','#ae7b4b','#554231',2)+
++  line('M27 48L52 42 62 45','#f0d09b',1.5)+pin(29,25)+pin(62,21)+pin(30,71)+pin(59,69)+
++  path('M39 64L47 58 51 68 44 77Z','#8fccc7','#3a6870',1),
++ 'mirror-periapt':()=>ellipse(48,85,23,4,'#142832')+
++  path('M41 8L55 8 62 20 56 30 40 30 34 20Z','#b8a16f','#5b5e60',2)+
++  path('M43 13H53L57 20 52 25H44L39 20Z','#315361')+
++  poly('48,23 72,33 78,55 48,83 18,55 24,33','#715f82','#3f475b',2)+
++  poly('48,28 65,36 70,54 48,75 26,54 31,36','#b1a4d3')+
++  poly('48,31 67,43 48,53 29,43','#e1d8fa')+
++  poly('29,43 48,53 48,70 27,54','#5da0b7')+
++  poly('67,43 48,53 48,70 69,54','#7b74b2')+
++  line('M48 32V68M29 43L67 43M27 54L69 54','#dcf1ee',1.25)+
++  line('M24 33L31 36M72 33L65 36M48 75V83','#f0cc9e',2.4)+
++  jewel(48,53,5,'#f6efce','#9dc7d4','#5f7da2')+pin(24,33)+pin(72,33)+pin(48,80),
+  'wind-string':()=>path('M45 13Q22 19 22 43Q22 65 45 83L51 75Q33 55 39 34Q48 19 67 25L71 16Z','#6b5e8f','#41475e',2)+path('M45 16Q27 24 27 43Q27 62 45 76L44 67Q32 48 39 35Q49 19 67 23L69 18Z','#aeadd8')+path('M64 20Q76 26 76 46Q74 68 48 80L45 73Q65 61 64 44L62 26Z','#bc9b65','#7f7055',2)+line('M40 31L55 68M47 25L63 60M55 23L68 52M37 41L49 69','#bfe6e3',1.8)+jewel(46,76,6,'#e6f3d4','#a0c5bc','#527784')+pin(67,23),
+  'warden-seal':()=>poly('18,34 48,15 77,31 80,60 48,78 18,60','#715f4d','#4a443e',2)+poly('18,34 48,15 77,31 48,50','#c9ae7c')+poly('18,34 48,50 48,78 18,60','#6f7f7c')+poly('48,50 77,31 80,60 48,78','#8c785b')+poly('28,35 48,22 67,33 48,44','#394f57')+ellipse(48,33,12,7,'#c9b47f')+line('M48 26V34L55 36M40 30L40 37M55 29L59 32','#465a5d',2)+poly('42,52 56,44 56,62 42,69','#6a9a98')+jewel(49,57,5)+pin(28,47)+pin(69,43),
+  'tide-disk':()=>ellipse(48,51,30,28,'#634f4c')+circle(48,44,30,'#bd9a6d')+circle(48,44,24,'#365e73')+ring(48,44,20,'#7296ad',2)+ring(48,44,13,'#d2c089',1.6)+path('M29 46Q39 29 48 45T67 42Q60 54 50 49T29 46Z','#90c0c4')+line('M26 36L31 29M36 22L43 21M58 23L65 28M70 37L71 44M65 59L59 65M36 65L29 58','#f4d7a0',2.4)+jewel(48,44,6,'#e0f4dc','#aad4c2','#4b8e98')+pin(48,15)+pin(48,73),
+diff --git a/src/contracts.mjs b/src/contracts.mjs
+index 8fa9afb..a9abfef 100644
+--- a/src/contracts.mjs
++++ b/src/contracts.mjs
+@@ -10,6 +10,8 @@ export const CONTRACTS=Object.freeze({
+  'dew-cup':{n:'露心盏',star:3,stat:'def',base:2,trait:'heal',strength:2,icon:'cup',desc:'治疗类技能额外恢复生命。'},
+  'shell-jade':{n:'青岚甲珀',star:3,stat:'def',base:2,trait:'shield',strength:2,icon:'shield',desc:'施放护盾类技能时，增加护盾值。'},
+  'ember-lens':{n:'余温琥珀',star:3,stat:'atk',base:2,trait:'marked',strength:.08,icon:'lens',desc:'攻击带主要元素状态的目标时，威力提升。'},
++ 'sluice-clasp':{n:'引泉铜扣',star:3,stat:'spd',base:2,trait:'heal',strength:2,icon:'clasp',desc:'治疗类技能额外恢复生命。'},
++ 'mirror-periapt':{n:'星镜折光佩',star:4,stat:'spd',base:2,trait:'marked',strength:.11,icon:'periap',desc:'攻击带主要元素状态的目标时，威力提升。'},
+  'wind-string':{n:'风梭琴弦',star:4,stat:'spd',base:2,trait:'shielded',strength:.09,icon:'string',desc:'自身带护盾时，攻击技能威力提升。'},
+  'warden-seal':{n:'守钟刻印',star:4,stat:'def',base:2,trait:'counter',strength:.13,icon:'shield',desc:'精准格挡积攒的蓄势攻击，获得额外威力。'},
+  'tide-disk':{n:'潮歌圆铭',star:4,stat:'atk',base:2,trait:'marked',strength:.12,icon:'disk',desc:'攻击带主要元素状态的目标时，威力提升。'},
+@@ -50,7 +52,9 @@ export const CONTRACT_REWARDS=Object.freeze({
+  'glimmer-boss':{kind:'shell-jade',dust:6,core:2,wishes:2},
+  'warden-boss':{kind:'warden-seal',dust:8,core:3,wishes:3},
+  'guardian-boss':{kind:'tide-disk',dust:8,core:3,wishes:3},
+- 'ravine-amber':{kind:'ember-lens',dust:6,core:2,wishes:2}
++ 'ravine-amber':{kind:'ember-lens',dust:6,core:2,wishes:2},
++ 'star-relay-treasure':{kind:'mirror-periapt',dust:8,core:2,wishes:2},
++ 'red-channel-treasure':{kind:'sluice-clasp',dust:6,core:1,wishes:2}
+ });
+ export function makeContract(s,kind){
+  if(!CONTRACTS[kind]||s.serial>=999999999)return null;
+@@ -61,6 +65,14 @@ export function claimContractReward(s,key){
+  const item=makeContract(s,r.kind);if(!item)return null;s.claims.push(key);s.dust+=r.dust;s.core+=r.core;s.wishes+=r.wishes;
+  return {...r,item};
+ }
++// Only an already-completed unique optional landmark receives the
++// associated treasure. Legacy completed saves get it once, never repeat
++// a puzzle or a BOSS. No new task, daily reward, or requirement.
++export const LANDMARK_CONTRACT_SOURCE=Object.freeze({'star-relay':'star-relay-treasure','red-channel':'red-channel-treasure'});
++export function claimExplorationLandmarkContract(state,id){
++ const source=LANDMARK_CONTRACT_SOURCE[id];
++ return source&&state?.landmarks?.[id]?.claimed&&state.landmarks[id].open&&state.contracts?claimContractReward(state.contracts,source):null;
++}
+ export function contractRewardText(r){
+  return r?'契物「'+CONTRACTS[r.item.kind].n+'」 · '+CONTRACTS[r.item.kind].star+'星；契砂 +'+r.dust+(r.core?'、界纹 +'+r.core:'')+(r.wishes?'、契愿 +'+r.wishes:''):'';
+ }
+diff --git a/src/field-life.mjs b/src/field-life.mjs
+index 2e026b4..2f202a9 100644
+--- a/src/field-life.mjs
++++ b/src/field-life.mjs
+@@ -1,3 +1,4 @@
++import {SURVEY_FOX_ID,SURVEY_FOX_STOPS,surveyFoxTravelNote} from './survey-fox.mjs';
+ import {RAVINE_MOLE_HOME} from './ravine-route.mjs';
+ import {RIM_BAT_HOME} from './canopy-rim-route.mjs';
+ import {sandbackSlopeActor} from './sandback-ground.mjs';
+@@ -213,7 +214,7 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+ 
+  const f=w.field??={stride:0,pose:{pitch:0,roll:0,squash:1,lift:0,pivot:0},air:0};
+  let a=fieldActivity(w,time,player);
+- const ridge=w.id===RIDGE_LIZARD.id,rootParasol=w.id===ROOT_PARASOL_ID,forestBud=w.id===FOREST_SHELF_BUD,northParasol=w.id===NORTH_HILL_PARASOL;
++ const surveyFox=w.id===SURVEY_FOX_ID&&!w.story&&!w.story2, ridge=w.id===RIDGE_LIZARD.id,rootParasol=w.id===ROOT_PARASOL_ID,forestBud=w.id===FOREST_SHELF_BUD,northParasol=w.id===NORTH_HILL_PARASOL;
+  if(ridge&&a.key!=='notice'){
+   const route=f.ridgeRoute??={index:0,age:0};let at=RIDGE_LIZARD_STOPS[route.index],d=Math.hypot(w.x-at.x,w.z-at.z);
+   if(d<.075){route.age+=dt;if(route.age>=at.hold){route.index=(route.index+1)%RIDGE_LIZARD_STOPS.length;route.age=0;at=RIDGE_LIZARD_STOPS[route.index];d=Math.hypot(w.x-at.x,w.z-at.z);}}
+@@ -238,6 +239,16 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+   const key=d>.075?'patrol':at.key,notes={patrol:'菌伞灵在湿润的北林坡脚小步往返。',gather:'它伏下菌帽，在一簇湿苔旁轻轻抖动。',rest:'它缩进低矮叶丛中，菌帽缓慢起伏。',listen:'它静静朝向树林。',sniff:'它低下身体辨认落叶间的湿气。'};
+   a={...a,key,moving:key==='patrol',targetX:at.x,targetZ:at.z,face:at.face,note:notes[key],p:{...a.p,speed:.72}};
+  }
++ if(surveyFox){
++  const route=f.surveyRoute??={index:0,age:0,blocked:0},at=SURVEY_FOX_STOPS[route.index],d=Math.hypot(w.x-at.x,w.z-at.z);
++  if(a.key==='notice'){route.age=0;route.blocked=0;}
++  else{
++   if(d<.09){route.age+=dt;route.blocked=0;if(route.age>=at.hold){route.index=(route.index+1)%SURVEY_FOX_STOPS.length;route.age=0;}}
++   const next=SURVEY_FOX_STOPS[route.index],moving=Math.hypot(w.x-next.x,w.z-next.z)>.09;
++   const arrival=clamp(Math.hypot(w.x-next.x,w.z-next.z)/.70,0,1),speed=.34+.62*ease(arrival);
++   a={...a,key:moving?'patrol':next.key,moving,targetX:next.x,targetZ:next.z,face:next.face,note:moving?surveyFoxTravelNote:next.note,p:{...a.p,speed}};
++  }
++ }
+  let yaw=w.yaw||0,move=0,air=0,pitch=0,roll=0,squash=1;
+  const flight=a.family==='fly',swim=a.family==='swim';
+  if(a.key==='notice'){
+@@ -266,12 +277,13 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+      if(valid(nx,w.z,w)){w.x=nx;move=Math.abs(dx/d)*.65;}
+      else if(valid(w.x,nz,w)){w.z=nz;move=Math.abs(dz/d)*.65;}
+     }
++    if(surveyFox){const r=f.surveyRoute;r.blocked=move<.05?r.blocked+dt:0;if(r.blocked>1.25){r.index=(r.index+1)%SURVEY_FOX_STOPS.length;r.age=0;r.blocked=0;}}
+     const desired=Math.atan2(dx,-dz),diff=angle(yaw,desired);yaw+=diff*Math.min(1,dt*(a.family==='heavy'?2:5.4));roll=flight?clamp(diff*.19,-.25,.25):swim?clamp(diff*.12,-.14,.14):0;
+   }
+   if(flight)air=.72+.14*Math.sin(time*2.3+(w.phase||0));
+   if(a.family==='spring')air=.12*Math.max(0,Math.sin(time*5.1+(w.phase||0)))*move;
+  }
+- if((ridge||rootParasol||forestBud||northParasol)&&!a.moving&&a.key!=='notice'&&Number.isFinite(a.face))yaw+=angle(yaw,a.face)*Math.min(1,dt*3.4);
++ if((ridge||rootParasol||forestBud||northParasol||surveyFox)&&!a.moving&&a.key!=='notice'&&Number.isFinite(a.face))yaw+=angle(yaw,a.face)*Math.min(1,dt*3.4);
+  if(lowered.has(a.key)){
+   const wave=.5+.5*Math.sin(time*2.25+(w.phase||0));
+   pitch=a.key==='dig'?-.12-.035*wave:a.key==='graze'||a.key==='sniff'?(-.16-.055*wave):a.key==='wash'?-.10-.04*wave:.08;
+@@ -283,6 +295,15 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+  if(flight&&a.key==='notice')air=.67+.37*clamp(1-Math.hypot(player.x-w.x,player.z-w.z)/1.4,0,1);
+  if(a.key==='drift')roll=.03*Math.sin(time*2.0+(w.phase||0));
+  const k=Math.min(1,dt*5.2),pose=f.pose;
++ if(surveyFox){
++  // Local neck and ear movements leave all four foot contacts unaffected.
++  const sniff=a.key==='lantern-sniff',listen=a.key==='survey-listen',rest=a.key==='survey-rest',age=f.surveyRoute.age;
++  f.foxSniff=lerp(f.foxSniff??0,sniff?(.82+.15*Math.sin(age*5.7)):0,k);
++  f.foxListen=lerp(f.foxListen??0,listen?1:0,k);
++  f.foxRest=lerp(f.foxRest??0,rest?1:0,k);
++  f.foxHeadTurn=lerp(f.foxHeadTurn??0,listen?(.20*Math.sin(age*1.8)):0,k);
++  pitch=0;roll=0;squash=1;
++ }
+  if(w.species==='sandback'){pitch=0;roll=0;squash=1;}
+  if(w.species==='kilncrab'){
+   // Do not rotate a planted leg through the slope when the shell lowers.
+@@ -307,11 +328,19 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+  if(w.species==='crystalmole')f.digAction=lerp(f.digAction??0,a.key==='dig'?1:0,k);
+  if(w.id==='orchard-bee'){f.wingFold=lerp(f.wingFold??0,0,k);f.wingMove=lerp(f.wingMove??.6,.76,k);}
+  if(MOON_NECTAR[w.id]){f.wingFold=lerp(f.wingFold??0,0,k);f.wingMove=lerp(f.wingMove??.6,.74,k);}
+- f.air=lerp(f.air,air,k);f.stride=lerp(f.stride,move*(a.family==='heavy'?.52:a.family==='spring'?.85:1.02),k);
++ f.air=lerp(f.air,air,k);f.stride=lerp(f.stride,move*(surveyFox?clamp(a.p.speed/.96,0,1):1)*(a.family==='heavy'?.52:a.family==='spring'?.85:1.02),k);
+  pose.pitch=lerp(pose.pitch,pitch,k);pose.roll=lerp(pose.roll,roll,k);pose.squash=lerp(pose.squash,squash,k);
+  pose.family=a.family;pose.pivot=0;pose.lift=f.air;
+  // Match the art's ground plane: keep tilted feet above the floor.
+  w.y=height(w.x,w.z,w);w.yaw=yaw;
++ if(surveyFox){
++  const sc=w.scale??1,c=Math.cos(yaw),sin=Math.sin(yaw),feet=[],bob=animalBody(time,w.phase||0,f.stride,'fox');
++  for(const side of [-1,1])for(const fore of [true,false]){
++   const q=animalFoot(time,w.phase||0,f.stride,side,fore,.38,bob,'fox'),X=side*.275*sc,Z=((fore?-.38:.40)+q.foot[1]-.237*.12)*sc;
++   feet.push(clamp((height(w.x+c*X-sin*Z,w.z+sin*X+c*Z,w)-w.y)/sc,-.17,.19));
++  }
++  f.foxFootSupport=feet;
++ }
+  if(w.species==='sandlizard'){
+   const sc=w.scale??1,c=Math.cos(yaw),s=Math.sin(yaw),feet=[];
+   for(const side of [-1,1])for(const fore of [true,false]){
+@@ -343,7 +372,7 @@ export function fieldStep(w,time,dt,player,{valid,height,water}){
+  return f;
+ }
+ export function fieldVisual(w){
+- if(!w.field)return w;return {...w,y:w.field.drawY,pose:w.field.pose,...(w.field.shore?{shore:w.field.shore}:{}),...(Number.isFinite(w.field.digAction)?{digAction:w.field.digAction}:{}),...(Number.isFinite(w.field.glide)?{glide:w.field.glide}:{}),...(Number.isFinite(w.field.wingFold)?{wingFold:w.field.wingFold,wingMove:w.field.wingMove}:{})};
++ if(!w.field)return w;return {...w,y:w.field.drawY,pose:w.field.pose,...(Number.isFinite(w.field.foxSniff)?{foxSniff:w.field.foxSniff,foxListen:w.field.foxListen,foxRest:w.field.foxRest,foxHeadTurn:w.field.foxHeadTurn,foxFootSupport:w.field.foxFootSupport}:{}),...(w.field.shore?{shore:w.field.shore}:{}),...(Number.isFinite(w.field.digAction)?{digAction:w.field.digAction}:{}),...(Number.isFinite(w.field.glide)?{glide:w.field.glide}:{}),...(Number.isFinite(w.field.wingFold)?{wingFold:w.field.wingFold,wingMove:w.field.wingMove}:{})};
+ }
+ export function fieldNote(w){return w.field?.note||null;}
+ 
+diff --git a/src/first-fauna-art.mjs b/src/first-fauna-art.mjs
+index 1962801..77073a6 100644
+--- a/src/first-fauna-art.mjs
++++ b/src/first-fauna-art.mjs
+@@ -39,9 +39,14 @@ function eyePair(f,{y,z,x,w=.20,h=.22,turn=.22,rim='#735646',iris='#754930',lid=
+   f(X+dx*.079-.025,y+.043*k,z+dz*.080,w*.22,h*.20*k,.016,'#f6ebce',a,hullTag(0));
+  }
+ }
+-function footed(f,J,t,seed,movement,bob,{side=.34,front=-.39,back=.47,hip=.48,legW=.27,legH=.43,depth=.31,upper,lower,claw=null,kind='paw',species='badger',limbs=null}){
++function footed(f,J,t,seed,movement,bob,{side=.34,front=-.39,back=.47,hip=.48,legW=.27,legH=.43,depth=.31,upper,lower,claw=null,kind='paw',species='badger',limbs=null,footSupport=null}){
+  for(const s of [-1,1])for(const n of [-1,1]){
+-  const X=s*side,Z=n<0?front:back,Y=hip+bob,q=limbs?battleFoot(limbs,s,n<0,legH):animalFoot(t,seed,movement,s,n<0,legH,bob,species);
++  const X=s*side,Z=n<0?front:back,Y=hip+bob;let q=limbs?battleFoot(limbs,s,n<0,legH):animalFoot(t,seed,movement,s,n<0,legH,bob,species);
++  const terrain=footSupport?.[(s>0?2:0)+(n<0?0:1)];
++  if(Number.isFinite(terrain)&&!limbs){
++   const [fy,fz]=q.foot,[ky,kz]=q.knee,footY=Math.min(-.07,fy+terrain),kneeY=ky+(footY-fy)*.48;
++   q={...q,foot:[footY,fz],knee:[kneeY,kz],upper:Math.atan2(-kz,-kneeY),lower:Math.atan2(-(fz-kz),-(footY-kneeY))};
++  }
+   const [ky,kz]=q.knee,[fy,fz]=q.foot,upperLength=Math.hypot(ky,kz),lowerLength=Math.hypot(fy-ky,fz-kz);
+   J(f,X,Y,Z,0,-upperLength*.48,0,legW,upperLength+legH*.16,depth,upper,q.upper);
+   J(f,X,Y+ky,Z+kz,0,-lowerLength*.48,0,legW*.79,lowerLength+legH*.12,depth*.79,lower,q.lower);
+@@ -222,13 +227,21 @@ function fawn(f,J,t,seed,movement,bob,blink,e){
+ }
+ function fogfox(f,J,t,seed,movement,bob,blink,e){
+  const b=bob,coal='#51546d',dusk='#696e96',lavender='#989bc0',pale='#d6d4e1',mist='#bdc8d7';
+- const calm=Math.max(0,Math.min(1,e?.calmAmount||0)),guard=Math.max(0,Math.min(1,e?.guardAmount||0)),wag=sin(t*3.5+seed)*.24*(1-.71*calm)*(1-.52*guard),ear=sin(t*2.9+seed)*.08*(1-calm*.60)*(1-.45*guard);
++ const sniff=clamp(e?.foxSniff||0,0,1),listen=clamp(e?.foxListen||0,0,1),rest=clamp(e?.foxRest||0,0,1),turn=clamp(e?.foxHeadTurn||0,-.28,.28);
++ const calm=Math.max(rest*.76,Math.max(0,Math.min(1,e?.calmAmount||0))),guard=Math.max(0,Math.min(1,e?.guardAmount||0)),wag=sin(t*3.5+seed)*.24*(1-.71*calm)*(1-.52*guard),ear=sin(t*2.9+seed)*.08*(1-calm*.60)*(1-.45*guard);
+  // A small articulated neck lowering before the defensive growl.
+  // Only the head / ear group moves; feet and ordinary foxes are untouched.
+- const ha=.15*guard,hc=Math.cos(ha),hs=Math.sin(ha),headF=guard>.0001?(x,y,z,w,h,d,color,turn=0,tag=0,pitch=0,roll=0)=>{
++ const ha=.15*guard,hc=Math.cos(ha),hs=Math.sin(ha),guardHead=guard>.0001?(x,y,z,w,h,d,color,turn=0,tag=0,pitch=0,roll=0)=>{
+   const yy=y-(.87+b),zz=z+.45;f(x,.87+b+yy*hc-zz*hs-.17*guard,-.45+yy*hs+zz*hc-.08*guard,w,h,d,color,turn,tag,pitch+ha,roll);
+  }:f;
+- footed(f,J,t,seed,movement,b,{side:.275,front:-.38,back:.40,hip:.42,legW:.205,legH:.38,depth:.237,upper:dusk,lower:coal,species:'fox',limbs:e.pose?.limbs});
++ const dipping=dipHead(guardHead,.77+b,-.45,sniff,-.67,.13);
++ // Rotation is local to the neck, ears and muzzle. A listening animal can
++ // glance sideways while the four paws remain at the same support.
++ const headF=Math.abs(turn)>.0001?(x,y,z,w,h,d,c,a=0,tag=0,pt=0,roll=0)=>{
++  const zz=z+.45,C=Math.cos(turn),S=Math.sin(turn);
++  dipping(x*C-zz*S,y,-.45+x*S+zz*C,w,h,d,c,a+turn,tag,pt,roll);
++ }:dipping;
++ footed(f,J,t,seed,movement,b,{side:.275,front:-.38,back:.40,hip:.42,legW:.205,legH:.38,depth:.237,upper:dusk,lower:coal,species:'fox',limbs:e.pose?.limbs,footSupport:e.foxFootSupport});
+  // Slim shoulders, narrow underside and a forward neck ruff. Its
+  // proportions read as an alert fox, not a square pig with purple ears.
+  f(0,.62+b,.07,.68,.48,1.12,lavender);
+@@ -255,7 +268,7 @@ function fogfox(f,J,t,seed,movement,bob,blink,e){
+   headF(s*.28,.96+b,-.955,.17,.075,.062,'#aab3cc',s*.21);
+   // Ears taper in three overlapping steps; pale triangular interior
+   // follows the ear pivot and never becomes a disconnected bar.
+-  const X=s*.235,Y=1.09+b,Z=-.60,roll=s*(.21+ear+.31*calm+.11*guard);
++  const X=s*.235,Y=1.09+b,Z=-.60,roll=s*(.21+ear+.31*calm+.11*guard+listen*.12*Math.sin(t*3.7+seed+s*1.7));
+   J(headF,X,Y,Z,s*.03,.12,.013,.27,.30,.25,dusk,-.05,roll);
+   J(headF,X,Y,Z,s*.045,.30,.011,.20,.24,.20,coal,-.05,roll);
+   J(headF,X,Y,Z,s*.055,.46,.005,.12,.13,.14,coal,-.05,roll);
+diff --git a/src/main.mjs b/src/main.mjs
+index da4e0ad..e98e819 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -7,7 +7,7 @@ import {canopyRimAt} from './canopy-rim.mjs';
+ import {RIM_VISTA,recordRimVista,rimVistaJournal,rimAtlasPlace,rimPathDistance} from './canopy-rim-route.mjs';
+ import {restoreTrailChart,chartNearby,chartLines,mistAtlasPlace} from './trail-cartography.mjs';
+ import {planMistGuard,guardChick,guardFoxFrame,mistGuardCamera,planMistRelease,mistReleaseBird,mistAfterFox,mistDepartureCamera,mistDepartureFollowConfig,mistDepartureFollowCamera,MIST_WITNESS_CUT,MIST_WITNESS_END,MIST_CHICK_HOME} from './mist-guardian.mjs';
+-import {CONTRACTS,restoreContracts,claimContractReward,contractRewardText,contractTrialReward,drawContract,contractItem,equippedContract,contractStats,equipContract,upgradeContract,breakthroughContract,refineContract,resetContract,meltContract} from './contracts.mjs';
++import {CONTRACTS,restoreContracts,claimContractReward,claimExplorationLandmarkContract,contractRewardText,contractTrialReward,drawContract,contractItem,equippedContract,contractStats,equipContract,upgradeContract,breakthroughContract,refineContract,resetContract,meltContract} from './contracts.mjs';
+ import {CONTRACT_TRIAL,contractTrialOpen,contractWorldModels} from './contract-world.mjs';
+ import {beginContractCacheVisual,contractCacheReachPose} from './contract-cache-visual.mjs';
+ import {contractFieldReceipt} from './contract-field-reward.mjs';
+@@ -291,6 +291,7 @@ function begin(d){Object.assign(travelWing,createTravelWing());companion.ownedId
+  // resetting the chest, boss, or story flags.
+  if(state.sideFacts?.['ridge:lift']?.claimed)claimContractReward(state.contracts,'ridge-cache');
+  if(state.landmarks?.[GROTTO.id]?.claimed)claimContractReward(state.contracts,'grotto-chest');
++ claimExplorationLandmarkContract(state,LAKE.id);claimExplorationLandmarkContract(state,CANYON.id);
+  if(state.story.step>stageIndex('glimmer'))claimContractReward(state.contracts,'glimmer-boss');
+  if(state.story.step>stageIndex('warden'))claimContractReward(state.contracts,'warden-boss');
+  if(state.story2.started&&CH2.findIndex(x=>x.id===state.story2.step)>CH2.findIndex(x=>x.id==='guardian'))claimContractReward(state.contracts,'guardian-boss');
+@@ -1746,19 +1747,21 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   else toast(result.text);
+  }else if(n.kind==='landmarkPuzzle'&&n.landmark===CANYON.id){
+   const result=canyonAction(state,n.action);syncBuilds();
++  const cr=result.reward?claimExplorationLandmarkContract(state,CANYON.id):null;
+   if(result.reward){ledgerOptional(state.journey,'landmark:canyon');for(const k of ['stone','wood','berry'])state.home[k]+=result.reward[k]||0;for(const p of state.party.filter(living))grantXP(p,result.reward.xp||0);setPartner();}
+   save();
+   if(result.kind==='hint')openDialog(n.n,[result.text,'水道曾经把永昼的泉水送往远处。自从引水桥断裂，谷底的居民就没有再见过清泉。']);
+   else if(result.kind==='runner'){sound.cue('win');openDialog(n.n,[result.text,'请拿到西岸长阶上方的旧渠绞盘。']);}
+   else if(result.kind==='opened'){sound.chime(262);openDialog('赤阶渠谷 · 复水',[result.text,'从展开的中央木桥走到东岸巡渠台。之后可以沿东岸阶梯下去，寻找来到水边的渠纹鳍蜥。']);}
+-  else if(result.kind==='reward'){sound.cue('win');openDialog(n.n,[result.text,'获得石料 ×4、木材 ×2、灯果 ×3，以及同行伙伴经验。']);}
++  else if(result.kind==='reward'){sound.cue('win');openDialog(n.n,[result.text,'获得石料 ×4、木材 ×2、灯果 ×3，以及同行伙伴经验。'],cr?()=>showContractFieldReward(cr,n.n):null);}
+   else toast(result.text);
+  }else if(n.kind==='landmarkPuzzle'&&n.landmark===LAKE.id){
+-  const result=lakeAction(state,n.action);syncBuilds();save();
+-  if(result.reward){ledgerOptional(state.journey,'landmark:lake');for(const k of ['stone','berry','seed'])state.home[k]+=result.reward[k]||0;for(const pet of state.party.filter(living))grantXP(pet,result.reward.xp||0);setPartner();save();}
++  const result=lakeAction(state,n.action);syncBuilds();
++  const cr=result.reward?claimExplorationLandmarkContract(state,LAKE.id):null;
++  if(result.reward){ledgerOptional(state.journey,'landmark:lake');for(const k of ['stone','berry','seed'])state.home[k]+=result.reward[k]||0;for(const pet of state.party.filter(living))grantXP(pet,result.reward.xp||0);setPartner();}save();
+   if(result.kind==='hint')openDialog(n.n,[result.text,'沿栈桥绕过三座镜灯。上游没有接通时，后面的镜灯不会发出完整的光束。']);
+   else if(result.kind==='opened'){sound.chime(392);openDialog('湖心晶塔',['星光掠过三座镜灯，在湖心交汇。栈桥的机关展开，西侧出现通往晶塔的道路，东侧也开启了返程捷径。','一只镜尾魟从湖心的灯影里游了出来。']);}
+-  else if(result.kind==='reward'){sound.cue('win');openDialog(n.n,[result.text,'获得石料 ×3、灯果 ×3、花种 ×2，以及同行伙伴经验。']);}
++  else if(result.kind==='reward'){sound.cue('win');openDialog(n.n,[result.text,'获得石料 ×3、灯果 ×3、花种 ×2，以及同行伙伴经验。'],cr?()=>showContractFieldReward(cr,n.n):null);}
+   else if(result.kind==='mirror'){playChime(300+Number(n.action.slice(-1))*70);toast(result.text);}
+   else toast(result.text);
+  }else if(n.kind==='landmarkPuzzle'){
+diff --git a/src/survey-fox.mjs b/src/survey-fox.mjs
+new file mode 100644
+index 0000000..3fc38ba
+--- /dev/null
++++ b/src/survey-fox.mjs
+@@ -0,0 +1,11 @@
++// A regular wild fox at the old survey station, not a quest animal.
++// It visits the real lantern support and listens toward the record keeper.
++// The player can interrupt it in any state; the original capture ID,
++// habitat, level, reward, home radius and collision rules remain intact.
++export const SURVEY_FOX_ID='w16';
++export const SURVEY_FOX_STOPS=Object.freeze([
++ Object.freeze({x:-51.62,z:-73.32,key:'lantern-sniff',hold:2.8,face:Math.atan2(1.02,1.78),note:'暮雾狐低下鼻尖，嗅闻通向老灯柱的碎石。'}),
++ Object.freeze({x:-52.75,z:-70.65,key:'survey-listen',hold:3.25,face:Math.atan2(2.75,-.65),note:'它停在路旁，朝陶然翻动纸页的方向转动耳朵。'}),
++ Object.freeze({x:-54.1,z:-72.65,key:'survey-rest',hold:3.9,face:Math.atan2(2.7,1.1),note:'它在背风的碎石地停下来，垂下雾色尾巴，慢慢呼吸。'})
++]);
++export const surveyFoxTravelNote='暮雾狐循着熟悉的灯柱和旧道慢慢走动，耳朵不时转向驿站。';
+diff --git a/src/world-slope.mjs b/src/world-slope.mjs
+index 09c83d5..e92e8fb 100644
+--- a/src/world-slope.mjs
++++ b/src/world-slope.mjs
+@@ -32,11 +32,51 @@ import {meadowAt,meadowHeight,meadowVertex,meadowHalo,meadowColor,meadowTransiti
+ import {westAt,westHeight,westVertex,westHalo,westColor,westTransition,westTrailDistance} from './meadow-woodland.mjs';
+ export const legacyWorldSlopeAt=(x,z)=>surveyAt(x,z)||windCutAt(x,z)||groveAt(x,z)||sunEcotoneAt(x,z)||shadeCourtAt(x,z)||northSlopeAt(x,z)||eastSaddleAt(x,z)||sunHamletAt(x,z)||meadowAt(x,z)||westAt(x,z)||silverAt(x,z)||windAt(x,z)||orchardAt(x,z)||orchardVergeAt(x,z)||sunFoothillAt(x,z)||sunShelfAt(x,z)||oasisBankAt(x,z)||sunPassAt(x,z)||clockbarkApronAt(x,z)||canopyApproachAt(x,z)||canopyHollowAt(x,z)||canopyRimAt(x,z)||amberAt(x,z)||ochreAt(x,z)||sandValleyAt(x,z)||rootHollowAt(x,z)||forestFloorAt(x,z)||northHillAt(x,z);
+ export const worldSlopeAt=(x,z)=>legacyWorldSlopeAt(x,z)||ravineSurfaceAt(x,z)||northObservatoryAt(x,z)||southSurveyAt(x,z);
+-export const worldSlopeHeight=(x,z)=>!legacyWorldSlopeAt(x,z)&&ravineSurfaceAt(x,z)?ravineHeight(x,z):!legacyWorldSlopeAt(x,z)&&northObservatoryAt(x,z)?northObservatoryHeight(x,z):!legacyWorldSlopeAt(x,z)&&southSurveyAt(x,z)?southSurveyHeight(x,z):surveyAt(x,z)?surveyHeight(x,z):windCutAt(x,z)?windCutHeight(x,z):shadeCourtAt(x,z)?shadeCourtHeight(x,z):groveAt(x,z)?groveHeight(x,z):orchardAt(x,z)?orchardHeight(x,z):amberAt(x,z)?amberHeight(x,z):orchardVergeAt(x,z)?orchardVergeHeight(x,z):sunFoothillAt(x,z)?sunFoothillHeight(x,z):sunShelfAt(x,z)?sunShelfHeight(x,z):oasisBankAt(x,z)?oasisBankHeight(x,z):sandValleyAt(x,z)?sandValleyHeight(x,z):sunPassAt(x,z)?sunPassHeight(x,z):clockbarkApronAt(x,z)?clockbarkApronHeight(x,z):canopyApproachAt(x,z)?canopyApproachHeight(x,z):canopyHollowAt(x,z)?canopyHollowHeight(x,z):canopyRimAt(x,z)?canopyRimHeight(x,z):sunEcotoneAt(x,z)?sunEcotoneHeight(x,z):ochreAt(x,z)?ochreHeight(x,z):northSlopeAt(x,z)?northSlopeHeight(x,z):eastSaddleAt(x,z)?eastSaddleHeight(x,z):sunHamletAt(x,z)?sunHamletHeight(x,z):meadowAt(x,z)?meadowHeight(x,z):westAt(x,z)?westHeight(x,z):windAt(x,z)?windHeight(x,z):rootHollowAt(x,z)?rootHollowHeight(x,z):forestFloorAt(x,z)?forestFloorHeight(x,z):northHillAt(x,z)?northHillHeight(x,z):silverHeight(x,z);
+-export const worldSlopeVertex=(x,z)=>!legacyWorldSlopeAt(x,z)&&ravineSurfaceAt(x,z)?ravineVertex(x,z):!legacyWorldSlopeAt(x,z)&&northObservatoryAt(x,z)?northObservatoryVertex(x,z):!legacyWorldSlopeAt(x,z)&&southSurveyAt(x,z)?southSurveyVertex(x,z):surveyAt(x,z)?surveyVertex(x,z):windCutAt(x,z)?windCutVertex(x,z):shadeCourtAt(x,z)?shadeCourtVertex(x,z):groveAt(x,z)?groveVertex(x,z):orchardAt(x,z)?orchardVertex(x,z):amberAt(x,z)?amberVertex(x,z):orchardVergeAt(x,z)?orchardVergeVertex(x,z):sunFoothillAt(x,z)?sunFoothillVertex(x,z):sunShelfAt(x,z)?sunShelfVertex(x,z):oasisBankAt(x,z)?oasisBankVertex(x,z):sandValleyAt(x,z)?sandValleyVertex(x,z):sunPassAt(x,z)?sunPassVertex(x,z):clockbarkApronAt(x,z)?clockbarkApronVertex(x,z):canopyApproachAt(x,z)?canopyApproachVertex(x,z):canopyHollowAt(x,z)?canopyHollowVertex(x,z):canopyRimAt(x,z)?canopyRimVertex(x,z):sunEcotoneAt(x,z)?sunEcotoneVertex(x,z):ochreAt(x,z)?ochreVertex(x,z):northSlopeAt(x,z)?northSlopeVertex(x,z):eastSaddleAt(x,z)?eastSaddleVertex(x,z):sunHamletAt(x,z)?sunHamletVertex(x,z):meadowAt(x,z)?meadowVertex(x,z):westAt(x,z)?westVertex(x,z):windAt(x,z)?windVertex(x,z):rootHollowAt(x,z)?rootHollowVertex(x,z):forestFloorAt(x,z)?forestFloorVertex(x,z):northHillAt(x,z)?northHillVertex(x,z):silverVertex(x,z);
++// Preserve the original authored overlap precedence. The earlier implementation
++// rescanned the complete legacy chain up to three times for each height/vertex.
++// Select it once, sharing the same exact height and vertex functions.
++const slopeProfile=(x,z)=>{
++ if(surveyAt(x,z))return 0;
++ if(windCutAt(x,z))return 1;
++ if(shadeCourtAt(x,z))return 2;
++ if(groveAt(x,z))return 3;
++ if(orchardAt(x,z))return 4;
++ if(amberAt(x,z))return 5;
++ if(orchardVergeAt(x,z))return 6;
++ if(sunFoothillAt(x,z))return 7;
++ if(sunShelfAt(x,z))return 8;
++ if(oasisBankAt(x,z))return 9;
++ if(sandValleyAt(x,z))return 10;
++ if(sunPassAt(x,z))return 11;
++ if(clockbarkApronAt(x,z))return 12;
++ if(canopyApproachAt(x,z))return 13;
++ if(canopyHollowAt(x,z))return 14;
++ if(canopyRimAt(x,z))return 15;
++ if(sunEcotoneAt(x,z))return 16;
++ if(ochreAt(x,z))return 17;
++ if(northSlopeAt(x,z))return 18;
++ if(eastSaddleAt(x,z))return 19;
++ if(sunHamletAt(x,z))return 20;
++ if(meadowAt(x,z))return 21;
++ if(westAt(x,z))return 22;
++ if(windAt(x,z))return 23;
++ if(rootHollowAt(x,z))return 24;
++ if(forestFloorAt(x,z))return 25;
++ if(northHillAt(x,z))return 26;
++ if(silverAt(x,z))return 27;
++ if(ravineSurfaceAt(x,z))return 28;
++ if(northObservatoryAt(x,z))return 29;
++ if(southSurveyAt(x,z))return 30;
++ return -1;
++};
++const slopeHeights=[surveyHeight,windCutHeight,shadeCourtHeight,groveHeight,orchardHeight,amberHeight,orchardVergeHeight,sunFoothillHeight,sunShelfHeight,oasisBankHeight,sandValleyHeight,sunPassHeight,clockbarkApronHeight,canopyApproachHeight,canopyHollowHeight,canopyRimHeight,sunEcotoneHeight,ochreHeight,northSlopeHeight,eastSaddleHeight,sunHamletHeight,meadowHeight,westHeight,windHeight,rootHollowHeight,forestFloorHeight,northHillHeight,silverHeight,ravineHeight,northObservatoryHeight,southSurveyHeight];
++const slopeVertices=[surveyVertex,windCutVertex,shadeCourtVertex,groveVertex,orchardVertex,amberVertex,orchardVergeVertex,sunFoothillVertex,sunShelfVertex,oasisBankVertex,sandValleyVertex,sunPassVertex,clockbarkApronVertex,canopyApproachVertex,canopyHollowVertex,canopyRimVertex,sunEcotoneVertex,ochreVertex,northSlopeVertex,eastSaddleVertex,sunHamletVertex,meadowVertex,westVertex,windVertex,rootHollowVertex,forestFloorVertex,northHillVertex,silverVertex,ravineVertex,northObservatoryVertex,southSurveyVertex];
++export function worldSlopeSample(x,z){const p=slopeProfile(x,z);return p<0?null:slopeHeights[p](x,z);}
++export const worldSlopeHeight=(x,z)=>worldSlopeSample(x,z)??silverHeight(x,z);
++export const worldSlopeVertex=(x,z)=>{const p=slopeProfile(x,z);return p<0?silverVertex(x,z):slopeVertices[p](x,z);};
+ export const worldSlopeHalo=(x,z)=>Math.min(northSlopeHalo(x,z),eastSaddleHalo(x,z),sunHamletHalo(x,z),meadowHalo(x,z),westHalo(x,z),silverHalo(x,z),windHalo(x,z),orchardHalo(x,z),amberHalo(x,z),ochreHalo(x,z),sandValleyHalo(x,z));
+ export function worldSlopeTransition(x,z,oldHeight){
+- if(worldSlopeAt(x,z))return worldSlopeHeight(x,z);if(windHalo(x,z)<8&&windHalo(x,z)<Math.min(northSlopeHalo(x,z),eastSaddleHalo(x,z),sunHamletHalo(x,z),meadowHalo(x,z),westHalo(x,z),silverHalo(x,z)))return windTransition(x,z,oldHeight);if(silverHalo(x,z)<8&&silverHalo(x,z)<westHalo(x,z)&&silverHalo(x,z)<meadowHalo(x,z))return silverTransition(x,z,oldHeight);if(westHalo(x,z)<8&&westHalo(x,z)<meadowHalo(x,z))return westTransition(x,z,oldHeight);if(meadowHalo(x,z)<8)return meadowTransition(x,z,oldHeight);
++ const surface=worldSlopeSample(x,z);if(surface!==null)return surface;if(windHalo(x,z)<8&&windHalo(x,z)<Math.min(northSlopeHalo(x,z),eastSaddleHalo(x,z),sunHamletHalo(x,z),meadowHalo(x,z),westHalo(x,z),silverHalo(x,z)))return windTransition(x,z,oldHeight);if(silverHalo(x,z)<8&&silverHalo(x,z)<westHalo(x,z)&&silverHalo(x,z)<meadowHalo(x,z))return silverTransition(x,z,oldHeight);if(westHalo(x,z)<8&&westHalo(x,z)<meadowHalo(x,z))return westTransition(x,z,oldHeight);if(meadowHalo(x,z)<8)return meadowTransition(x,z,oldHeight);
+  const d=Math.min(northSlopeHalo(x,z),eastSaddleHalo(x,z),sunHamletHalo(x,z),meadowHalo(x,z),westHalo(x,z),silverHalo(x,z),windHalo(x,z));return d<8?lerp(6.5,oldHeight,smooth(clamp((d-2.5)/5.5,0,1))):oldHeight;
+ }
+ export function worldSlopeColor(x,z,h,c){
+diff --git a/src/world.mjs b/src/world.mjs
+index b78e1ae..955d317 100644
+--- a/src/world.mjs
++++ b/src/world.mjs
+@@ -38,7 +38,7 @@ import {SILVERFOLD,silverAt,silverReserve,silverTrailDistance,buildSilverfold} f
+ import {MEADOW,meadowAt,meadowHalo,meadowReserve,meadowTrailDistance,buildLanternMeadow} from './lantern-meadow.mjs';
+ import {WOODLAND,westAt,westReserve,westTrailDistance,buildWestWoodland} from './meadow-woodland.mjs';
+ import {ridgeSummitReserve,buildNorthRidge} from './north-ridge.mjs';
+-import {legacyWorldSlopeAt,worldSlopeAt,worldSlopeHeight,worldSlopeTransition,worldSlopeHalo,worldSlopeColor,worldSlopeVertex} from './world-slope.mjs';
++import {legacyWorldSlopeAt,worldSlopeAt,worldSlopeSample,worldSlopeTransition,worldSlopeHalo,worldSlopeColor,worldSlopeVertex} from './world-slope.mjs';
+ import {sunHamletReserve,buildSunHamlet} from './sun-hamlet.mjs';
+ import {eastSaddleAt,eastSaddleReserve,buildEastSaddle} from './east-saddle.mjs';
+ import {MIST_BASIN,mistReserve,mistBasinHeight,mistBasinColor,buildMistBasin} from './mist-basin.mjs';
+@@ -153,13 +153,13 @@ export function baseHeight(x,z){const p=areaAt(x,z),n=noise(x*.06,z*.06)*2+noise
+  h=islandHeight(x,z,h);h=leagueFlatten(x,z,h);
+  h=lerp(4,h,smooth(clamp(grottoFlatten(x,z)/10,0,1)));h=lerp(3.0,h,smooth(clamp(lighthouseLand(x,z)/8,0,1)));
+  h=gardenFlatten(x,z,h);h=canyonHeight(x,z,h);h=clinicFlatten(x,z,h);h=canopyFlatten(x,z,h);h=springHeight(x,z,h);h=archiveHeight(x,z,h);h=borderHeight(x,z,h);h=roostHeight(x,z,h);h=coldHeight(x,z,h);if(!pondAt(x,z))h=trackHeight(x,z,h);h=roadFlatten(x,z,h);h=ridgeFlatten(x,z,h);h=ranchFlatten(x,z,h);h=homeGardenFlatten(x,z,h);h=parcelFlatten(x,z,h);h=mistBasinHeight(x,z,h);
+- if(worldSlopeAt(x,z))return worldSlopeHeight(x,z);if(!springReserve(x,z))h=worldSlopeTransition(x,z,h);
++ const surface=worldSlopeSample(x,z);if(surface!==null)return surface;if(!springReserve(x,z))h=worldSlopeTransition(x,z,h);
+  return Math.max(1,Math.round(h*2)/2);
+ }
+ // Heights are immutable for this map. Cache the same quantised sample used by
+ // the visual mesh, collision, atlas and actors; terrain edits must invalidate.
+ const groundCache=new Map();
+-export function ground(x,z){if(worldSlopeAt(x,z))return worldSlopeHeight(x,z);let i=Math.floor(x/TILE),j=Math.floor(z/TILE),key=i+','+j;
++export function ground(x,z){const surface=worldSlopeSample(x,z);if(surface!==null)return surface;let i=Math.floor(x/TILE),j=Math.floor(z/TILE),key=i+','+j;
+  let h=groundCache.get(key);if(h===undefined){h=baseHeight(i*TILE+TILE/2,j*TILE+TILE/2);groundCache.set(key,h);}return h;}
+ const atmos={
+  town:{sky:rgb('#568db9'),fog:rgb('#e9c6ad'),sun:[1.0,.85,.65],amb:[.70,.77,.90],night:0,sunHeight:.32},

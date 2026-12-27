@@ -14,3 +14,6 @@ source-recovery.tgz 4967e21e25dbf9c6b4096ee5f9d8fc155c73c9e6bd5b26ae9d668ec9c06c
 audio-assets.tgz e1d9465d875fa5c0f851c488c1f0ffcfc240abb25d607003ebe877dc27576fc9
 part-00 d6ca8ce2f30239bbbcb04098b042e99809e3513e5470c4dc1efd9e88be87df5f
 part-01 9e71af3ebf5f1837acb93dacf6fc669022d2b987a24bfe1927132b77235cc632
+
+## 更新到 C384（最新已验收开发源码）
+先按上述恢复 C381，然后把 `C384/from-C381.patch` 放在工程父目录，进入 `changzhouji`，运行 `git apply ../from-C381.patch` 和 `node build.mjs`。不需重新下载原创音频。补丁 SHA256：801660cccde22d4c591a93df12e056d52e82787cd2611d100e3e4d288784d639。C384 包含暮雾狐自然行为、星镜灯岛与赤阶渠谷有限契物奖励、地形查询性能改进；398 项源测试和具体流程真实浏览器验证通过。仍是开发备份，不是正式发布。
