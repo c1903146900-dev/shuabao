@@ -1,0 +1,265 @@
+diff --git a/design/c423-resident-habitats.md b/design/c423-resident-habitats.md
+new file mode 100644
+index 0000000..ad457a7
+--- /dev/null
++++ b/design/c423-resident-habitats.md
+@@ -0,0 +1,11 @@
++# C423 — 性格不是一行标签
++让之前已实现的不可捕捉性格呈现为可见的生活行为，而不是单纯阻止按钮。守域砂背兽 w7 有自己的浅沙窝，沿外围巡视、听声、伏在窝口、去暖石旁晒背甲；邻近时慢慢收缩颈部、减弱尾摆，站稳，不主动强迫战斗。恋巢菌伞灵 w24 听风、照看湿苔菌簇、在旁休憩，实际移动到三处身体行为位置，玩家靠近仍尊重原安全交互。
++两处各自添加原创低矮沙痕/半埋石片和湿苔/幼菌组合的地表装饰；按距离裁剪，不产生额外资源、隐形墙、战斗数值、捕捉概率或新任务。真实世界行走验证各3个停留点，原始同种其他个体与可捕捉规则保持不变。砂背兽防御性头颈动作沿当前分段模型实现，保留脚部地形求解与战斗动作。
++初步纯测试 64 秒实际世界路线，三个位置全部到达（≤0.08米），单次移动最大约0.025/0.031米；玩家2米近处停下，守域个体后续缓慢收颈，原生模型确实发生差异，恋巢个体不离开原生态范围，不改变结伴资格。仅候选源，未发布、未通过浏览器视觉验收。
++
++附加整体生活经济验算：使用原有真实采种、种植、回种、牧作、实际制作方法的隔离晚期经济存档（普通木石与已拥有伙伴为准备条件），每种专属种源只取得一份。第一轮收获同时满足桥绳与听风翼的单独配方，但选择听风翼后不能再制造桥绳；不重复收种、不需要战斗掉落。四轮最长205秒的并行生长即可完成全部五件耐用工具与一个护理包，种源仍各保留一份。时间可在探索时自然累计，不需要站在田边等待。验算是经济函数实测，不是从出生地步行完成；不承诺新玩家820秒全部解锁，因为稀有种源和伙伴分布在多个地区。牧作末端储备较高，后续增加有意义的可选用途优先于延长生长或强制消耗。
++
++2026-12-27 真实浏览器初验：永昼旱原独立生产望野镜的存档，从9–10米观察真实砂背甲守域个体，实际模型伏在浅沙窝口、随后移至暖石边晒背甲，镜头看见砂窝及周围半埋石；记入手记后显示“守域 · 留栖 · 不可收服”和8米镜距。然后实际步行到2米、E互动，出现“不能收服这只个体”，真实战斗中收服按钮禁用、提示仍可交战或撤离，撤离后捕捉器5、双宠生命不变。另一个林地独立存档，实际望野镜9–10米观察菌伞灵在幼菌苔地边小步移动、照看、休息，三种真实实时行动，记入手记成功，恋巢、不会离开栖地。两处原生场景装饰可见。首次实测亦发现常见遭遇旧通用介绍“尝试收服”与守域规则矛盾，修订为中性战斗/观察描述；具体性格及资格由个体详情决定，不改变数值与战斗。
++修订后真实复测守域个体详情：围窝动作描述与真实沙窝一致，展开说明不再暗示收服；同种另一只砂背甲 w9 实际走近后显示 Lv.4 · 好胜、可收服、交战收服，进入战斗按钮正常启用并显示持有5个捕捉器，选择砂背甲时当前成功率10%，确认前未消耗；撤离保留。守域与好胜的区别不仅是界面颜色。第二段菌伞灵真实镜距9–10米已记录。无需为观察发起战斗、无额外掉落。没有声称从未捕捉的隔离存档里实际成功捕捉好胜个体。
++
++最终回归：442 项全部通过，含既有战斗、性格、野外镜头、全路地理及两项新整合测试。
+diff --git a/lab/life-discovery-value-check.mjs b/lab/life-discovery-value-check.mjs
+new file mode 100644
+index 0000000..3e3fb53
+--- /dev/null
++++ b/lab/life-discovery-value-check.mjs
+@@ -0,0 +1,42 @@
++import assert from 'node:assert/strict';
++import {newHome,claim,build,plant,harvest,tickHome} from '../src/home.mjs';
++import {makePet} from '../src/battle.mjs';
++import {inspectRootFungus,gatherRootSpore} from '../src/root-hollow.mjs';
++import {clearShadeDrain} from '../src/shade-hydrology.mjs';
++import {gatherShadeBloom} from '../src/shade-court.mjs';
++import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {MOON_RIDGE_SEED} from '../src/moon-ridge.mjs';
++import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
++import {spreadSunScreen} from '../src/sun-screen.mjs';
++import {ranchBuild,ranchAssign,tickRanch,ranchCollect} from '../src/ranch.mjs';
++import {windRecord} from '../src/southwind.mjs';
++import {craftCareKit,craftBridgeKit,craftTravelLamp,craftCampKit,craftFieldLens,craftWindSail,windSailPreview,bridgeKitPreview} from '../src/life-craft.mjs';
++const s={home:newHome(),party:[makePet('bud',4,'starter')],box:[makePet('ember',3,'warm'),makePet('crystalmole',4,'mole')],sideFacts:{},capture:5};
++const h=s.home;assert(claim(h));h.wood=30;h.stone=20;
++assert(build(h,'build-1','table'));assert(ranchBuild(s,'pasture'));assert(ranchAssign(s,'pasture','warm'));assert(ranchBuild(s,'material'));assert(ranchAssign(s,'material','mole'));
++assert(!craftWindSail(s)&&!craftCareKit(s)&&!craftBridgeKit(s)&&!craftTravelLamp(s)&&!craftCampKit(s)&&!craftFieldLens(s));
++assert(!gatherRootSpore(s));assert(inspectRootFungus(s,'young'));assert(inspectRootFungus(s,'mature').revealed);assert(gatherRootSpore(s));assert(!gatherRootSpore(s));
++assert(!gatherShadeBloom(s));assert(clearShadeDrain(s));assert(gatherShadeBloom(s));assert(!gatherShadeBloom(s));
++assert(gatherMoonFleece(s,MOON_RIDGE_SEED.id));assert(!gatherMoonFleece(s,MOON_RIDGE_SEED.id));
++assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&spreadSunScreen(s)&&learnSunFlax(s));assert(!learnSunFlax(s));
++assert(windRecord(s,'vista'));assert(h.windSail===0&&windSailPreview(s).known&&!windSailPreview(s).can);
++const seedKeys=['rootSpore','shadeSeed','moonSeed','flaxSeed'];
++assert(seedKeys.every(k=>h[k]===1));
++const fields=[['plot-1','rootcap'],['plot-2','shade'],['plot-3','moon'],['plot-4','flax']];
++const rare=[];function season(plots){
++ for(const i of plots)assert(plant(h,...fields[i]));
++ for(let k=0;k<205;k++){tickHome(h,1);tickRanch(s,1);}
++ for(const i of plots)assert(harvest(h,fields[i][0]));
++ ranchCollect(s,'pasture');ranchCollect(s,'material');
++ assert(seedKeys.every(k=>h[k]===1));
++ rare.push([h.rootGel,h.shadeNectar,h.moonLint,h.sunLint,h.warmDown,h.lensShard]);
++}
++season([0,1,2,3]);assert.deepEqual(rare[0].slice(0,4),[1,1,1,2]);
++assert(windSailPreview(s).can&&bridgeKitPreview(s).can);
++assert(craftWindSail(s));assert(!craftBridgeKit(s)&&!craftWindSail(s));assert(craftCareKit(s));
++season([2,3]);assert(craftBridgeKit(s));assert(!craftTravelLamp(s));
++season([2,3]);assert(craftTravelLamp(s));assert(craftFieldLens(s));assert(!craftCampKit(s));
++season([2]);assert(craftCampKit(s));
++for(const [key,fn]of [['windSail',craftWindSail],['mistWeaveKit',craftBridgeKit],['fieldLamp',craftTravelLamp],['fieldLens',craftFieldLens],['fieldCampKit',craftCampKit]])assert(h[key]===1&&!fn(s));
++assert(h.wildCareKit===1);assert.equal(s.capture,5);assert.equal(h.moonLint,0);assert.equal(h.sunLint,0);
++console.log({oneTimeSeedSources:true,realProductionOnly:true,firstHarvestTradeoff:true,allFiveDurableToolsAndCare:true,optionalParallelGrowthSeconds:4*205,rareStockSnapshots:rare,noCombatRequired:true});
+diff --git a/lab/resident-habitats-check.mjs b/lab/resident-habitats-check.mjs
+new file mode 100644
+index 0000000..bd07e8a
+--- /dev/null
++++ b/lab/resident-habitats-check.mjs
+@@ -0,0 +1,28 @@
++import assert from 'node:assert/strict';
++import {hash} from '../src/math.mjs';
++import {createWorld,ground,canWalk} from '../src/world.mjs';
++import {FIELD_SPAWNS,fieldActorRadius,fieldStep,fieldVisual} from '../src/field-life.mjs';
++import {fieldRisk,fieldRiskLine} from '../src/field-risk.mjs';
++import {fieldCaptureState} from '../src/field-disposition.mjs';
++import {RESIDENT_HABITATS,residentHabitat,residentHabitatModels} from '../src/resident-habitats.mjs';
++import {animal} from '../src/creatures.mjs';
++const world=createWorld(),far={x:0,z:0};
++const fresh=(i,scale=.9+hash(i,16)*.28)=>{const [species,x,z]=FIELD_SPAWNS[i];return {species,x,z,hx:x,hz:z,y:ground(x,z),id:'w'+i,scale,phase:i*1.7,yaw:i*.8};};
++const checks=w=>({valid:(x,z)=>Math.hypot(x-w.hx,z-w.hz)<3&&canWalk(world,x,z,w.y,fieldActorRadius(w)),height:ground,water:()=>null});
++const result=[];
++for(const i of [7,24]){
++ const w=fresh(i),h=residentHabitat(w),near=[],only=[],none=[];assert(h&&h.stops.length===3);assert(!fieldCaptureState(w,{}).allowed);const hint=fieldRiskLine(fieldRisk(w,i===7?'desert':'forest'),[]);assert(!/尝试收服|稍后结伴|观察、结伴/.test(hint));
++ residentHabitatModels(near,ground,()=>true);residentHabitatModels(only,ground,(x,z)=>x===h.x&&z===h.z);residentHabitatModels(none,ground,()=>false);
++ assert(near.length>only.length&&only.length>100&&near.every(Number.isFinite)&&none.length===0);
++ const states=new Set(),seen=new Set(),close=Array(h.stops.length).fill(Infinity);let maxStep=0;
++ for(let k=0;k<1600;k++){const x=w.x,z=w.z,f=fieldStep(w,k*.04,.04,far,checks(w));assert(Math.hypot(w.x-w.hx,w.z-w.hz)<3);maxStep=Math.max(maxStep,Math.hypot(w.x-x,w.z-z));states.add(f.key);
++  for(let j=0;j<h.stops.length;j++){const a=h.stops[j],d=Math.hypot(w.x-a.x,w.z-a.z);close[j]=Math.min(close[j],d);if(d<.09&&!f.key.startsWith('patrol'))seen.add(j);}
++ }
++ assert.equal(seen.size,3);assert(maxStep<.05);assert([...states].includes('patrol'));assert([...states].includes('rest'));
++ const old={x:w.x,z:w.z};for(let k=0;k<75;k++)fieldStep(w,66+k*.04,.04,{x:old.x+2,z:old.z},checks(w));assert.equal(w.field.key,'notice');assert(Math.hypot(w.x-old.x,w.z-old.z)<.55);
++ if(i===7){assert(w.field.residentGuard>.7);const a=[],b=[],q=fieldVisual(w),relaxed={...q,field:{...q.field,residentGuard:0}};animal(a,q,70,0);animal(b,relaxed,70,0);assert(a.length===b.length&&JSON.stringify(a)!==JSON.stringify(b));}
++ result.push({id:w.id,states:[...states],closest:close.map(x=>x.toFixed(3)),parts:only.length/11,maxStep,approach:w.field.key,guard:w.field.residentGuard??0});
++}
++const bold=fresh(9),willing=fresh(23);assert(!residentHabitat(bold)&&!residentHabitat(willing));assert(fieldCaptureState(bold,{}).allowed&&fieldCaptureState(willing,{}).allowed);
++for(let k=0;k<100;k++)fieldStep(bold,k*.04,.04,{x:bold.x+2,z:bold.z},checks(bold));assert.equal(bold.field.residentGuard,0);
++console.log(result);
+diff --git a/src/field-disposition.mjs b/src/field-disposition.mjs
+index 6c0a325..14c31bd 100644
+--- a/src/field-disposition.mjs
++++ b/src/field-disposition.mjs
+@@ -14,7 +14,7 @@ export const authoredDispositions=Object.freeze({
+  // roll on every visit. The original first practice bird w0 is willing.
+  w1:['chimebird','nesting','它的翅尖一直朝向林边落枝围成的小巢，离开又会返回。它在等待同伴。'],
+  w4:['bud','cautious','它把枝芽向后缩了缩，先停在草丛边确认你的动作。'],
+- w7:['sandback','territorial','它伏在石隙入口，厚甲对着外面，反复护住自己熟悉的藏身处。'],
++ w7:['sandback','territorial','它伏在浅沙窝口，厚甲对着外面，反复护住自己熟悉的窝地。'],
+  w13:['mistcub','territorial','它沿驿站背阴的墙根嗅闻，又低下头守住熟悉的檐下，对路过的生灵保持警觉。'],
+  w14:['gloam','cautious','它收拢灯翅，把通往夜花的那条飞路留在身后。'],
+  w15:['brook','cautious','它把泡囊藏到背后，先等你停下，不肯突然靠近。'],
+diff --git a/src/field-life.mjs b/src/field-life.mjs
+index 7ed0dd7..41ef59f 100644
+--- a/src/field-life.mjs
++++ b/src/field-life.mjs
+@@ -1,3 +1,4 @@
++import {residentHabitat,residentActivity,residentBlocked} from './resident-habitats.mjs';
+ import {FIRST_NEST} from './disposition-habitat.mjs';
+ import {fieldDisposition} from './field-disposition.mjs';
+ import {SURVEY_FOX_ID,SURVEY_FOX_STOPS,surveyFoxTravelNote} from './survey-fox.mjs';
+@@ -224,6 +225,7 @@ export function fieldStep(w,time,dt,player,{valid,height,water,trusted=false}){
+ 
+  const f=w.field??={stride:0,pose:{pitch:0,roll:0,squash:1,lift:0,pivot:0},air:0};
+  let a=fieldActivity(w,time,player);
++ const resident=residentHabitat(w);if(resident)a=residentActivity(w,f,a,dt);
+  const surveyFox=w.id===SURVEY_FOX_ID&&!w.story&&!w.story2, ridge=w.id===RIDGE_LIZARD.id,rootParasol=w.id===ROOT_PARASOL_ID,forestBud=w.id===FOREST_SHELF_BUD,northParasol=w.id===NORTH_HILL_PARASOL;
+  if(ridge&&a.key!=='notice'){
+   const route=f.ridgeRoute??={index:0,age:0};let at=RIDGE_LIZARD_STOPS[route.index],d=Math.hypot(w.x-at.x,w.z-at.z);
+@@ -295,12 +297,13 @@ export function fieldStep(w,time,dt,player,{valid,height,water,trusted=false}){
+      else if(valid(w.x,nz,w)){w.z=nz;move=Math.abs(dz/d)*.65;}
+     }
+     if(surveyFox){const r=f.surveyRoute;r.blocked=move<.05?r.blocked+dt:0;if(r.blocked>1.25){r.index=(r.index+1)%SURVEY_FOX_STOPS.length;r.age=0;r.blocked=0;}}
++    if(resident)residentBlocked(w,f,dt,move);
+     const desired=Math.atan2(dx,-dz),diff=angle(yaw,desired);yaw+=diff*Math.min(1,dt*(a.family==='heavy'?2:5.4));roll=flight?clamp(diff*.19,-.25,.25):swim?clamp(diff*.12,-.14,.14):0;
+   }
+   if(flight)air=.72+.14*Math.sin(time*2.3+(w.phase||0));
+   if(a.family==='spring')air=.12*Math.max(0,Math.sin(time*5.1+(w.phase||0)))*move;
+  }
+- if((ridge||rootParasol||forestBud||northParasol||surveyFox)&&!a.moving&&a.key!=='notice'&&Number.isFinite(a.face))yaw+=angle(yaw,a.face)*Math.min(1,dt*3.4);
++ if((ridge||rootParasol||forestBud||northParasol||surveyFox||resident)&&!a.moving&&a.key!=='notice'&&Number.isFinite(a.face))yaw+=angle(yaw,a.face)*Math.min(1,dt*3.4);
+  if(lowered.has(a.key)){
+   const wave=.5+.5*Math.sin(time*2.25+(w.phase||0));
+   pitch=a.key==='dig'?-.12-.035*wave:a.key==='graze'||a.key==='sniff'?(-.16-.055*wave):a.key==='wash'?-.10-.04*wave:.08;
+@@ -327,7 +330,7 @@ export function fieldStep(w,time,dt,player,{valid,height,water,trusted=false}){
+   f.foxHeadTurn=lerp(f.foxHeadTurn??0,listen?(.20*Math.sin(age*1.8)):0,k);
+   pitch=0;roll=0;squash=1;
+  }
+- if(w.species==='sandback'){pitch=0;roll=0;squash=1;}
++ if(w.species==='sandback'){pitch=0;roll=0;squash=1;f.residentGuard=lerp(f.residentGuard??0,resident?.guard?(notice?clamp((4.4-noticeDistance)/2.3,.12,1):a.key==='rest'?.38:0):0,Math.min(1,dt*2.8));}
+  if(w.species==='kilncrab'){
+   // Do not rotate a planted leg through the slope when the shell lowers.
+   // The actual six-foot contacts get their own terrain offsets below.
+diff --git a/src/field-risk.mjs b/src/field-risk.mjs
+index 9dcb2aa..88cfc2f 100644
+--- a/src/field-risk.mjs
++++ b/src/field-risk.mjs
+@@ -34,7 +34,7 @@ export function fieldRisk(w,region,caught=[]){
+  const label={group:'协同',strong:'强敌',challenge:'挑战',common:'常见'}[rank],peak=Math.max(...list.map(p=>p.level)),rec=peak+(second?['w31','w40'].includes(w.id)?2:1:0);
+  const armoredSolo=!second&&rank!=='common'&&w.species==='sandback';
+  const soloRec=armoredSolo?peak+2:null;
+- const hint=second?config.hint:rank==='strong'?'这是较强的可选野外遭遇；可以先观察、结伴或离开，等队伍成长再来。':rank==='challenge'?'进阶遭遇，可随时离开。根据属性换技能或换伙伴，受伤时先休整。':'适合练习基本操作、尝试收服或观察。';
++ const hint=second?config.hint:rank==='strong'?'这是较强的可选野外遭遇；可以先观察或离开，等队伍成长再来。':rank==='challenge'?'进阶遭遇，可随时离开。根据属性换技能或换伙伴，受伤时先休整。':'适合练习基本操作，也可以观察后离开。';
+  const guardian=second&&Number.isInteger(config.guardian)?config.guardian:null,poiseIndex=rank==='strong'?0:Number.isInteger(guardian)&&list[guardian].level>=4?guardian:null;
+  return {id:w.id,rank,label,level,rec,soloRec,list,hint,guardian,poiseIndex};
+ }
+@@ -48,7 +48,7 @@ export function fieldRiskLine(r,party=[]){
+  }
+  const risk=group&&alive.length<2?'建议带两位有体力的伙伴，单宠也能挑战但明显更难。':group&&alive.filter(p=>p.level>=r.rec-1).length<2?'当前队伍尚有较低等级的伙伴，可先培养或换阵。':top+1<r.rec?'当前同行伙伴低于推荐等级，可以留待之后。':'';
+ 
+- const tip=['w0','w1'].includes(r.id)&&alive[0]?.species==='bud'?'风会克制草，但藤缠能降低对手攻击；先缠绕再撞击比只撞击更加稳妥。':r.id==='w60'?'星耳蝠出手很快，影幕会削弱你的下一次攻击；精准闪避可避免附带状态，藤缠能够降低它的攻击和速度。':r.id==='w61'?'棱晶鼹擅长破砂与岩击，攻击会侵蚀护盾。它在裂岩边觅食，可以观察、绕开或稍后结伴。':r.hint;
++ const tip=['w0','w1'].includes(r.id)&&alive[0]?.species==='bud'?'风会克制草，但藤缠能降低对手攻击；先缠绕再撞击比只撞击更加稳妥。':r.id==='w60'?'星耳蝠出手很快，影幕会削弱你的下一次攻击；精准闪避可避免附带状态，藤缠能够降低它的攻击和速度。':r.id==='w61'?'棱晶鼹擅长破砂与岩击，攻击会侵蚀护盾。它在裂岩边觅食，可以观察、绕开或稍后再来。':r.hint;
+  return r.label+'遭遇 · '+r.list.map(p=>SPECIES[p.species].n+' Lv.'+p.level).join(' / ')+'。'+(group?'建议两位伙伴 Lv.'+r.rec+' 左右。 ':'')+(risk?risk+' ':'')+tip+stance;
+ }
+ export function buildFieldEnemy(w,r,state){
+diff --git a/src/main.mjs b/src/main.mjs
+index 1aedf32..0d5686d 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -9,6 +9,7 @@ import {travelLampLight,withTravelLampLight} from './travel-lamp-art.mjs';
+ import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from './mist-weave.mjs';
+ import {renderMistWeave} from './mist-weave-view.mjs';
+ import {dispositionHabitatModels} from './disposition-habitat.mjs';
++import {residentHabitatModels} from './resident-habitats.mjs';
+ import {fieldCaptureState,fieldDisposition,ownedDisposition,starterPersonality,DISPOSITIONS} from './field-disposition.mjs';
+ import {createSaveJournal,saveWriterToken,acquireSaveLease} from './save-journal.mjs';
+ import {starterPortraitCamera,starterObservationFrame} from './starter-portrait-camera.mjs';
+@@ -3501,7 +3502,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  if(state&&actorNear(BORDER.x,BORDER.z))borderModels(items,state.story,time,ground);
+  if(state&&actorNear(DRILL.x,DRILL.z))drillRecordedModels(items,state,ground,time);
+  if(state)contractWorldModels(items,state,ground,time,actorNear,contractCacheFx);
+- if(state){dispositionHabitatModels(items,ground,actorNear);windStationModels(items,state,time,actorNear,box,ground,animal);windSailRouteModels(items,player,ground,time,ridgeWind(time).gust);mistBasinModels(items,state,time,actorNear,box,ground);mistWeaveModels(items,state,time,player,ground,mistWeaveRevealAt);rimRibbonModels(items,time,actorNear,box,ground);if(actorNear(YARD.x,YARD.z))yardModels(items,state.story,ground,time,yardMovedAt);arrivalModels(items,state.arrival,ground,time,actorNear,arrivalOfferAt,arrivalRepairAt,arrivalCandidate,!!arrivalInspect||!!(arrivalContact?.kind==='watch'&&arrivalContact.contact));lakeStoryModels(items,state.story,storyFx,time,ground,actorNear,cam.eye);clockWorkshopModels(items,state.story,ground,time,actorNear,storyFx.clockBench);chiyaNoticeModels(items,state.story,ground,actorNear);outcomeModels(items,state.story,world.lights,ground,actorNear,time,storyFx.outcome);storySetpieceModels(items,state.story,storyFx,time,ground,actorNear,cam.eye,drawAnimal,mistFloor);
++ if(state){dispositionHabitatModels(items,ground,actorNear);residentHabitatModels(items,ground,actorNear);windStationModels(items,state,time,actorNear,box,ground,animal);windSailRouteModels(items,player,ground,time,ridgeWind(time).gust);mistBasinModels(items,state,time,actorNear,box,ground);mistWeaveModels(items,state,time,player,ground,mistWeaveRevealAt);rimRibbonModels(items,time,actorNear,box,ground);if(actorNear(YARD.x,YARD.z))yardModels(items,state.story,ground,time,yardMovedAt);arrivalModels(items,state.arrival,ground,time,actorNear,arrivalOfferAt,arrivalRepairAt,arrivalCandidate,!!arrivalInspect||!!(arrivalContact?.kind==='watch'&&arrivalContact.contact));lakeStoryModels(items,state.story,storyFx,time,ground,actorNear,cam.eye);clockWorkshopModels(items,state.story,ground,time,actorNear,storyFx.clockBench);chiyaNoticeModels(items,state.story,ground,actorNear);outcomeModels(items,state.story,world.lights,ground,actorNear,time,storyFx.outcome);storySetpieceModels(items,state.story,storyFx,time,ground,actorNear,cam.eye,drawAnimal,mistFloor);
+  if(isArcV3(state.story)&&state.story.step>=stageIndex('chimes')&&state.story.step<=stageIndex('nest')&&actorNear(10,-62)){
+   const chick=state.story.step===stageIndex('nest')?null:guardChick(storyFx.mistGuard,time,mistFloor);
+   if(chick&&chick.perched)shadow(chick.x,chick.z,.52,.47,chick.y,.6);
+diff --git a/src/resident-habitats.mjs b/src/resident-habitats.mjs
+new file mode 100644
+index 0000000..d6ada1a
+--- /dev/null
++++ b/src/resident-habitats.mjs
+@@ -0,0 +1,50 @@
++// Two established wild personalities have authentic activities associated
++// with actual places: a territorial sandback returns to its scrape and a
++// nesting parasol tends its small fungal colony. Nothing grants loot or
++// changes battle/capture eligibility; players can pass without fighting.
++import {box} from './render.mjs';
++import {hullTag,facetTag} from './faceted-geometry.mjs';
++import {MAT} from './render-lighting.mjs';
++export const RESIDENT_HABITATS=Object.freeze({
++ w7:{species:'sandback',x:65.7,z:15.7,guard:true,travel:'它缓缓绕过沙痕，回到自己守着的窝地。',stops:[
++  {x:63.8,z:14.4,key:'listen',face:-1.7,hold:2.25,note:'它先在窝地外缘停住，昂首辨认周围动静。'},
++  {x:64.9,z:15.4,key:'rest',face:-1.65,hold:3.5,note:'它伏在浅浅的沙窝口，背甲朝着外面，护住熟悉的窝地。'},
++  {x:64.6,z:16.35,key:'bask',face:2.8,hold:2.35,note:'它挪到窝地暖石边，停下来晒暖背甲。'}]},
++ w24:{species:'parasol',x:13.05,z:-84.6,guard:false,travel:'它沿菌丛的湿润苔面小步走过，始终没有走远。',stops:[
++  {x:11.35,z:-85.65,key:'listen',face:-.4,hold:2.05,note:'它停在落叶旁，辨认林间细微的响动。'},
++  {x:12.6,z:-84.6,key:'gather',face:1.5,hold:3.1,note:'它俯下菌帽，细细照看湿苔上的小菌簇。'},
++  {x:13.25,z:-85.5,key:'rest',face:.4,hold:3.5,note:'它在菌丛边缩起身体休息，轻轻起伏的伞盖像是为小菌遮凉。'}]},
++});
++export function residentHabitat(w){const q=RESIDENT_HABITATS[w?.id];return q?.species===w?.species?q:null;}
++export function residentActivity(w,f,a,dt){
++ const h=residentHabitat(w);if(!h)return a;
++ const q=f.residentRoute??={index:0,age:0,blocked:0};
++ if(a.key==='notice'){q.age=0;q.blocked=0;return a;}
++ let stop=h.stops[q.index],d=Math.hypot(w.x-stop.x,w.z-stop.z);
++ if(d<.08){q.age+=dt;q.blocked=0;if(q.age>=stop.hold){q.index=(q.index+1)%h.stops.length;q.age=0;stop=h.stops[q.index];d=Math.hypot(w.x-stop.x,w.z-stop.z);}}
++ const walking=d>.08;
++ return {...a,key:walking?'patrol':stop.key,moving:walking,targetX:stop.x,targetZ:stop.z,face:stop.face,note:walking?h.travel:stop.note,p:{...a.p,speed:h.guard?.63:.78}};
++}
++export function residentBlocked(w,f,dt,move){const h=residentHabitat(w),q=f.residentRoute;if(!h||!q)return;q.blocked=move<.04?q.blocked+dt:0;if(q.blocked>1.5){q.index=(q.index+1)%h.stops.length;q.age=0;q.blocked=0;}}
++const stone=hullTag(MAT.TERRAIN),leaf=hullTag(MAT.LEAF),stem=facetTag(MAT.WOOD);
++export function residentHabitatModels(out,ground,near){
++ const a=RESIDENT_HABITATS.w7,b=RESIDENT_HABITATS.w24;
++ // Shallow sand scrape, loose weathered grains and half-buried shell-like
++ // shale. All additions are low ground dressing, not new invisible walls.
++ if(near(a.x,a.z)){
++  const B=(dx,dz,w,h,d,c,r=0)=>{const x=a.x+dx,z=a.z+dz;box(out,x,ground(x,z)+h*.24,z,w,h,d,c,r,stone);};
++  B(0,0,1.36,.035,.99,'#a68c65',.13);B(0,0,1.07,.039,.70,'#9e8460',.13);
++  for(const [dx,dz,w,h,d,c,r] of [[.66,.19,.36,.18,.25,'#a68d68',.65],[.46,.42,.30,.14,.22,'#b29b72',-.2],[-.26,.49,.27,.10,.20,'#8c795e',-.5],[-.57,.26,.32,.13,.20,'#b79e72',.53],[.75,-.25,.32,.15,.24,'#8a7559',-.35],[.3,-.46,.24,.09,.17,'#c0a779',.19]] )B(dx,dz,w,h,d,c,r);
++  for(let i=0;i<5;i++){const z=-.42+i*.19,x=-.73-Math.cos(i*.7)*.08;B(x,z,.16,.033,.075,'#c2a77b',.76+i*.1);}
++ }
++ if(near(b.x,b.z)){
++  const B=(dx,dz,y,w,h,d,c,r=0,tag=leaf)=>{const x=b.x+dx,z=b.z+dz;box(out,x,ground(x,z)+y,z,w,h,d,c,r,tag);};
++  B(0,0,.024,.96,.06,.63,'#657d58',-.17);B(.25,-.16,.027,.58,.07,.51,'#4b6c51',.35);
++  for(const [dx,dz,sc,turn]of [[.38,.06,1,.1],[.57,-.23,.78,-.2],[.09,.28,.6,.5],[-.24,-.17,.65,-.4],[.45,.33,.49,.8]]){
++   B(dx,dz,.082*sc,.058*sc,.17*sc,.066*sc,'#c2b99d',turn,stem);
++   B(dx,dz,.177*sc,.20*sc,.10*sc,.18*sc,'#aa9473',turn);
++   B(dx,dz,.224*sc,.135*sc,.058*sc,.12*sc,'#c8aa83',turn);
++  }
++  for(const [dx,dz,r]of [[-.56,.22,.4],[-.36,-.32,-.6],[.62,.34,.5]])B(dx,dz,.055,.23,.112,.086,'#81946a',r);
++ }
++}
+diff --git a/src/sandback-art.mjs b/src/sandback-art.mjs
+index 66c2592..a9d1a65 100644
+--- a/src/sandback-art.mjs
++++ b/src/sandback-art.mjs
+@@ -6,7 +6,7 @@ import {drawGroundLeg} from './animal-motion.mjs';
+ const P=(f,x,y,z,w,h,d,c,yaw=0,pitch=0,roll=0)=>f(x,y,z,w,h,d,c,yaw,facetTag(0),pitch,roll);
+ const H=(f,x,y,z,w,h,d,c,yaw=0,pitch=0,roll=0)=>f(x,y,z,w,h,d,c,yaw,hullTag(0),pitch,roll);
+ export function drawSandback(f,J,t,seed,movement,bob,blink,e){
+- const brace=e.pose?.stoneBrace??0,release=e.pose?.stoneRelease??0,guard=e.pose?.limbs?.guard??0;
++ const brace=Math.max(e.pose?.stoneBrace??0,Math.min(1,e.field?.residentGuard??0)*.68),release=e.pose?.stoneRelease??0,guard=e.pose?.limbs?.guard??0;
+  const b=bob,breath=.010*Math.sin(t*2.1+seed),skin='#a58a67',soft='#cab28b',dark='#6b5c4c',rim='#82705b',ochre='#b89970',pale='#debe8b',shade='#9b805e',tip='#e7cda0';
+  // Four genuinely segmented feet, low planted posture and wide pads.
+  // Shoulder/knee armor follows each segment, never floats independently.
