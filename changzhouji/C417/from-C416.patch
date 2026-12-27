@@ -1,0 +1,583 @@
+diff --git a/design/c417-field-optic.md b/design/c417-field-optic.md
+new file mode 100644
+index 0000000..011cdd5
+--- /dev/null
++++ b/design/c417-field-optic.md
+@@ -0,0 +1,8 @@
++# C417 望野镜：由牧作与种植回到生态探索
++- 棱晶鼹在石木拾材台每 82 秒有效探索时间收拢一份石料与一枚自然脱落的晶爪透片。普通石材伙伴每批仍为两份石料，不提供透片；捕捉、打怪、日常商铺不提供这一材料。无需重复喂料。
++- 晴穗村发现并培育晴绒穗后，用晴绒细纤、晶爪透片、木材各一在工作台或驿站制作永久望野镜。持有上限 1，不需要反复制造或消耗燃料。行囊、工作台、大世界产物和手记使用同一物品标识。原生体素制品图与牧作晶片并入统一配色。
++- 望野镜在安全陆地取出：36° 真正第一人称镜头，在 5.8–23.5 米内沿准星方向观察实际野生个体。地形、固体障碍、角度和距离参与可见性判断。保持约 .62 秒有效时间认清活动与性格；记入手记时再次核验目标，按个体去重。记录不改变捕捉资格、亲近、战斗数值、血量、材料、主线。可以用 E 记录、Esc/V 收起，移动或切换行囊/手记自动恢复原视角。
++- 实际云浏览器 1363×936，独立测试存档（并非完整自然探索路线）：牧作实地交互收取石料 18→19 与晶爪透片 0→1，产物篮的晶片实际可见；在独立工作台测试存档制造望野镜，木材 24→23、晴绒细纤 2→1、透片 1→0、器具 0→1，重复制作禁用。随后独立野外测试存档在钟苔森林取出镜筒，观察 15–16 米外飞行钟翅鸟，显示恋巢、不会离开栖地和实时盘旋行为；记录一次，重现后显示已记入手记，返回原第三人称。旅行手记记录实际行为，刷新后仍持有同一条记录，原有队伍 1/8、55/55 未变。交互中偶有云浏览器输入超时，但游戏记录实际写入。未宣称连续实走或玩家设备帧率。最终微调已知个体状态及镜头拖动提示。
++- 独立纯逻辑回归覆盖非棱晶鼹无透片、设施与材料条件、重复制造保护、原生制品模型、近/远/背后/遮挡/剧情个体不可记录、稳定时间、保存恢复、重复记录、捕捉状态无变化。C102 私人旧试玩保持不变。
++
++最终 C417 源代码 433/433 项完整回归均为 0。
+diff --git a/field-ui.css b/field-ui.css
+index 655e5b6..8f9234e 100644
+--- a/field-ui.css
++++ b/field-ui.css
+@@ -139,3 +139,25 @@
+  .starter-context-option{padding:4px;gap:3px}.starter-context-option>svg{width:14px;height:14px}.starter-context-option b{font-size:11px}.starter-context-option small{font-size:9px}.starter-context p{font-size:11px!important}
+  #dialogContext:not([hidden]){margin:5px 0}
+ }
++
++/* Original optical view: field research, not a combat aiming screen. */
++#lensField[hidden]{display:none!important}
++#lensField{position:absolute;inset:0;z-index:19;isolation:isolate;pointer-events:none;color:#efe4c7;font:inherit}
++body[data-lens-field=true] .hud,body[data-lens-field=true] #interaction,body[data-lens-field=true] #reticle,body[data-lens-field=true] .touch{visibility:hidden!important;pointer-events:none!important}
++.lens-vignette{position:absolute;inset:0;background:radial-gradient(ellipse 47% 43% at 50% 48%,transparent 77%,#142a3270 87%,#10262ce3 100%);box-shadow:inset 0 0 120px #142a3277;pointer-events:none}
++.lens-frame{position:absolute;left:50%;top:50%;width:min(62vw,61vh);aspect-ratio:1.6;transform:translate(-50%,-50%);border:1px solid #ddd0a64d;border-radius:43%;box-shadow:0 0 0 4px #132b3238,inset 0 0 0 8px #c6bc9905;pointer-events:none}
++.lens-frame i,.lens-frame b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;box-sizing:border-box;border:1px solid #e0d5ad75;border-radius:50%;opacity:.9}
++.lens-frame b{width:9px;height:9px;border-radius:1px;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #ece0b89f}
++#lensField[data-focus=ready] .lens-frame i{border-color:#e7d29a;box-shadow:0 0 12px #e5cb7590}
++#lensField[data-focus=aim] .lens-frame i{border-style:dashed}
++.lens-title{position:absolute;top:4.6%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #162b32d0;white-space:nowrap}
++.lens-title span{font-size:11px;letter-spacing:.16em;color:#d7d0ad}.lens-title h2{font-size:26px;font-weight:650;letter-spacing:.12em;color:#efe0b6;margin:4px 0 0}
++.lens-title small{display:block;color:#d8dfc8;margin-top:5px;font-size:11px;letter-spacing:.07em}.lens-target{position:absolute;left:50%;bottom:15.8%;width:min(415px,90vw);transform:translateX(-50%);display:grid;gap:4px;background:linear-gradient(115deg,#18353de8,#284746e9);border:1px solid #bac29b79;border-radius:5px;padding:13px 16px;text-align:center;box-shadow:0 9px 30px #10242cb0;min-height:86px}
++.lens-target b{font-size:19px;color:#f2dfb7}.lens-target span{font-size:12px;color:#c7dcbd;white-space:normal}.lens-target p{font-size:12px;line-height:1.5;color:#cfddd2;margin:0}
++.lens-actions{pointer-events:auto;position:absolute;bottom:6%;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1.45fr;width:min(415px,90vw);gap:8px}
++.lens-actions button{min-height:42px;border:1px solid #b6c3a47d;background:#28494ce9;color:#e3e0c8;border-radius:4px;padding:9px 12px;font-size:14px;text-align:center;box-shadow:0 8px 22px #10232b88;white-space:nowrap;cursor:pointer}
++.lens-actions button:last-child{border-color:#e8cc92;background:linear-gradient(115deg,#efd8a3,#bca071);color:#203c3c;font-weight:700}
++.lens-actions button:disabled{border-color:#8fa69a68;color:#a8bdaf;background:#31484be6;cursor:default}
++.lens-actions kbd{font-family:inherit;font-size:10px;opacity:.7;margin-left:6px}
++.lens-journal>p{font-size:12px;color:#b9cfc2;line-height:1.5}.lens-journal{margin:10px 0 16px}
++@media(max-width:650px){.lens-frame{width:78vw;aspect-ratio:1.1}.lens-title{top:4%}.lens-title h2{font-size:22px}.lens-target{bottom:15%;padding:10px;min-height:78px}.lens-target b{font-size:17px}.lens-target span,.lens-target p{font-size:11px}.lens-actions{bottom:6%;gap:5px}.lens-actions button{min-height:39px;font-size:12px;padding:7px}.lens-actions kbd{display:none}}
+diff --git a/index.html b/index.html
+index 68f5abb..f7b3ee3 100644
+--- a/index.html
++++ b/index.html
+@@ -13,7 +13,7 @@
+ <div class="hud compass"><div class="map-label"><span class="nav-diamond"></span> 地域罗盘</div><div class="mini"><canvas id="minimap" width="156" height="156" aria-label="地区小地图"></canvas><b>北</b></div><span id="distance"></span><button id="mapBtn" class="quick-map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15M15 6v15"/></svg><span>打开地图</span><kbd>M</kbd></button></div>
+ <aside class="hud partner" id="partnerHud"><div class="party-caption"><span class="field-party-label">随行伙伴 <b id="fieldCarryCount" aria-label="随身容量">0/8</b></span><button id="teamBtn" class="party-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 12 4l7 8-7 8Zm7-8v16M5 12h14"/></svg><span>伙伴档案</span><kbd>P</kbd></button></div><div class="lead-row"><div class="portrait" id="partnerIcon" aria-hidden="true"></div><div class="partner-info"><div><b id="partnerName">伙伴</b><span id="partnerLevel">Lv. 1</span></div><div class="health"><i id="hpbar"></i></div><small id="partnerNote">随行中</small><div class="xp-track"><i id="xpbar"></i></div></div></div><div id="crewDots" class="crew-dots" aria-label="其余随行伙伴"></div></aside>
+ <nav class="hud toolbox" aria-label="游戏快捷操作"><button id="bagBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5V3h6v2M6 6h12l2 14H4ZM6 10h12M10 11v5h4v-5"/></svg><span>行囊</span><kbd>B</kbd></button><button id="journalBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h13a2 2 0 0 1 2 2v15H7a2 2 0 0 1-2-2ZM5 17h15M9 7h7M9 11h5"/></svg><span>旅行手记</span><kbd>J</kbd></button><button id="viewBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg><span id="viewLabel">第三人称</span><kbd>V</kbd></button><button id="helpBtn" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.1a2.6 2.6 0 0 1 5 .8c0 1.9-2.6 2.4-2.6 4M12 17h.01"/></svg><span>操作设置</span></button></nav>
+-<div class="reticle" id="reticle" hidden></div><button type="button" class="interact" id="interaction" hidden aria-labelledby="interactionText interactionBearing"><kbd>E</kbd><span class="interact-copy"><b id="interactionText"></b><small id="interactionBearing"></small></span></button>
++<div class="reticle" id="reticle" hidden></div><section id="lensField" aria-label="望野镜观察" hidden><div class="lens-vignette" aria-hidden="true"></div><div class="lens-frame" aria-hidden="true"><i></i><b></b></div><header class="lens-title"><span>长昼纪 · 栖息见闻</span><h2>望野镜</h2><small>拖动视野 · 对准野生生灵</small></header><div class="lens-target" aria-live="polite"><b id="lensName">望向栖息地</b><span id="lensState">在远处对准野生生灵</span><p id="lensNote">隔着树干和岩石不能记录。</p></div><footer class="lens-actions"><button id="lensClose" aria-label="收起望野镜">收镜 <kbd>Esc</kbd></button><button id="lensRecord" disabled>记入手记 <kbd>E</kbd></button></footer></section><button type="button" class="interact" id="interaction" hidden aria-labelledby="interactionText interactionBearing"><kbd>E</kbd><span class="interact-copy"><b id="interactionText"></b><small id="interactionBearing"></small></span></button>
+ <aside class="hud onboarding-hint" id="onboardingHint" hidden><b id="onboardingTitle"></b><span id="onboardingText"></span></aside>
+ <div class="notice" id="toast" hidden role="status"></div><aside id="contractRewardNote" class="contract-field-reward" aria-label="探索获得的契物" hidden></aside><div class="hud foot" aria-label="基本操作"><span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标拖动</kbd> 观察</span><span><kbd>空格</kbd> 跳跃</span><span><kbd>Shift</kbd> 疾跑</span></div>
+ <div class="touch"><button data-key="w">↑</button><div><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div><button id="touchE">互动</button></div>
+diff --git a/lab/field-optic-check.mjs b/lab/field-optic-check.mjs
+new file mode 100644
+index 0000000..0af58c5
+--- /dev/null
++++ b/lab/field-optic-check.mjs
+@@ -0,0 +1,34 @@
++import assert from 'node:assert/strict';
++import {createLensRuntime,openLens,closeLens,lensCamera,lensTarget,stepLens,recordLens,lensDescription,lensJournalHtml,lensRecords,LENS_FOV} from '../src/field-optic.mjs';
++import {fieldCaptureState} from '../src/field-disposition.mjs';
++import {newHome,restoreHome,claim,plant,harvest,tickHome,build} from '../src/home.mjs';
++import {ranchBuild,ranchAssign,tickRanch,ranchCollect,ranchState,RANCH_PROFILES,RANCH} from '../src/ranch.mjs';
++import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
++import {spreadSunScreen} from '../src/sun-screen.mjs';
++import {fieldLensPreview,craftFieldLens,fieldLensKnown} from '../src/life-craft.mjs';
++import {makePet} from '../src/battle.mjs';
++import {inventoryArtBoxes} from '../src/inventory-art.mjs';
++import {inventoryItems,renderInventory} from '../src/inventory-view.mjs';
++import {facilityUseView,renderFacilityUse} from '../src/facility-view.mjs';
++import {ranchStationArt} from '../src/ranch-art.mjs';
++const s={home:newHome(),sideFacts:{},trust:{},party:[makePet('brook',3,'p')],box:[makePet('crystalmole',3,'mole'),makePet('sandback',3,'other')],capture:5};claim(s.home);const h=s.home;h.wood=12;h.stone=8;
++assert(!fieldLensKnown(s)&&!craftFieldLens(s));
++assert(inspectSunBed(s,'dry')&&inspectSunBed(s,'shade')&&spreadSunScreen(s)&&learnSunFlax(s));assert(plant(h,'plot-1','flax'));tickHome(h,181);assert(harvest(h,'plot-1')&&h.sunLint===2);
++assert(ranchBuild(s,'material')&&ranchAssign(s,'material','other'));for(let i=0;i<82;i++)tickRanch(s,1);assert.equal(ranchCollect(s,'material').lensShard,0);assert.equal(h.lensShard,0);
++assert(ranchAssign(s,'material','mole'));for(let i=0;i<82;i++)tickRanch(s,1);const r=h.ranch.material;assert.equal(r.stock.lensShard,1);assert.equal(r.stock.stone,1);
++const visual=[];ranchStationArt(visual,RANCH.stations.find(st=>st.id==='material'),r,()=>3.5,1);assert(visual.length>500&&visual.every(Number.isFinite));
++assert.equal(ranchCollect(s,'material').lensShard,1);assert.equal(h.lensShard,1);assert(fieldLensKnown(s));assert(fieldLensPreview(s).can);assert(!craftFieldLens(s),'physical crafting facility still required');assert(build(h,'build-1','table'));const expectedWood=h.wood;
++const panel=renderFacilityUse(facilityUseView(s,'table',{recipe:'lens'}));assert(panel.includes('lifeLensCraft')&&panel.includes('晶爪透片 ×1')&&panel.includes('晴绒细纤 ×1'));
++assert(craftFieldLens(s));assert.equal(h.fieldLens,1);assert.equal(h.lensShard,0);assert.equal(h.sunLint,1);assert.equal(h.wood,expectedWood-1);assert(!craftFieldLens(s));
++assert(renderInventory(s,'tools','fieldLens').html.includes('取出望野镜'));assert(renderInventory(s,'materials','lensShard').html.includes('棱晶鼹'));assert(inventoryItems(s).find(i=>i.key==='fieldLens').category==='tools');assert(inventoryArtBoxes('fieldLens').length/11>20);
++assert.equal(restoreHome({claimed:true}).fieldLens,0);assert.equal(restoreHome(h).fieldLens,1);
++const observe=createLensRuntime(),cam=lensCamera({x:0,z:0,yaw:0,pitch:0},2.15);assert.equal(cam.fov,LENS_FOV);assert(openLens(observe));
++const w={id:'w39',kind:'wild',species:'crystalmole',x:0,y:1.46,z:-10,scale:1,field:{note:'它正在实际翻拢松石。'}};
++const peer={...w,id:'w40',x:1.75};
++assert.equal(lensTarget(cam,[peer,w]).wild.id,w.id);assert.equal(lensTarget(cam,[{...w,z:-4}]),null);assert.equal(lensTarget(cam,[{...w,z:-25}]),null);assert.equal(lensTarget(cam,[{...w,z:10}]),null);assert.equal(lensTarget(cam,[{...w,story:'first'}]),null);assert.equal(lensTarget(cam,[{...w,y:NaN}]),null);assert.equal(lensTarget(cam,[w],(x,y,z)=>z<-6||z>-4),null);
++const target=lensTarget(cam,[w]);assert(target&&target.d===10);assert(!stepLens(observe,target,.15));assert(!recordLens(s,observe,target,'棱晶鼹','测试').ok);for(let i=0;i<4;i++)stepLens(observe,target,.14);assert(observe.ready&&lensDescription(s,observe).personality==='守域');
++const captureBefore=fieldCaptureState(w,s),trustBefore=JSON.stringify(s.trust),homeBefore=JSON.stringify(h),balls=s.capture;
++assert(recordLens(s,observe,target,'棱晶鼹',w.field.note).ok);assert.equal(Object.keys(lensRecords(s)).length,1);assert(!recordLens(s,observe,target,'棱晶鼹',w.field.note).ok);assert.deepEqual(fieldCaptureState(w,s),captureBefore);assert.equal(JSON.stringify(s.trust),trustBefore);assert.equal(JSON.stringify(h),homeBefore);assert.equal(s.capture,balls);assert(lensDescription(s,observe).known&&!lensDescription(s,observe).ready);assert(lensJournalHtml(s).includes('棱晶鼹')&&lensJournalHtml(s).includes('守域')&&lensJournalHtml(s).includes('实际翻拢松石'));
++stepLens(observe,null,.1);assert(!observe.ready);stepLens(observe,target,.1);assert.equal(lensDescription(s,observe).personality,'守域');assert(lensDescription(s,observe).known&&!lensDescription(s,observe).ready);assert(closeLens(observe));assert(!recordLens(s,observe,target,'棱晶鼹','重复').ok);
++const restored=JSON.parse(JSON.stringify(s));assert.equal(Object.keys(lensRecords(restored)).length,1);assert.equal(restoreHome(restored.home).fieldLens,1);
++console.log({rareRanchOnly:true,validCraft:true,reusable:true,opticalFov:cam.fov,requiresVisibleAndRange:true,actualHold:true,uncatchableUnchanged:true,recordOnce:true,storageSafe:true});
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+index 07d6384..c705295 100644
+--- a/src/facility-view.mjs
++++ b/src/facility-view.mjs
+@@ -1,5 +1,5 @@
+ import {renderWorkshop} from './workshop-view.mjs';
+-import {lifeCraftPreview,bridgeKitPreview,travelLampPreview,campKitPreview} from './life-craft.mjs';
++import {lifeCraftPreview,bridgeKitPreview,travelLampPreview,campKitPreview,fieldLensPreview} from './life-craft.mjs';
+ // One physical-facility presentation shared by the fixed stone pads and
+ // player-arranged terrace. This is a read-only forecast; build(), remove()
+ // and craftCapture() remain the state mutation authority.
+@@ -23,8 +23,8 @@ export function facilityUseView(state,kind,{rot=0,slot=null,petNames={},recipe='
+  const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
+  const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
+  const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
+- const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,camp=work?campKitPreview(state):null,lifeRecipe=recipe==='rest'&&rest?'rest':recipe==='capture'?'capture':recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':recipe==='camp'&&camp?.known?'camp':recipe==='care'?'care':'capture';
+- return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lamp:lamp?.known?lamp:null,camp:camp?.known?camp:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
++ const bridge=work?bridgeKitPreview(state):null,lamp=work?travelLampPreview(state):null,camp=work?campKitPreview(state):null,lens=work?fieldLensPreview(state):null,lifeRecipe=recipe==='rest'&&rest?'rest':recipe==='capture'?'capture':recipe==='bridge'&&bridge?.known?'bridge':recipe==='lamp'&&lamp?.known?'lamp':recipe==='camp'&&camp?.known?'camp':recipe==='lens'&&lens?.known?'lens':recipe==='care'?'care':'capture';
++ return {lifeCraft:work?lifeCraftPreview(state):null,bridge:bridge?.known?bridge:null,lamp:lamp?.known?lamp:null,camp:camp?.known?camp:null,lens:lens?.known?lens:null,lifeRecipe,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
+ }
+ function materialRows(cost,{refund=false}={}){
+  return '<div class="facility-materials">'+cost.map(r=>'<div class="facility-material '+(!refund&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+r.name+' '+(refund?'+':'×')+r.need+'</b><small>'+(refund?'现有 '+r.amount+' → '+(r.amount+r.need):'现有 '+r.amount+(r.after>=0?' → '+r.after:' · 还差 '+(-r.after)))+'</small></div></div>').join('')+'</div>';
+diff --git a/src/field-optic-art.mjs b/src/field-optic-art.mjs
+new file mode 100644
+index 0000000..bd93883
+--- /dev/null
++++ b/src/field-optic-art.mjs
+@@ -0,0 +1,28 @@
++// Original pair of travel optics, designed as a strapped observation
++// instrument and a small naturally shed crystalline material.
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++import {packRotation} from './pose.mjs';
++const F=facetTag(0),H=hullTag(0);
++export function drawLensShard(B){
++ const a=[[-.10,.147,.01,.13,.27,.12,'#96d2cf',-.24],[.07,.20,-.035,.17,.37,.13,'#c3e5d6',.26],[.15,.10,.08,.11,.19,.10,'#76bdc3',-.35]];
++ for(const [x,y,z,w,h,d,c,r] of a){B(x,y,z,w,h,d,c,packRotation(r,.10,r),H);B(x+.016,y+.09,z+.045,w*.44,h*.32,d*.31,'#e5f2dc',packRotation(r,.10,r),F);}
++ B(-.06,.055,.09,.23,.09,.15,'#9caa9b',.36,H);
++}
++export function drawFieldLens(B){
++ for(const x of [-.16,.16]){
++  B(x,.16,0,.28,.27,.47,'#397579',0,H);
++  B(x,.16,.19,.31,.28,.092,'#bf9c64',0,H);
++  B(x,.16,.242,.26,.23,.022,'#415c57',0,H);
++  B(x,.16,.258,.20,.185,.029,'#9ed7d4',0,H);
++  B(x-.036,.197,.275,.055,.055,.009,'#e2f0d9',.2,F);
++  B(x,.16,-.19,.27,.26,.10,'#a38a5e',0,H);
++  B(x,.16,-.25,.205,.195,.045,'#536762',0,H);
++  for(const y of [.085,.235])B(x,y,-.015,.28,.022,.29,'#75a69b',0,F);
++ }
++ B(0,.16,-.012,.13,.18,.23,'#a9956a',0,H);
++ B(0,.287,-.025,.13,.074,.15,'#d2b47d',0,H);
++ for(const x of [-.045,0,.045])B(x,.33,-.025,.02,.022,.125,'#92764f',0,F);
++ B(0,.10,.032,.14,.06,.27,'#647e72',0,F);
++ for(const [x,z,a] of [[-.275,-.16,.34],[-.31,.035,.19],[-.26,.25,-.47],[.28,-.16,-.2],[.32,.04,-.18],[.27,.25,.43]])B(x,.080,z,.054,.05,.22,'#c4ab7a',a,F);
++ B(0,.044,.298,.54,.042,.065,'#a28c64',0,F);
++}
+diff --git a/src/field-optic.mjs b/src/field-optic.mjs
+new file mode 100644
+index 0000000..d704263
+--- /dev/null
++++ b/src/field-optic.mjs
+@@ -0,0 +1,59 @@
++// A deliberately observational optical tool. It never changes capture
++// eligibility, trust, combat stats, world position or supplies.
++import {clamp} from './math.mjs';
++import {fieldDisposition,fieldCaptureState,DISPOSITIONS} from './field-disposition.mjs';
++export const LENS_FOV=36, LENS_MIN=5.8, LENS_MAX=23.5,LENS_SETTLE=.62;
++const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
++const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
++export const createLensRuntime=()=>({active:false,target:null,age:0,ready:false});
++export function openLens(runtime,valid=true){if(!valid||runtime.active)return false;Object.assign(runtime,{active:true,target:null,age:0,ready:false});return true;}
++export function closeLens(runtime){if(!runtime.active)return false;Object.assign(runtime,createLensRuntime());return true;}
++export function lensCamera(player,eyeHeight){const yaw=player.yaw||0,pitch=player.pitch||0,c=Math.cos(pitch),eye=[player.x,eyeHeight,player.z];return {eye,at:[eye[0]+Math.sin(yaw)*c*10,eye[1]+Math.sin(pitch)*10,eye[2]-Math.cos(yaw)*c*10],yaw,pitch,fov:LENS_FOV,hidePlayer:true,observer:true};}
++export function lensTarget(cam,wilds,clear=()=>true){
++ const direction=unit(cam.at.map((v,i)=>v-cam.eye[i])),candidates=[];
++ for(const w of wilds){
++  if(!w?.id||!w.species||![w.x,w.y,w.z].every(Number.isFinite)||w.story||w.story2||w.story2Friend||w.trainer||w.entry||w.kind!=='wild')continue;
++  const center=[w.x,w.y+.69*(w.scale||1),w.z],delta=center.map((v,i)=>v-cam.eye[i]),d=Math.hypot(delta[0],delta[2]);
++  if(d<LENS_MIN||d>LENS_MAX)continue;
++  const cos=dot(unit(delta),direction),wide=.085+Math.min(.045,.34/d);
++  if(cos<Math.cos(wide))continue;
++  candidates.push({wild:w,center,d,score:(1-cos)*30+d*.00016});
++ }
++ candidates.sort((a,b)=>a.score-b.score);
++ for(const q of candidates){
++  const steps=Math.ceil(Math.hypot(...q.center.map((v,i)=>v-cam.eye[i]))/.28),r=.05;
++  let blocked=false;
++  // Stop short of the creature itself, but never see through stone or the
++  // terrain slope, nor record a nearer silhouette behind the observer.
++  for(let i=1;i<steps-1;i++){const f=i/steps,p=q.center.map((v,j)=>cam.eye[j]+(v-cam.eye[j])*f);if(!clear(...p,r)){blocked=true;break;}}
++  if(!blocked)return q;
++ }
++ return null;
++}
++export function stepLens(runtime,target,dt){
++ if(!runtime.active)return false;
++ const id=target?.wild?.id??null,old=runtime.target?.wild?.id??null;
++ if(id!==old){runtime.age=0;runtime.ready=false;}
++ runtime.target=target;
++ if(!target){runtime.age=0;runtime.ready=false;return false;}
++ runtime.age+=clamp(Number(dt)||0,0,.15);runtime.ready=runtime.age>=LENS_SETTLE;
++ return runtime.ready;
++}
++export const lensRecords=s=>{const v=s?.sideFacts?.['field-lens:records'];return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
++export function recordLens(s,runtime,current,name,behavior){
++ const w=current?.wild;
++ if(!s||!runtime.active||!runtime.ready||!w||runtime.target?.wild?.id!==w.id||!w.id||!w.species)return {ok:false,reason:'尚未对准生灵'};
++ if(Object.hasOwn(lensRecords(s),w.id))return {ok:false,reason:'这一只已经记入手记。'};
++ const rec={species:w.species,name:String(name||w.species).slice(0,32),personality:fieldDisposition(w).id,behavior:String(behavior||fieldDisposition(w).note||'它在熟悉的地方活动。').slice(0,180)};
++ s.sideFacts??={};s.sideFacts['field-lens:records']={...lensRecords(s),[w.id]:rec};
++ return {ok:true,id:w.id,record:rec};
++}
++export function lensDescription(s,runtime){
++ if(!runtime.active)return null;
++ const q=runtime.target;
++ if(!q)return {name:'望野镜',state:'在约六至二十三米外对准野生生灵',note:'隔着岩石、树干或墙壁不能记录。',ready:false};
++ const w=q.wild,d=fieldCaptureState(w,s),known=Object.hasOwn(lensRecords(s),w.id),ready=runtime.ready,recognised=known||ready;
++ return {name:w.species,distance:Math.round(q.d),personality:recognised?d.name:'正在观察',status:recognised?d.status:'先保持片刻',note:recognised?(w.field?.note||lensRecords(s)[w.id]?.behavior||d.note||'它正在熟悉的栖地活动。'):'让生灵待在自己的节奏里。',ready:ready&&!known,known};
++}
++const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++export function lensJournalHtml(s){const rows=Object.values(lensRecords(s)).filter(q=>q&&typeof q==='object'&&DISPOSITIONS[q.personality]&&typeof q.name==='string');if(!rows.length)return '';return '<section class="lens-journal"><h3>望野镜 · 栖息见闻</h3><p>共记录 '+rows.length+' 位野生个体。未打扰栖地，也未改变它们的结伴资格。</p>'+rows.slice(-24).reverse().map(q=>'<div class="quest-choice"><b>'+esc(q.name)+'</b><small class="quest-badge">'+esc(DISPOSITIONS[q.personality].name)+'</small><p>'+esc(q.behavior)+'</p></div>').join('')+'</section>';}
+diff --git a/src/home.mjs b/src/home.mjs
+index d0a75b6..e9679db 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -36,14 +36,14 @@ export const GOODS={
+  waystation:{n:'旅人协作工棚',parcelOnly:true,footprint:[2,2],need:{wood:6,stone:3,fiber:2},desc:'开放式旅伴工棚，既能让整个队伍歇息，也可制作捕捉器。占四格拓建庭院，使用牧栏纤绒。',size:[5.3,5.1]},
+  table:{n:'手作工作台',need:{wood:3,stone:1},desc:'用少量木材和矿石制作捕捉器。',size:[1.7,1.1]}
+ };
+-export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,mistWeaveKit:0,fieldLamp:0,fieldLampLit:false,fieldCampKit:0,fieldCampAt:null,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
++export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,lensShard:0,fieldLens:0,wildCareKit:0,mistWeaveKit:0,fieldLamp:0,fieldLampLit:false,fieldCampKit:0,fieldCampAt:null,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
+ // Preserve valid older save content and provide missing legacy collections.
+ export function restoreHome(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return newHome();
+  const defaults=newHome(),h={...defaults,...raw};
+- for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit','mistWeaveKit','fieldLamp'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
++ for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','lensShard','fieldLens','wildCareKit','mistWeaveKit','fieldLamp'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
+  for(const k of ['plots','plotKinds','plotCare','harvestCounts','builds','nodes','unlocks'])if(!h[k]||typeof h[k]!=='object'||Array.isArray(h[k]))h[k]={};
+- restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.fieldLamp=Math.min(1,Math.floor(h.fieldLamp));h.fieldLampLit=h.fieldLamp===1&&h.fieldLampLit===true;restoreCampHome(h);h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
++ restoreCultivarInventory(h,raw);h.mistWeaveKit=Math.min(1,Math.floor(h.mistWeaveKit));h.fieldLens=Math.min(1,Math.floor(h.fieldLens));h.lensShard=Math.floor(h.lensShard);h.fieldLamp=Math.min(1,Math.floor(h.fieldLamp));h.fieldLampLit=h.fieldLamp===1&&h.fieldLampLit===true;restoreCampHome(h);h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
+ }
+ export function claim(h){if(h.claimed)return false;h.claimed=true;return true;}
+ export function gather(h,node){let prev=h.nodes[node.id];if(prev!==undefined&&h.clock-prev<100)return false;h.nodes[node.id]=h.clock;h[node.type]+=nodeAmount(node.type);return true;}
+diff --git a/src/inventory-art.mjs b/src/inventory-art.mjs
+index 3578476..e2b54e5 100644
+--- a/src/inventory-art.mjs
++++ b/src/inventory-art.mjs
+@@ -1,3 +1,4 @@
++import {drawFieldLens,drawLensShard} from './field-optic-art.mjs';
+ // Field-kit specimen illustrations, sculpted from the real in-world object
+ // design, with a readable front and richer faceted surfaces at UI scale.
+ // These higher-detail illustrations don't silently replace shelf meshes.
+@@ -98,6 +99,8 @@ export function inventoryArtBoxes(kind){
+    const a=i*Math.PI/4;B(cx+Math.cos(a)*.101,cy,cz+Math.sin(a)*.101,.11,.078,.12,i%2?'#bdbf9a':'#d8d2ad',a,F);
+   }
+   B(.23,.347,.025,.095,.055,.23,'#839780',.15,F);B(.32,.27,.11,.085,.055,.11,'#ddce9a',.5,F);
++ }else if(kind==='fieldLens'){drawFieldLens(B);
++ }else if(kind==='lensShard'){drawLensShard(B);
+  }else if(kind==='fieldLamp'){drawTravelLamp((...a)=>B(...a.slice(0,9)),true);
+  }else if(kind==='fieldCampKit'){drawCampKit(B);
+  }else return itemPreviewBoxes(kind);
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index fb13df2..09bb950 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,16 +1,16 @@
+ import {CULTIVARS,LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
+-import {bridgeKitKnown,MIST_WEAVE_BUILT,travelLampKnown,travelLampPreview,campKitKnown,campKitPreview} from './life-craft.mjs';
++import {bridgeKitKnown,MIST_WEAVE_BUILT,travelLampKnown,travelLampPreview,campKitKnown,campKitPreview,fieldLensKnown} from './life-craft.mjs';
+ 
+ const tabs=[['all','全部'],['supplies','旅途补给'],['seeds','种源'],['materials','家园材料'],['tools','远行器具']];
+ const tabName=Object.fromEntries(tabs);
+-const craftTools=new Set(['mistWeaveKit','fieldLamp','fieldCampKit']);
++const craftTools=new Set(['mistWeaveKit','fieldLamp','fieldCampKit','fieldLens']);
+ const rareSeed=k=>!!LIFE_MATERIALS[k]&&(k.endsWith('Seed')||k==='rootSpore');
+ const itemCategory=(key,item)=>key==='seed'||rareSeed(key)?'seeds':craftTools.has(key)?'tools':item.group==='supplies'?'supplies':'materials';
+ const sourceInfo=k=>{
+  if(rareSeed(k)){const c=CULTIVARS[LIFE_MATERIALS[k].kind];return {type:'rare-seed',label:'稀有种源',source:c.source,renew:'成熟后保留一份专属种源，可在自家农田持续繁育。'};}
+  if(LIFE_MATERIALS[k]){const c=CULTIVARS[LIFE_MATERIALS[k].kind];return {type:'life',label:'种植特产',source:'培育'+c.seedName.replace(/籽$|孢囊$/,'')+'，成熟后在家园采收。',renew:'普通战斗不会掉落，留种后可继续种植。'};}
+- const special={warmDown:{type:'life',label:'牧作特产',source:'安排合适的暖绒伙伴进入暖草牧栏，自然收集纤芯。',renew:'普通战斗不会掉落。'},wildCareKit:{type:'life',label:'生活制品',source:'手作工作台 · 苔铃菌髓与暖绒纤芯。',renew:'由种植与牧作制造，非战斗掉落。'},mistWeaveKit:{type:'tool',label:'耐用器具',source:'手作工作台 · 月绒纤丝、晴绒细纤与木材。',renew:'仅需架设一次，无须重复制造。'},fieldLamp:{type:'tool',label:'耐用器具',source:'手作工作台 · 荫铃花露、月绒纤丝与木材。',renew:'可反复点亮与收起，不消耗燃料。'},fieldCampKit:{type:'tool',label:'耐用器具',source:'手作工作台 · 月绒纤丝、晴绒细纤、暖绒纤芯与木材。',renew:'只需制作一次，可收起后换到其他安全歇脚地。'},dew:{type:'life',label:'种植补给',source:'凝露果植株培育、成熟采收，种源来自明昼城凉井水庭。',renew:'留种后可继续种植。'},fiber:{type:'usual',label:'常用材料',source:'暖草牧栏与合适伙伴的日常牧作。'},wood:{type:'usual',label:'常用材料',source:'野外落枝、拾材台或商铺。'},stone:{type:'usual',label:'常用材料',source:'野外碎岩、拾材台或商铺。'},seed:{type:'usual',label:'常见种源',source:'探索、育苗与交易。不能代替某个特定稀有种籽。'},berry:{type:'usual',label:'旅途补给',source:'探索采集、家园培育与商铺。'},capture:{type:'usual',label:'旅途补给',source:'手作工作台使用木材和石料制作，或在商铺补给。'}};
++ const special={lensShard:{type:'life',label:'牧作特产',source:'石木拾材台安排棱晶鼹，由伙伴自然整理脱落晶爪。',renew:'普通战斗不会掉落。'},fieldLens:{type:'tool',label:'耐用器具',source:'手作工作台 · 晶爪透片、晴绒细纤和木材。',renew:'只需制作一次，远处观察不会影响捕捉资格。'},warmDown:{type:'life',label:'牧作特产',source:'安排合适的暖绒伙伴进入暖草牧栏，自然收集纤芯。',renew:'普通战斗不会掉落。'},wildCareKit:{type:'life',label:'生活制品',source:'手作工作台 · 苔铃菌髓与暖绒纤芯。',renew:'由种植与牧作制造，非战斗掉落。'},mistWeaveKit:{type:'tool',label:'耐用器具',source:'手作工作台 · 月绒纤丝、晴绒细纤与木材。',renew:'仅需架设一次，无须重复制造。'},fieldLamp:{type:'tool',label:'耐用器具',source:'手作工作台 · 荫铃花露、月绒纤丝与木材。',renew:'可反复点亮与收起，不消耗燃料。'},fieldCampKit:{type:'tool',label:'耐用器具',source:'手作工作台 · 月绒纤丝、晴绒细纤、暖绒纤芯与木材。',renew:'只需制作一次，可收起后换到其他安全歇脚地。'},dew:{type:'life',label:'种植补给',source:'凝露果植株培育、成熟采收，种源来自明昼城凉井水庭。',renew:'留种后可继续种植。'},fiber:{type:'usual',label:'常用材料',source:'暖草牧栏与合适伙伴的日常牧作。'},wood:{type:'usual',label:'常用材料',source:'野外落枝、拾材台或商铺。'},stone:{type:'usual',label:'常用材料',source:'野外碎岩、拾材台或商铺。'},seed:{type:'usual',label:'常见种源',source:'探索、育苗与交易。不能代替某个特定稀有种籽。'},berry:{type:'usual',label:'旅途补给',source:'探索采集、家园培育与商铺。'},capture:{type:'usual',label:'旅途补给',source:'手作工作台使用木材和石料制作，或在商铺补给。'}};
+  return special[k]||{type:'usual',label:'物资',source:''};
+ };
+ const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+@@ -23,6 +23,8 @@ const uses={
+  wood:{label:'建造与制作',where:'家园 · 工坊',note:'放置建设设施或制作捕捉器时按实际配方消耗，不在行囊直接使用。'},
+  stone:{label:'建筑资源',where:'家园 · 工坊',note:'在家园建设和制作时与其他材料一并消耗。'},
+  fiber:{label:'牧作资源',where:'家园 · 牧栏',note:'收取牧栏产品后用于纤绒休憩亭建造，不在行囊直接使用。'},
++ lensShard:{label:'牧作特产',where:'家园 · 石木拾材台、工作台',note:'棱晶鼹自然整理出的薄片可以磨制望野镜。'},
++ fieldLens:{label:'远行器具',where:'大世界 · 栖息地观察',note:'从行囊取出，转向可见野生生灵。保持片刻后记录见闻。不透视障碍、不改变亲近或捕捉。'},
+  warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'拥有合适温绒伙伴后在牧栏整理纤芯，可用于生活制造。'},
+  fieldCampKit:{label:'远行器具',where:'大世界 · 安全歇脚地',note:'前往绒灯西林南林或南风草岭南路的歇脚地按 E。仅有一套营具，需收起旧营地才可换地方。'},
+  fieldLamp:{label:'远行器具',where:'旅行 · 挂在旅包边',note:'从行囊点亮或收起。光线照在真实夜路和附近物体上，不改变战斗数值与剧情门槛。'},
+@@ -31,7 +33,7 @@ const uses={
+  ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{label:(k.endsWith('Seed')||k==='rootSpore')?'稀有种源':'生活特产',where:(k.endsWith('Seed')||k==='rootSpore')?'家园 · 专属作物':'家园 · 生活制造',note:lifeUse?.[k]||(k.endsWith('Seed')||k==='rootSpore'?'到田边按 E，选择对应的作物播种。':q.desc)}])),
+ };
+ export function inventoryItems(state){
+- const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[]),...(travelLampKnown(state)?['fieldLamp']:[]),...(campKitKnown(state)?['fieldCampKit']:[])];
++ const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k)),...(bridgeKitKnown(state)?['mistWeaveKit']:[]),...(travelLampKnown(state)?['fieldLamp']:[]),...(campKitKnown(state)?['fieldCampKit']:[]),...(fieldLensKnown(state)||itemAmount(state,'lensShard')?['lensShard','fieldLens']:[])];
+  return keys.map(key=>({key,...ITEMS[key],category:itemCategory(key,ITEMS[key]),provenance:sourceInfo(key),amount:itemAmount(state,key),usage:key==='mistWeaveKit'&&state?.sideFacts?.[MIST_WEAVE_BUILT]?{...uses[key],note:'溪雾谷联络桥已经架好，永久保留，不必制作第二套。'}:key==='fieldCampKit'&&campKitPreview(state).active?{...uses[key],note:'营具当前搭在'+campKitPreview(state).active.name+'。需要回去收起后再换地方。'}:uses[key]}));
+ }
+ export function resolveInventory(state,category='all',selected=''){
+@@ -63,8 +65,8 @@ function itemTile(i,selected){
+ export function renderInventory(state,category,selected){
+  const v=resolveInventory(state,category,selected),d=v.detail,lamp=travelLampPreview(state),coins=itemAmount(state,'coins'),wishes=Math.max(0,Math.floor(Number(state?.contracts?.wishes)||0));
+  const nav=tabs.map(([k,n])=>'<button type="button" data-kit-tab="'+k+'" aria-pressed="'+(v.category===k)+'">'+ico(k)+'<span>'+n+'</span><small>'+(k==='all'?v.items.length:v.items.filter(i=>i.category===k).length)+'</small></button>').join('');
+- const actionable=d&&(d.heal||d.key==='fieldLamp');
+- const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+e(groupLabel(d.category)===d.provenance.label?d.provenance.label:groupLabel(d.category)+' · '+d.provenance.label)+'</span><b>持有 '+d.amount+'</b></div><div class="kit-detail-scroll"><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p>'+(d.provenance.source?'<div class="kit-provenance" data-kit-origin="'+e(d.provenance.type)+'"><small>获取途径 · '+e(d.provenance.label)+'</small><b>'+e(d.provenance.source)+'</b>'+(d.provenance.renew?'<span>'+e(d.provenance.renew)+'</span>':'')+'</div>':'')+'<div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(!actionable?'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>':'')+'</div></div>'+(actionable?'<div class="kit-detail-actions">'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>')+'</div>':'')+'</section>':'<div class="kit-detail">此分类暂无物品。</div>';
++ const actionable=d&&(d.heal||d.key==='fieldLamp'||d.key==='fieldLens');
++ const detail=d?'<section class="kit-detail" aria-label="当前物品详情" style="--kit-item:'+d.color+'"><div class="kit-detail-heading"><span>'+e(groupLabel(d.category)===d.provenance.label?d.provenance.label:groupLabel(d.category)+' · '+d.provenance.label)+'</span><b>持有 '+d.amount+'</b></div><div class="kit-detail-scroll"><div class="kit-showcase">'+art(d.key,'kit-hero','hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+e(d.n)+'</h2><p>'+e(d.desc)+'</p>'+(d.provenance.source?'<div class="kit-provenance" data-kit-origin="'+e(d.provenance.type)+'"><small>获取途径 · '+e(d.provenance.label)+'</small><b>'+e(d.provenance.source)+'</b>'+(d.provenance.renew?'<span>'+e(d.provenance.renew)+'</span>':'')+'</div>':'')+'<div class="kit-use"><small>使用位置</small><b>'+e(d.usage.where)+'</b><span>'+e(d.usage.note)+'</span></div>'+(!actionable?'<div class="kit-passive">'+(d.amount?'持有物品，到对应地点即可使用。':'目前没有此物品。')+'</div>':'')+'</div></div>'+(actionable?'<div class="kit-detail-actions">'+(d.heal?'<div class="kit-effect"><span>每份最多恢复</span><strong>+'+d.heal+' <small>生命</small></strong></div><button type="button" class="primary kit-primary" data-bag-feed="'+d.key+'" aria-label="选择伙伴使用 '+e(d.n)+'" '+(d.amount?'':'disabled')+'>'+(d.amount?'选择伙伴':'暂无此物品')+'</button>':d.key==='fieldLens'?'<div class="kit-effect"><span>观察范围</span><strong>6–23m</strong></div><button type="button" class="primary kit-primary" data-lens-use '+(d.amount?'':'disabled')+'>'+(d.amount?'取出望野镜':'尚未制作')+'</button>':'<div class="kit-effect"><span>旅灯状态</span><strong>'+(lamp.lit?'已点亮':'已收起')+'</strong></div><button type="button" class="primary kit-primary" data-lamp-toggle '+(d.amount?'':'disabled')+'>'+(d.amount?(lamp.lit?'收起旅灯':'点亮旅灯'):'尚未制作')+'</button>')+'</div>':'')+'</section>':'<div class="kit-detail">此分类暂无物品。</div>';
+  const html='<div class="travel-kit kit-inventory"><header class="kit-top"><div><span class="kit-kicker">旅途备给 · 物资册</span><p>持有 '+v.owned+' 种物资 <small>· 共 '+v.items.length+' 种已知</small></p></div><div class="kit-wallet">'+art('coins','kit-coin','coin')+'<div><small>路银</small><b>'+coins+'</b></div></div><button type="button" id="bagContract" class="kit-link">契物 <span>契愿 '+wishes+' ›</span></button><button type="button" id="bagResearch" class="kit-link">伙伴档案 <span>›</span></button></header><div class="kit-tabs" aria-label="物资分类">'+nav+'</div><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>'+groupLabel(v.category)+' · '+v.visible.length+' 种</span><small>选中查看 · 滚动查看更多</small></div><div class="kit-grid" data-kit-scroll aria-label="物品">'+(v.visible.length?v.visible.map(i=>itemTile(i,v.selected)).join(''):'<div class="kit-empty-list"><span aria-hidden="true">◇</span><b>尚无已知物品</b><p>在旅途中发现种源，或到家园学习制作配方。</p></div>')+'</div><div class="kit-footnote">采集、购买与家园产出共用同一份行囊。</div></div>'+detail+'</div></div>';
+  return {...v,html};
+ }
+diff --git a/src/item-models.mjs b/src/item-models.mjs
+index 21be0ba..7aca94f 100644
+--- a/src/item-models.mjs
++++ b/src/item-models.mjs
+@@ -1,3 +1,4 @@
++import {drawFieldLens,drawLensShard} from './field-optic-art.mjs';
+ import {LIFE_MATERIALS} from './cultivar-economy.mjs';
+ import {LIFE_WORK_ITEMS} from './life-craft.mjs';
+ // Original voxel item geometry used by both physical shop shelves and
+@@ -67,6 +68,8 @@ export function makeItem(B,k){
+   B(-.07,.18,0,.42,.07,.38,'#6e9586');B(-.07,.26,0,.45,.055,.37,'#d2c498');
+   for(let i=0;i<3;i++)B(.19,.13+i*.075,.02,.19,.095,.25,i%2?'#afc0a3':'#d0c9a3',i*.13);
+   B(.19,.455-.08,.02,.13,.07,.10,'#b38e60');B(-.07,.27,.19,.10,.055,.037,'#d9b47b');
++ }else if(k==='fieldLens'){drawFieldLens(B);
++ }else if(k==='lensShard'){drawLensShard(B);
+  }else if(k==='fieldLamp'){drawTravelLamp((...a)=>B(...a.slice(0,9)),true);
+  }else if(k==='fieldCampKit'){drawCampKit(B);
+  }else if(k==='wood'){
+diff --git a/src/life-craft.mjs b/src/life-craft.mjs
+index e94ed97..a5bcc6f 100644
+--- a/src/life-craft.mjs
++++ b/src/life-craft.mjs
+@@ -4,6 +4,8 @@ import {campAt,campKitKnown} from './field-camp.mjs';
+ // come from the player's home activities, never ordinary battle loot.
+ export const CARE_KIT=Object.freeze({key:'wildCareKit',name:'林野护理包',heal:42,need:{rootGel:1,warmDown:1},limit:8,desc:'以苔铃菌髓调成敷剂，由保暖绒纤包裹。非战斗时给一位伙伴恢复最多42生命。所需两项特产不来自普通战斗。'});
+ export const LIFE_WORK_ITEMS=Object.freeze({
++ lensShard:{n:'晶爪透片',group:'materials',color:'#a7d5cb',desc:'棱晶鼹在拾材台整理自然脱落的晶爪薄片。透光、清亮，适合磨成观察镜。普通战斗不会掉落。'},
++ fieldLens:{n:'望野镜',group:'materials',color:'#a9c7b5',desc:'把棱晶鼹自然脱落的晶爪透片磨作两枚镜片，用晴绒细纤与木料制成远望镜。可在远处观察生灵的真实活动，记录栖息见闻，不改变结伴资格。'},
+  warmDown:{n:'暖绒纤芯',group:'materials',color:'#d8a67a',desc:'暖绒型伙伴在暖草牧栏休憩时留下的柔软纤芯。来自实际牧作，与普通纤料不同。'},
+  wildCareKit:{n:CARE_KIT.name,group:'supplies',color:'#dabf91',heal:CARE_KIT.heal,desc:CARE_KIT.desc},
+  mistWeaveKit:{n:'绒纹桥绳套件',group:'materials',color:'#bdd0aa',desc:'月绒纤丝缠合晴绒细纤，配上折叠桥板。可在溪雾谷的旧桥桩架设一处永久联络桥。'},
+@@ -72,3 +74,11 @@ export function craftCampKit(s){
+  const v=campKitPreview(s),h=s?.home,work=Object.values(h?.builds||{}).includes('table')||h?.parcel?.placements?.some(p=>p.kind==='waystation');
+  if(!v.can||!work)return false;for(const c of v.cost)h[c.key]-=c.need;h.fieldCampKit=1;h.fieldCampAt=null;return true;
+ }
++
++export const FIELD_LENS=Object.freeze({key:'fieldLens',name:'望野镜',need:{lensShard:1,sunLint:1,wood:1},limit:1});
++export function fieldLensKnown(s){const h=s?.home;return !!(h?.fieldLens===1||h?.lensShard>0||s?.sideFacts?.['field-lens:learned']);}
++export function fieldLensPreview(s){const h=s?.home||{},known=fieldLensKnown(s),amount=h.fieldLens===1?1:0,names={lensShard:'晶爪透片',sunLint:'晴绒细纤',wood:'木材'},sources={lensShard:'石木拾材台安排棱晶鼹自然整理晶爪透片',sunLint:'晴穗村晴绒穗培育',wood:'采集落枝或伙伴拾材'};
++ const cost=Object.entries(FIELD_LENS.need).map(([key,need])=>({key,name:names[key],need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:sources[key]}));
++ const reason=!known?'尚未学会配方':!h.claimed?'先领取家园':amount?'已拥有望野镜':cost.some(x=>x.amount<x.need)?'缺少生活特产':'可制作';
++ return {known,amount,cost,reason,can:reason==='可制作',limit:1};}
++export function craftFieldLens(s){const v=fieldLensPreview(s),h=s?.home,work=Object.values(h?.builds||{}).includes('table')||h?.parcel?.placements?.some(p=>p.kind==='waystation');if(!v.can||!work)return false;for(const c of v.cost)h[c.key]-=c.need;h.fieldLens=1;s.sideFacts??={};s.sideFacts['field-lens:learned']=true;return true;}
+diff --git a/src/main.mjs b/src/main.mjs
+index 313db94..2ed3110 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,7 +1,8 @@
++import {createLensRuntime,openLens,closeLens,lensCamera,lensTarget,stepLens,recordLens,lensDescription,lensJournalHtml} from './field-optic.mjs';
+ import {sunBedsObserved,sunScreenOpen,spreadSunScreen,sunScreenLabel,sunScreenReachable,sunScreenModels} from './sun-screen.mjs';
+ import {CAMP_SITES,CAMP_BY_ID,campSiteModel,campSiteLabel,campReachable,inspectCamp,campView,deployCamp,packCamp,restAtCamp,campSolids,fieldCampModels,campPreviewBoxes,campPlaces,campJournal,campLight} from './field-camp.mjs';
+ import {renderFieldCamp} from './field-camp-view.mjs';
+-import {craftCareKit,craftBridgeKit,craftTravelLamp,toggleTravelLamp,craftCampKit} from './life-craft.mjs';
++import {craftCareKit,craftBridgeKit,craftTravelLamp,toggleTravelLamp,craftCampKit,craftFieldLens} from './life-craft.mjs';
+ import {travelLampLight,withTravelLampLight} from './travel-lamp-art.mjs';
+ import {MIST_WEAVE,mistWeaveBuilt,mistWeaveSites,mistWeaveReachable,mistWeaveInspect,mistWeaveInstallView,installMistWeave,mistWeaveFloors,mistWeaveSolids,mistWeaveModels,mistWeaveChart,mistWeavePlace,mistWeaveJournal,mistWeaveCrossing} from './mist-weave.mjs';
+ import {renderMistWeave} from './mist-weave-view.mjs';
+@@ -273,6 +274,7 @@ let clinicCareChangedAt=[-Infinity,-Infinity];
+ let clockReach=null,clockApproach=null,clockWitness=false,mistWitness=false,storyFx=freshStoryFx(),escortFx=freshEscort(null),branchCleared=-Infinity,archiveOpened=-Infinity,archiveRelease=-Infinity,archiveDialChanged=-Infinity,arrivalOfferAt=-Infinity,borderDeliveredAt=-Infinity,borderClinicAt=-Infinity;
+ let grottoFx=newGrottoMotion();
+ let contractCacheFx=null,contractFieldUntil=0;
++const fieldLensRuntime=createLensRuntime();let lensHudKey='';
+ let footContacts=[],gatherFx=null,rootSporeRevealAt=-Infinity,shadeDrainRevealAt=-Infinity,sunScreenRevealAt=-Infinity,mistWeaveRevealAt=-Infinity,mistWeaveTransit={entry:null},sidePropFx=null,gardenCareFx=null,lichenRuntime={hold:0},ridgeRide=null,fieldAssist=null,evolutionBurst=-99,bellCelebration=-99,confirmNew=false,world,renderer,baseSolids=null,baseFloors=null,battleUi=null,battleWild=null,worldChunks=null,arenaCache=new Map(),battleRegion='town',battleArenaKey='town',phase='start',state=null,select='',player={x:0,z:32,y:3.2,vy:0,yaw:0,pitch:-.18,walk:0,gait:0,bodyYaw:0},goals=0,camMode='third',keys=new Set(),drag=null,near=null,time=0,last=performance.now(),uiAt=0,lastSave=0,dialog=null,toastTimer=null,visited=new Set(),teamSelection=null,dialogAction=null;
+ const paths=CHAPTER;
+ function playChime(freq){sound.chime(freq);}
+@@ -364,7 +366,7 @@ function showStartTitle(){
+ }
+ function stopClockWitness(){if(clockWitness){clockWitness=false;delete document.body.dataset.clockWitness;}}
+ function stopMistWitness(){if(mistWitness){mistWitness=false;delete document.body.dataset.mistWitness;}}
+-function begin(d){rootSporeRevealAt=-Infinity;shadeDrainRevealAt=-Infinity;sunScreenRevealAt=-Infinity;mistWeaveRevealAt=-Infinity;mistWeaveTransit={entry:null};Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
++function begin(d){stopFieldLens();rootSporeRevealAt=-Infinity;shadeDrainRevealAt=-Infinity;sunScreenRevealAt=-Infinity;mistWeaveRevealAt=-Infinity;mistWeaveTransit={entry:null};Object.assign(travelWing,createTravelWing());companion.ownedId=null;contractCacheFx=null;hideContractFieldReward();foregroundResidents.clear();stopClockWitness();stopMistWitness();clockReach=null;clockApproach=null;sidePropFx=null;grottoFx=newGrottoMotion();fieldAssist=null;resetSaddleKeeper(NPC.find(n=>n.id===SADDLE_KEEPER.id),ground);
+  ridgeRide=null;lichenRuntime={hold:0};gardenCareFx=null;
+  Object.assign(trackRuntime,createTrackRuntime());const rare=WILD.find(w=>w.id==='sandear-rare');if(rare){rare.entry=null;rare.x=rare.hx;rare.z=rare.hz;rare.y=ground(rare.x,rare.z);rare.field=null;}
+  arrivalCandidate=null;arrivalWatch=null;arrivalRepairAt=-Infinity;arrivalRepair=null;arrivalContact=null;arrivalInspect=null;arrivalOfferView=null;delete document.body.dataset.arrivalContact;delete document.body.dataset.markerRepair;skipArrivalReveal();arrivalRevealAt=!d&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now():-Infinity;storyFx=freshStoryFx();clinicCareChangedAt=[-Infinity,-Infinity];berthRepairedAt=-Infinity;yardMovedAt=-Infinity;yardMoving=false;arrivalOfferAt=-Infinity;borderDeliveredAt=-Infinity;borderClinicAt=-Infinity;branchCleared=-Infinity;archiveOpened=-Infinity;archiveRelease=-Infinity;archiveDialChanged=-Infinity;for(const w of WILD)if(w.story){if(w.story==='warden'){w.hx=-58;w.hz=-90;}w.entry=null;w.x=w.hx;w.z=w.hz;w.y=ground(w.x,w.z);w.field=null;if(w.story==='mist'){w.guardAmount=0;w.pose=null;w.animWalk=0;}}
+@@ -1477,7 +1479,7 @@ function handleCottage(n){
+  if(n.action==='memory'){cottageMemoryPanel();return;}
+  if(n.action==='rest')openDialog('旅人卧室',['你把旅行包放到一边，让随行伙伴在自己的小屋里休息。'],()=>{for(const p of state.party)p.hp=p.maxHp;setPartner();save();toast('随行伙伴在家中恢复体力。');},null,n);
+ }
+-function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArrivalReveal();
++function interact(){if(fieldLensRuntime.active){recordFieldLens();return;}if(phase!=='world'||ridgeRide||arrivalContact)return;skipArrivalReveal();
+  // The rendered prompt is a commitment to its named recipient. An NPC or
+  // wild creature may move between HUD refresh and keydown; never silently
+  // substitute the newly nearest target. Revalidate all gameplay gates.
+@@ -2166,7 +2168,7 @@ function openWildMeeting(w,u,risk,gentle){
+ }
+ function nextDialog(){if(!dialog||arrivalRepair||dialog.fieldReveal&&!dialog.fieldReveal.revealed)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+-function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='庭院 · 手作工作台'||title==='庭院 · 林间驿站'?'workshop':title==='旅行 · 野外营地'?'camp':title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({workshop:'家园 · 手作与收藏',camp:'旅行 · 营地与休整',settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
++function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(fieldLensRuntime.active)stopFieldLens();if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='庭院 · 手作工作台'||title==='庭院 · 林间驿站'?'workshop':title==='旅行 · 野外营地'?'camp':title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏|联络桥/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({workshop:'家园 · 手作与收藏',camp:'旅行 · 营地与休整',settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+ function graphicsLabel(){const g=renderer.graphics;const label=g.level==='auto'?'自动':g.level==='high'?'精致':'流畅';$('startGraphics').textContent='画质 · '+label;return label;}
+ function cycleGraphics(){const k=renderer.graphics.level;renderer.setQuality(k==='auto'?'high':k==='high'?'low':'auto');lastCanvasDraw=-Infinity;return graphicsLabel();}
+@@ -2421,7 +2423,7 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+  let body;
+  if(section==='journey')body='<div class="journal-section-head"><b>故事旅程</b><span>此刻去哪里，由你决定。</span></div>'+(state.story.done?ch2JournalHtml()+main1:main1)+'<div class="journal-focus">'+travelFocusButtons()+'<small>切换只影响导航，不改变故事进度或解锁。</small></div><h3>旅途见闻</h3>'+arrivalJournal(state.arrival,state.story,libraryExtraNote(state))+keepsakeJournal(state.story,state.arrival)+narrativeArcJournal(state.story)+(optionalCareAvailable(state.story)&&state.story.care>0?'<div class="quest-choice"><small>地方见闻 · 星灯疗养所</small><h3>桑辰的两盏灯</h3><p>'+(state.story.care===5?'两只幼兽都找到了熟悉的光。':state.story.care===4?'两只幼兽已安静下来，回前厅时可以告诉桑辰。':'有空时去护理室看看，两盏灯可以自由调整。')+'</p></div>':'')+libraryJournal(state)+roadJournal(state)+nestSurveyJournal(state.story)+farewellJournal(state.story)+(state.story.featherSeen?'<div class="quest-choice"><small>地方见闻 · 钟苔林</small><h3>褪色的羽毛</h3><p>羽毛从根部泛白；林道上有什么改变了钟翅鸟的羽色。</p></div>':'')+((state.story.chimeHeard&3)?'<div class="quest-choice"><small>地方见闻 · 断鸣台</small><h3>林中的两种铃声</h3><p>'+((state.story.chimeHeard&1)?'沉木铃是林站传消息的铃。 ':'')+((state.story.chimeHeard&2)?'铜叶铃是巡林路标，钟翅鸟沿它的北面飞向树巢。':'')+'</p></div>':'')+(state.story.yard?'<div class="quest-choice"><small>地方见闻 · 北门候行地 · '+(state.story.yard.phase==='done'?'已完成':'随时可回去')+'</small><h3>没听见钟的青团</h3><p>'+(state.story.yard.phase==='done'?YARD_ROUTES[state.story.yard.choice].after+' 芒芒看见林中两次白光，这也许和迟杳查出的信号异常有关。':state.story.yard.phase==='intro'?'芒芒正在北门照看受惊的青团，有空可以去问问。':state.story.yard.phase==='guide'?'青团会在走到一半的地方等着你。回北门后继续引它去安静的地方。':'青团已经抵达安静的地方，回去和芒芒道别。')+'</p></div>':'')+'<h3>地方委托</h3>'+(qs||'<div class="journal-empty">和居民交谈，认识各地区的小故事。委托不强制完成。</div>');
+  else if(section==='explore')body='<div class="journal-section-head"><b>附近的旅行提议</b><span>按距离排列；标记只帮助找路，不会自动传送。</span></div><div class="journal-focus">'+travelFocusButtons()+'</div>'+(cards||'<div class="journal-empty">附近没有新的旅行提议。沿道路前往另一个地区，或打开地图选择散步方向。</div>')+(known?'<h3>已发现的地标</h3>'+known:'<div class="journal-empty subtle">还没有地标记录。到达新的地点并亲自观察后，手记会更新。</div>');
+- else body='<div class="journal-section-head"><b>旅人的足迹</b><span>回看你亲自观察和完成的内容。</span></div>'+journeyJournalHtml()+researchJournalHtml()+leagueJournalHtml()+fieldIncidentJournalHtml();
++ else body='<div class="journal-section-head"><b>旅人的足迹</b><span>回看你亲自观察和完成的内容。</span></div>'+journeyJournalHtml()+lensJournalHtml(state)+researchJournalHtml()+leagueJournalHtml()+fieldIncidentJournalHtml();
+  panel('旅行手记','<div class="atlas-journal"><div class="journal-book-head"><div><small>暮色边境 · 旅行者的卷册</small><b>沿途记下的故事</b></div><button id="journalMap">查看地图 <kbd>M</kbd></button></div>'+nav+'<div class="journal-content">'+body+'</div></div>');
+  $('panel').querySelector('.panel-card').scrollTop=0;
+  $('panelBody').onclick=e=>{
+@@ -2438,6 +2440,31 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+ 
+ function syncBuilds(){if(baseSolids){world.homeSolids=[...buildSolids(state?.home,ground),...ranchSolids(state,ground)];world.landmarkSolids=[...grottoGateSolid(state?.landmarks?.[GROTTO.id],grottoFx,time),...lakeBridgeRails(state?.landmarks?.[LAKE.id]),...canyonBridgeSolids(state?.landmarks?.[CANYON.id]),...coldSolids(state?.landmarks?.[COLD.id]),...escortSolids(state?.story,ground),...yardSolids(state?.story,ground),...archiveSolids(state?.story,ground,Number.isFinite(archiveRelease)&&time<archiveRelease),...mistWeaveSolids(state,ground),...campSolids(state,ground)];world.solids=[...baseSolids,...world.homeSolids,...world.landmarkSolids];if(baseFloors)world.floors=[...baseFloors,...lakeBridgeFloors(state?.landmarks?.[LAKE.id]),...canyonBridgeFloors(state?.landmarks?.[CANYON.id]),...mistWeaveFloors(state)];renderer?.invalidateShadow();}}
+ function materials(){const h=state.home;return '<div class="resource-strip"><span>木材 <b>'+h.wood+'</b></span><span>石料 <b>'+h.stone+'</b></span><span>花种包 <b>'+h.seed+'</b></span><span>果实 <b>'+h.berry+'</b></span>'+((h.fiber||h.ranch&&RANCH.stations.some(st=>h.ranch[st.id]?.built))?'<span>纤料 <b>'+(h.fiber||0)+'</b></span>':'')+(h.dew?'<span>凝露果 <b>'+h.dew+'</b></span>':'')+'<span>路银 <b>'+state.coins+'</b></span></div>';}
++function fieldLensCamera(){return lensCamera(player,Math.max(player.y+HUMAN_EYE,(pondAt(player.x,player.z)?.level||0)+1.02));}
++function fieldLensCandidate(cam=fieldLensCamera()){
++ const wilds=WILD.filter(w=>wildVisible(w)&&!w.story&&!w.story2&&!w.story2Friend).map(w=>({...w,y:fieldVisual(w).y}));
++ return lensTarget(cam,wilds,(x,y,z,r)=>cameraClear(world,x,y,z,r)&&y>ground(x,z)+.04);
++}
++function startFieldLens(){
++ if(state?.home?.fieldLens!==1||!arrivalBonded(state.arrival)||arrivalActive(state.arrival)||ridgeRide||arrivalContact||borderCarrying(state.story)||roostState(state).carrying||player.airborne){toast('请在安全的陆地上取出望野镜。');return;}
++ stopClockWitness();stopMistWitness();skipArrivalReveal();closePanel();keys.clear();if(!openLens(fieldLensRuntime))return;
++ priorWorldCamera=null;firstEyeState.valid=false;lensHudKey='';document.body.dataset.lensField='true';$('lensField').hidden=false;$('lensRecord').disabled=true;canvas.focus({preventScroll:true});sound.commandFeedback('select');
++}
++function stopFieldLens(){if(!closeLens(fieldLensRuntime))return false;lensHudKey='';delete document.body.dataset.lensField;$('lensField').hidden=true;keys.clear();priorWorldCamera=null;firstEyeState.valid=false;return true;}
++function updateFieldLens(cam,dt){
++ if(!fieldLensRuntime.active)return;
++ if(phase!=='world'||player.airborne||ridgeRide){stopFieldLens();return;}
++ const q=fieldLensCandidate(cam);stepLens(fieldLensRuntime,q,dt);const v=lensDescription(state,fieldLensRuntime),n=q?SPECIES[q.wild.species]?.n||q.wild.species:'望向栖息地',status=q?v.distance+' 米 · '+v.personality+' · '+(v.known?'已记入手记':v.status):v.state;
++ const key=[n,status,v.note,v.ready].join('|');if(key===lensHudKey)return;lensHudKey=key;$('lensName').textContent=n;$('lensState').textContent=status;$('lensNote').textContent=v.note;$('lensRecord').disabled=!v.ready;$('lensField').dataset.focus=v.ready?'ready':q?'aim':'none';
++}
++function recordFieldLens(){
++ if(!fieldLensRuntime.active)return;
++ const q=fieldLensCandidate(),w=q?.wild;if(!w){toast('请先对准可见的野生生灵。');return;}
++ const r=recordLens(state,fieldLensRuntime,q,SPECIES[w.species]?.n,fieldNote(w));
++ if(!r.ok){toast(r.reason);return;}
++ ledgerOptional(state.journey,'lens:'+r.id);if(!state.discovered.includes(w.species)){state.discovered.push(w.species);ledgerOptional(state.journey,'species:'+w.species);processSide('observe:'+w.species);}
++ save();sound.commandFeedback('confirm');lensHudKey='';toast('栖息见闻 · '+r.record.name+' 已记入手记');
++}
+ let kitCategory='all',kitSelected='';
+ function drawKitArt(){
+  for(const el of $('panelBody').querySelectorAll('[data-kit-art]')){
+@@ -2463,6 +2490,7 @@ function bagPanel(category=kitCategory,selected=kitSelected,focus=''){
+   if(tile){let k=tile.dataset.kitItem;if(k!==kitSelected)sound.commandFeedback('select');bagPanel(kitCategory,k,'[data-kit-item="'+k+'"]');return;}
+   if(feed&&!feed.disabled){sound.commandFeedback('tactic');bagFeedPanel(feed.dataset.bagFeed);return;}
+   if(e.target.closest('[data-lamp-toggle]')){const q=toggleTravelLamp(state);if(q.ok){save();sound.commandFeedback('confirm');closePanel();toast(q.lit?'荫铃旅灯已点亮。':'已收起荫铃旅灯。');}return;}
++  if(e.target.closest('[data-lens-use]')){startFieldLens();return;}
+   if(e.target.closest('#bagResearch')){team();return;}
+   if(e.target.closest('#bagContract'))showContracts(lead()?.id,'bag');
+  };
+@@ -2653,6 +2681,7 @@ function facilityPanel(kind,{slot=null,rot=0,parcelId=null,recipe=kind==='waysta
+   if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
+   if(b.id==='lifeBridgeCraft'&&v.work){if(craftBridgeKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'bridge'});toast('绒纹桥绳套件 +1 · 可在溪雾谷桥桩架设。');}return;}
+   if(b.id==='lifeLampCraft'&&v.work){if(craftTravelLamp(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'lamp'});toast('荫铃旅灯 +1 · 可在行囊点亮。');}return;}
++  if(b.id==='lifeLensCraft'&&v.work){if(craftFieldLens(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'lens'});toast('望野镜 +1 · 可在行囊取出观察。');}return;}
+   if(b.id==='lifeCampCraft'&&v.work){if(craftCampKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe:'camp'});toast('绒帆露营包 +1 · 可到安全歇脚地搭营。');}return;}
+   if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId,recipe});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
+   if(b.id==='parcelObserve'&&!v.hasRest&&!v.work){if(kind==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else {closePanel();toast(v.desc);}return;}
+@@ -2902,6 +2931,7 @@ function actorFootTerrain(actor,yaw=actor.yaw){
+ }
+ function playerFootTerrain(yaw=player.bodyYaw){return ridgeRide?null:actorFootTerrain(player,yaw);}
+ function camera(dt){
++ if(fieldLensRuntime.active&&phase==='world')return fieldLensCamera();
+  if(mistWitness){
+   const release=storyFx.mistGuard?.release,age=release?time-release.at:Infinity;
+   if(phase!=='world'||age>MIST_WITNESS_END||matchMedia('(prefers-reduced-motion: reduce)').matches||!release?.path)stopMistWitness();
+@@ -3455,17 +3485,20 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const travelLampSocket=
+  const nestLight=state&&nestPulseLight(state.story,phase==='dialog'&&dialog?.beat?.shot==='nest-pulse'?(performance.now()-dialog.lineStart)/1000:time,actorNear);
+  if(nestLight)a={...a,nestLight};
+  a=withTravelLampLight(a,phase==='world'?campLight(state,player,ground):null);a=withTravelLampLight(a,travelLampLight(state,player,a,{active:phase==='world',socket:travelLampSocket}));
+- renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));
++ renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));if(fieldLensRuntime.active)updateFieldLens(cam,dt);
+  if(t-uiAt>115){uiAt=t;updateHud();updateSettingsMetrics();}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
+ }
+ function keydown(e){if(saveProblem){if(e.target===$('saveProtectAction')&&['Enter',' '].includes(e.key))return;e.preventDefault();if(e.key==='Tab')$('saveProtectAction').focus({preventScroll:true});return;}lastIntentAt=performance.now();if(phase==='world'&&e.target?.id==='interaction'&&[' ','enter'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)interact();return;}if(phase==='battle'){if(e.repeat&&[' ','f','r'].includes(e.key.toLowerCase())){e.preventDefault();return;}if(battleUi?.key(e.key.toLowerCase(),e.timeStamp))e.preventDefault();return;}if(e.target?.tagName==='INPUT'||e.target?.tagName==='SELECT')return;let k=e.key.toLowerCase();if(focusedDialogAction(k,e.target,phase==='dialog')){e.preventDefault();if(!e.repeat)e.target.click();return;}if([' ','arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift','e','v','m','p','j','h','escape'].includes(k))e.preventDefault();if(e.repeat&&['e','v','m','p','j','h','escape',' '].includes(k))return;
+  if(phase==='dialog'){if(dialog?.replyPending){if(!e.repeat&&k==='escape'){e.preventDefault();leaveArrivalReply();}else if(!e.repeat&&['1','2'].includes(k)){e.preventDefault();chooseArrivalAnswer(ARRIVAL_CHOICES[Number(k)-1]?.id);}else if((k==='e'||k==='enter')&&e.target===$('friendChoices')){e.preventDefault();}else if(!e.repeat&&k===' '&&e.target?.dataset?.arrivalAnswer){e.preventDefault();chooseArrivalAnswer(e.target.dataset.arrivalAnswer);}return;}if(k==='e'||k==='enter'||k==='escape'&&dialog?.wildMeeting){e.preventDefault();if(!e.repeat)nextDialog();}return}
+  if(phase==='panel'){if(k==='escape'||k==='m'||k==='p'||k==='b')closePanel();return}
+  if(phase!=='world')return;stopClockWitness();stopMistWitness();skipArrivalReveal();
++ if(fieldLensRuntime.active){if(k==='e'||k==='enter'){e.preventDefault();if(!e.repeat)recordFieldLens();return;}if(k==='escape'||k==='v'){e.preventDefault();stopFieldLens();return;}if(['w','a','s','d',' ','shift','m','p','b','j','h'].includes(k))stopFieldLens();else if(!['arrowleft','arrowright','arrowup','arrowdown'].includes(k))return;}
++
+  if(arrivalContact){if(k==='escape'){cancelArrivalAction();return;}if(arrivalContact.stage==='walk'&&['w','a','s','d',' ','shift'].includes(k)){cancelArrivalAction();}else return;}
+  keys.add(k);
+  if(ridgeRide){if(k==='v'){camMode=camMode==='third'?'first':'third';viewMode();save();}return;}
+  if(k==='e')interact();if(k==='v'){camMode=camMode==='third'?'first':'third';viewMode();save()}if(k==='m')showMap();if(k==='p')team();if(k==='b')bagPanel();if(k==='j')journal();if(k==='h')help();if(k===' '&&Math.abs(player.y-supportHeight(world,player.x,player.z,player.y+.1))<.05){player.vy=5.4;player.jumpLaunch=true;}}
++$('lensClose').onclick=()=>{stopFieldLens();canvas.focus({preventScroll:true});};$('lensRecord').onclick=()=>recordFieldLens();
+ function keyup(e){keys.delete(e.key.toLowerCase())}
+ addEventListener('resize',()=>{lastCanvasDraw=-Infinity;});addEventListener('pointerdown',()=>{lastIntentAt=performance.now();if(phase==='world'){stopClockWitness();stopMistWitness();skipArrivalReveal();}},{passive:true,capture:true});addEventListener('keydown',keydown);addEventListener('keyup',keyup);addEventListener('blur',()=>keys.clear());addEventListener('beforeunload',()=>{save();});
+ addEventListener('pagehide',()=>{save();const lease=saveLease;saveLease=null;lease?.release();});
+diff --git a/src/ranch-art.mjs b/src/ranch-art.mjs
+index 7101c84..7dc5d10 100644
+--- a/src/ranch-art.mjs
++++ b/src/ranch-art.mjs
+@@ -1,9 +1,10 @@
++import {drawLensShard} from './field-optic-art.mjs';
+ // The small ranch is a collection of working places, not three identical
+ // timer pads. Every station has a distinct physical silhouette. Its compact
+ // footprint and existing collision volume are deliberately retained.
+ import {box,MAT} from './render.mjs';
+ import {facetTag,hullTag} from './faceted-geometry.mjs';
+-import {packRotation} from './pose.mjs';
++import {packRotation,unpackRotation} from './pose.mjs';
+ import {resourceToken} from './resource-art.mjs';
+ import {clamp,smooth,lerp} from './math.mjs';
+ 
+@@ -27,6 +28,7 @@ function fiberToken(out,x,y,z,s=1,a=0,warm=false){
+  }
+  box(out,x,y+.052*s,z,.055*s,.025*s,.18*s,'#8da28b',packRotation(a,0,0),F(MAT.WOOD));
+ }
++function lensToken(out,x,y,z,s=1,a=0){const ca=Math.cos(a),sa=Math.sin(a);drawLensShard((X,Y,Z,W,H,D,c,r=0,tag=0)=>{const [yaw,pitch,roll]=unpackRotation(r);box(out,x+(ca*X-sa*Z)*s,y+Y*s,z+(sa*X+ca*Z)*s,W*s,H*s,D*s,c,packRotation(yaw+a,pitch,roll),tag);});}
+ function stockDisplay(out,st,stock,ground){
+  const B=local(out,st,ground),x=1.10,z=-1.65,y=ground(st.x,st.z);
+  // A shallow receiving basket with a low base, never a floating label.
+@@ -41,6 +43,7 @@ function stockDisplay(out,st,stock,ground){
+   // The same quantity/type as stored, two rows of three; no fake yields.
+   const X=st.x+x+(i%3-1)*.225,Z=st.z+z+(Math.floor(i/3)-.5)*.25;
+   if(kind==='fiber'||kind==='warmDown')fiberToken(out,X,y+.40,Z,.93,i*.48,kind==='warmDown');
++  else if(kind==='lensShard')lensToken(out,X,y+.29,Z,.88,i*.75);
+   else resourceToken(box,out,kind,X,y+.42,Z,.88,i*.75);
+   i++;
+  }
+@@ -194,6 +197,7 @@ export function ranchWorkEffects(out,st,a,profile,ground,t){
+   const u=depositing?E((a.cycle-.58)/.07):0;
+   const px=lerp(X,st.x+1.10,u),pz=lerp(Z,st.z-1.65,u),py=lerp(y,ground(st.x,st.z)+.45,u)+.17*Math.sin(u*Math.PI);
+   if(kind==='fiber'||kind==='warmDown')fiberToken(out,px,py,pz,.9*(1-.15*u),a.yaw,kind==='warmDown');
++  else if(kind==='lensShard')lensToken(out,px,py-.12,pz,.66*(1-.15*u),a.yaw);
+   else resourceToken(box,out,kind,px,py,pz,.76*(1-.15*u),a.yaw);
+  }
+  if(a.stage==='water'){
+diff --git a/src/ranch.mjs b/src/ranch.mjs
+index c1e5670..af723e1 100644
+--- a/src/ranch.mjs
++++ b/src/ranch.mjs
+@@ -18,11 +18,11 @@ const fiber=(job)=>p('pasture',{fiber:2},job),warm=(job)=>p('pasture',{fiber:1,w
+ export const RANCH_PROFILES={
+  fanflight:p('pasture',{fiber:1,wood:1},'收拢尾绒、落巢枝'),sandear:warm('梳理落绒'),chimebird:fiber('收拢换季落羽'),heron:fiber('整理落羽'),moonbat:fiber('梳理细绒'),glowdeer:fiber('整理自然脱落的绒毛'),honeybee:p('pasture',{fiber:1,seed:1},'整理旧巢纤维、花种'),skybell:fiber('收拢长翎'),windkite:fiber('整理风干落羽'),veilwing:fiber('整理落丝'),sailheron:fiber('拾拢旧翎'),ember:warm('梳理暖绒'),crownback:warm('梳理换季绒'),mistcub:warm('梳理尾绒'),pulse:warm('收拢蓬松落绒'),gloam:p('pasture',{fiber:1,seed:1},'整理灯丝、散落花种'),
+  bud:nursery('照料苗叶'),grovehart:nursery('整理枝芽'),saltcat:p('nursery',{berry:2},'照料耐盐结果苗'),parasol:nursery('整理孢苗和落果'),brook:nursery('引水润土'),tidetail:nursery('整理浅水苗'),reedfin:p('nursery',{seed:2},'照看水中种籽'),rillisk:nursery('润泽苗床'),mirrorfin:nursery('照料水面幼苗'),drumfrog:nursery('巡看水苗'),tideeel:nursery('照顾水生幼苗'),
+- lichenback:stone('拨出细碎可用石片'),sandlizard:stone('寻找散落石片'),crystalmole:stone('翻找碎石'),ridgeshell:stone('推拢碎石'),wavewarden:p('material',{stone:1,wood:1},'洗净散石、拾拢漂木'),sailtort:stone('整理松动的小石'),warden:stone('整理岩片'),sandback:stone('把碎石推至料堆'),kilncrab:wood('收拢干枝')
++ lichenback:stone('拨出细碎可用石片'),sandlizard:stone('寻找散落石片'),crystalmole:p('material',{stone:1,lensShard:1},'整理碎石和自然脱落的晶爪薄片'),ridgeshell:stone('推拢碎石'),wavewarden:p('material',{stone:1,wood:1},'洗净散石、拾拢漂木'),sailtort:stone('整理松动的小石'),warden:stone('整理岩片'),sandback:stone('把碎石推至料堆'),kilncrab:wood('收拢干枝')
+ };
+-const keys=['fiber','berry','seed','wood','stone','warmDown'], freshStock=()=>({fiber:0,berry:0,seed:0,wood:0,stone:0,warmDown:0});
++const keys=['fiber','berry','seed','wood','stone','warmDown','lensShard'], freshStock=()=>({fiber:0,berry:0,seed:0,wood:0,stone:0,warmDown:0,lensShard:0});
+ const validStock=(raw)=>Object.fromEntries(keys.map(k=>[k,Math.floor(clamp(Number.isFinite(raw?.[k])?raw[k]:0,0,6))]));
+-const nameMap={fiber:'纤料',berry:'灯果',seed:'花种',wood:'木材',stone:'石料',warmDown:'暖绒纤芯'};
++const nameMap={fiber:'纤料',berry:'灯果',seed:'花种',wood:'木材',stone:'石料',warmDown:'暖绒纤芯',lensShard:'晶爪透片'};
+ export const ranchYieldText=v=>Object.entries(v||{}).filter(([r,n])=>n>0&&keys.includes(r)).map(([r,n])=>nameMap[r]+' ×'+n).join('、');
+ export function ranchState(s){
+  if(!s?.home)return null;
+diff --git a/src/workshop-view.mjs b/src/workshop-view.mjs
+index 286d851..a090208 100644
+--- a/src/workshop-view.mjs
++++ b/src/workshop-view.mjs
+@@ -8,13 +8,14 @@ const kinds={
+  care:{id:'care',key:'wildCareKit',name:'林野护理包',role:'种养限定 · 补给',color:'#b9d399',doId:'lifeCareCraft',doLabel:'制作 1 份护理包',purpose:'非战斗恢复最多 42 生命',desc:'把苔铃菌髓调成温和敷剂，以暖绒纤芯包裹。可从行囊给伤势未愈的伙伴使用。',hint:'必须由培育与牧作取得两种专属材料，不是普通战斗掉落。'},
+  bridge:{id:'bridge',key:'mistWeaveKit',name:'绒纹桥绳套件',role:'种养限定 · 永久设施',color:'#bdcda4',doId:'lifeBridgeCraft',doLabel:'制作桥绳套件',purpose:'溪雾谷 · 长久联络桥',desc:'用绒丝与细纤编成结实绳索，配上折叠桥板。能够在溪雾谷两侧旧桥桩间架设永久联络桥。',hint:'实际前往桥桩安装；不必重复制造。原先的渡石和岸边道路仍能使用。'},
+  lamp:{id:'lamp',key:'fieldLamp',name:'荫铃旅灯',role:'种养限定 · 耐用工具',color:'#e8c777',doId:'lifeLampCraft',doLabel:'制作荫铃旅灯',purpose:'夜路和洞窟 · 实景照明',desc:'月绒纤丝托住经过处理的荫铃花露，一束柔和微光随旅包前行。可在行囊点亮或收起。',hint:'不消耗燃料，不影响战斗数值，更不会作为主线门槛。'},
++ lens:{id:'lens',key:'fieldLens',name:'望野镜',role:'种养限定 · 耐用工具',color:'#a9c7b5',doId:'lifeLensCraft',doLabel:'制作望野镜',purpose:'远处观察生灵 · 栖息手记',desc:'磨亮棱晶鼹自然脱落的晶爪透片，以晴绒细纤缠牢双镜筒。用它隔着一段距离观察未被打扰的生灵。',hint:'只能观察可见的野生个体；不改变亲近、捕捉资格、资源与战斗数值。'},
+  camp:{id:'camp',key:'fieldCampKit',name:'绒帆露营包',role:'种养限定 · 耐用工具',color:'#9cc9c0',doId:'lifeCampCraft',doLabel:'制作绒帆露营包',purpose:'野外搭营 · 随身伙伴休整',desc:'晴绒细纤与月绒纤丝织为遮帆，暖绒纤芯作铺垫。在安全歇脚地搭起后，随身伙伴可以免费休息。',hint:'只需要一套营具。同一时间搭一处；回原地收起就可以带到另一处。'}
+ };
+-export const WORKSHOP_IDS=Object.freeze(Object.keys(kinds));
++export const WORKSHOP_IDS=Object.freeze(['capture','care','bridge','lamp','camp','lens']);
+ const q=n=>Math.max(0,Math.floor(Number(n)||0));
+ export function workshopRecipes(v){
+  if(!v?.work)return [];
+- const preview={capture:{can:v.canCraft,reason:v.craftReason,amount:q(v.capture),limit:12,cost:v.craftCost.map(c=>({...c,source:c.key==='wood'?'野外落枝、伙伴拾材或商铺':'野外矿石、伙伴拾材或商铺'}))},care:v.lifeCraft,bridge:v.bridge,lamp:v.lamp,camp:v.camp};
++ const preview={capture:{can:v.canCraft,reason:v.craftReason,amount:q(v.capture),limit:12,cost:v.craftCost.map(c=>({...c,source:c.key==='wood'?'野外落枝、伙伴拾材或商铺':'野外矿石、伙伴拾材或商铺'}))},care:v.lifeCraft,bridge:v.bridge,lamp:v.lamp,camp:v.camp,lens:v.lens};
+  return WORKSHOP_IDS.filter(id=>preview[id]).map(id=>{
+   const p=preview[id],k=kinds[id],owned=id!=='capture'&&id!=='care'&&p.amount>=1,finished=!!p.built;
+   const needs=(p.cost||[]).map(c=>({key:c.key,name:c.name,need:q(c.need),amount:q(c.amount),after:q(c.amount)-q(c.need),source:c.source||''}));
+@@ -36,10 +37,10 @@ function restPreview(v){
+ function detail(r){
+  const result=r.finished?'联络桥已架设':r.owned?r.name+'已备好':r.name+' +1';
+  const after=r.can?' → '+(r.amount+1):'';
+- const note=r.finished?'联络桥已经架好，无需追加材料。':r.owned?r.id==='camp'?(r.active?'已搭营：'+r.active.name:'露营包已在行囊。可前往安全歇脚地。'):r.id==='lamp'?'旅灯已在行囊，可以随时点亮。':'套件已在行囊，可前往溪雾谷。':'';
++ const note=r.finished?'联络桥已经架好，无需追加材料。':r.owned?r.id==='camp'?(r.active?'已搭营：'+r.active.name:'露营包已在行囊。可前往安全歇脚地。'):r.id==='lamp'?'旅灯已在行囊，可以随时点亮。':r.id==='lens'?'望野镜已在行囊，可以取出观察生灵。':'套件已在行囊，可前往溪雾谷。':'';
+  const cost=r.finished||r.owned?'<div class="workshop-done"><span aria-hidden="true">✓</span><h3>'+esc(result)+'</h3><p>'+esc(note)+'</p></div>':
+  '<div class="workshop-cost-heading"><b>所需材料</b><span>'+r.needs.filter(x=>x.after>=0).length+' / '+r.needs.length+' 种已齐</span></div><div class="workshop-materials">'+r.needs.map(materialRow).join('')+'</div>';
+- return '<section class="workshop-feature" aria-label="所选制品" style="--workshop-tint:'+r.color+'"><div class="workshop-showcase"><div class="workshop-object-label"><span>'+r.role+'</span><span>手作 / '+(r.kind==='lasting'?'耐用':'补给')+'</span></div><div class="workshop-art-stage"><i aria-hidden="true"></i>'+art(r.key,true)+'</div><div class="workshop-item-copy"><h3>'+r.name+'</h3><p>'+r.purpose+'</p><div class="workshop-held"><span>持有 <b>'+r.amount+after+'</b></span><span>'+((r.kind==='lasting')?'耐用制品':'制作上限 '+r.limit)+'</span></div><p class="workshop-description">'+r.desc+'</p></div></div><div class="workshop-making"><div class="workshop-make-header"><span>制造预览</span><strong class="workshop-state '+(r.can?'ready':'')+'">'+esc(r.status)+'</strong></div>'+cost+'<p class="workshop-tip">'+esc(r.hint)+'</p><div class="workshop-confirm"><span>'+(r.can?'确认前不会扣除材料':r.owned||r.finished?'无需重复制作':esc(r.reason))+'</span><button class="home-primary" id="'+r.doId+'" '+(r.id==='capture'?'data-use-build="craft" ':'')+(r.can?'':'disabled')+'>'+(r.finished?'联络桥已架设':r.owned?(r.id==='lamp'?'已拥有旅灯':r.id==='camp'?'已拥有露营包':'套件已备好'):r.doLabel)+'</button></div></div></section>';
++ return '<section class="workshop-feature" aria-label="所选制品" style="--workshop-tint:'+r.color+'"><div class="workshop-showcase"><div class="workshop-object-label"><span>'+r.role+'</span><span>手作 / '+(r.kind==='lasting'?'耐用':'补给')+'</span></div><div class="workshop-art-stage"><i aria-hidden="true"></i>'+art(r.key,true)+'</div><div class="workshop-item-copy"><h3>'+r.name+'</h3><p>'+r.purpose+'</p><div class="workshop-held"><span>持有 <b>'+r.amount+after+'</b></span><span>'+((r.kind==='lasting')?'耐用制品':'制作上限 '+r.limit)+'</span></div><p class="workshop-description">'+r.desc+'</p></div></div><div class="workshop-making"><div class="workshop-make-header"><span>制造预览</span><strong class="workshop-state '+(r.can?'ready':'')+'">'+esc(r.status)+'</strong></div>'+cost+'<p class="workshop-tip">'+esc(r.hint)+'</p><div class="workshop-confirm"><span>'+(r.can?'确认前不会扣除材料':r.owned||r.finished?'无需重复制作':esc(r.reason))+'</span><button class="home-primary" id="'+r.doId+'" '+(r.id==='capture'?'data-use-build="craft" ':'')+(r.can?'':'disabled')+'>'+(r.finished?'联络桥已架设':r.owned?(r.id==='lamp'?'已拥有旅灯':r.id==='camp'?'已拥有露营包':r.id==='lens'?'已拥有望野镜':'套件已备好'):r.doLabel)+'</button></div></div></section>';
+ }
+ export function renderWorkshop(v){
+  const recipes=workshopRecipes(v),selected=v.lifeRecipe==='rest'&&v.hasRest?'rest':recipes.find(r=>r.id===v.lifeRecipe)?.id||'capture',r=recipes.find(r=>r.id===selected);
