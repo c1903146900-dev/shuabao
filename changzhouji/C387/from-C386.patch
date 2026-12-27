@@ -1,0 +1,240 @@
+diff --git a/command-ui.css b/command-ui.css
+index 1b56491..7e9c6c3 100644
+--- a/command-ui.css
++++ b/command-ui.css
+@@ -390,3 +390,35 @@
+  #battleHud .damage-float{animation:command-float-reduced 1.05s linear both}
+ }
+ @keyframes command-float-reduced{0%,76%{opacity:1}to{opacity:0}}
++
++/* C387 portrait command deck: preserve touch targets and the exact selected
++   action/target; fit the scene between real status and control rails. */
++@media(max-width:650px) and (min-height:720px) and (max-aspect-ratio:4/5){
++ #battleHud:not(.large-formation) .battle-commands{
++  bottom:8px;padding:6px 7px 5px;max-height:calc(100vh - 365px);border-radius:6px;
++ }
++ #battleHud:not(.large-formation) .battle-plan-header{padding-bottom:3px;margin-bottom:3px;gap:4px 6px}
++ #battleHud:not(.large-formation) .plan-portrait{width:28px;height:28px;flex-basis:28px}
++ #battleHud:not(.large-formation) .plan-portrait img{width:25px;height:25px}
++ #battleHud:not(.large-formation) .plan-label small{margin-bottom:2px}
++ #battleHud:not(.large-formation) .skill-points:not([hidden]){padding:0 1px 4px}
++ #battleHud:not(.large-formation) .battle-commands .battle-skills[data-known]{gap:4px}
++ #battleHud:not(.large-formation) .battle-commands .battle-skills[data-known] .command-card{min-height:55px;padding:4px;gap:4px}
++ #battleHud:not(.large-formation) .command-card .command-info{gap:2px}
++ #battleHud:not(.large-formation) .command-glyph:before{width:27px;height:27px}
++ #battleHud:not(.large-formation) .battle-commands .skill-detail:not([hidden]){height:35px;min-height:35px;max-height:35px;margin-top:4px;padding:3px 4px;line-height:1.2}
++ #battleHud:not(.large-formation) .battle-commands .target-zone{height:47px;min-height:47px;max-height:47px;gap:2px}
++ #battleHud:not(.large-formation) .battle-commands .target-zone[data-target-count="3"],#battleHud:not(.large-formation) .battle-commands .target-zone[data-target-count="4"]{height:auto;max-height:83px;min-height:47px}
++ #battleHud:not(.large-formation) .battle-commands .battle-decision{margin-top:3px;gap:3px}
++ #battleHud:not(.large-formation) .battle-commands .battle-extras{gap:3px}
++ #battleHud:not(.large-formation) .battle-commands .battle-extras button:not(#commitRound){min-height:30px}
++ #battleHud:not(.large-formation) .battle-commands .battle-extras #commitRound{min-height:35px}
++ #battleHud:not(.large-formation) .battle-commands #battleHint{min-height:18px;max-height:36px;margin-top:2px;padding-top:2px;line-height:1.15}
++ #battleHud:not(.large-formation) .battle-commands .battle-hint-row{gap:1px}
++ #battleHud:not(.large-formation) .last-defense:not([hidden]){margin-top:2px;max-height:28px;padding-top:1px}
++ #battleHud:not(.large-formation) .last-defense details[open]{max-height:70px}
++ #battleHud:not(.large-formation) .battle-bars .unit-status{padding:4px 5px;gap:4px}
++ #battleHud:not(.large-formation) .battle-bars .unit-name b{font-size:11px}
++ #battleHud:not(.large-formation) .battle-bars .unit-info{gap:2px}
++ #battleHud:not(.large-formation) .timeline-entry{min-height:27px}
++}
+diff --git a/design/c387-command-camera.md b/design/c387-command-camera.md
+new file mode 100644
+index 0000000..0836e65
+--- /dev/null
++++ b/design/c387-command-camera.md
+@@ -0,0 +1,18 @@
++# C387 · 把战斗画面还给生灵
++
++C386 命令铭牌加入后，桌面右侧命令栏的真实宽度从原相机假设增大，竖屏的旧保守远景使生灵太小、部分被控制区挡住。C387 不改变任何战斗数值、速度、技能、队伍和资源规则，不扩大模型本身，而测量原有模型真实三维包围盒，按当前屏幕安全区域求稳定的镜头。目标是主次清楚、可辨认、能操作。
++
++- 桌面：镜头严格依据新命令栏的实际宽度（clamp 328px、30vw、412px）留出边缘；保持原肩后纵深构图，增加候选侧移位置，确保同伴不被栏边截断。保留原剧情、训练家和大阵型的安全回退。
++- 竖屏普通野战（宽至少340px、高至少720px）：按上方作战状态与真实下方命令面板的留白布置模型。优先最大化远处对手、最小宠物轮廓及平均可读面积，限制投影交叠，保留动作余量；老相机是极拥挤阵容或极小画面安全回退。高大生灵、长角翅膀和储备替换集合允许第二组更宽镜头候选，不强制放大。回声石谷裂岩矿脉的已验收石拱构图在竖屏保留原镜头，以免为了放大生灵牺牲地标，下一阶段单独做场景和阵容共同适配。
++- 真实阵容及可能替入的生灵在决定镜头时一起计算，整场遭遇缓存、击倒与换宠不让视角突然改变。战斗时原有平滑出招-接触过渡、浮字投影、捕捉投掷及敌方闪避轨迹均遵循同一构图。没有独立伪造的屏幕角色。
++- 竖屏命令栏改为紧凑的可触布局，保留点数、技能说明、目标、战术、确认、防御回顾，重点操作不要求滚动。较矮窗口仍允许继续滚动查看说明；不承诺 4v4、极小屏和全部大型阵型的最终体验。
++
++## 实际浏览器验证（隔离测试存档）
++1. 390×844 模拟竖屏：真实赤阶渠谷的两个伙伴和渠纹鳍蜥，画面中三个生灵完整显示，原命令面板占场景过多的问题有明显改善。选择、切换目标、确认按钮仍可用。初次实测旧安全边界修正为留出真实命令栏的实际高度；最终 844 与 720 均再次真实测试。
++2. 同局真实缩窗 390×844 → 390×720：选择萌芽治疗棱晶鼹（42/61，预估+17，AP3→2），缩窗后仍是同一目标、生命42/61，预览没有消耗，确认可点击。第一次发现短窗保守回退导致生灵被栏遮挡，已继续解决；最终缩窗后三个宠物均完整可见。触发确认一次，实际生命59/61、AP2，无重复扣点。再选岩砸执行，实际57→38/57，AP2→1；来袭阶段格挡、闪避两块独立触区可见，无人工倒计时条。另一轮 720→844 还验证未确认岩砸切撞击显示2→3，再选回仍2→1，重选不花点数。
++3. 实际桌面宽屏：棱晶鼹不再被新命令栏遮住，芽角兽和鳍蜥保持纵深，确认前收服预览显示10%且捕捉器仍6，改选萌芽，预计+17及目标准确。
++4. 真机手机尚未实测；以上是桌面浏览器内真实程序、模拟屏幕尺寸，不能等同手机设备帧率或触控硬件测试。
++
++## 源码测试
++新增 portrait-command-camera-check.mjs，5个窗口 × 8组阵容，33组找到新安全构图、7组拥挤阵容保守回退。实际模型644个静止姿态投影、2376个动作投影，镜头击倒稳定性33组。同一常见双宠与单敌例，390×844 整体线性投影尺寸约1.46倍，390×720约1.37倍；不是改变宠物体型。原 roster-fit-camera-check 的875静止姿态和7680动作、168捕捉帧等几何测量保持，新命令宽度约束更严格。
++仍需打磨动作出招阶段的场景利用（窄屏下半部在反应阶段空白较多）、大型阵容及故事训练家战，继续提升环境、角色、效果和实际音频听感。C387只是开发源码，旧在线试玩不改。
+diff --git a/lab/battle-eye-level-check.mjs b/lab/battle-eye-level-check.mjs
+index 4ece290..8208616 100644
+--- a/lab/battle-eye-level-check.mjs
++++ b/lab/battle-eye-level-check.mjs
+@@ -17,5 +17,6 @@ for(const [w,h] of [[1363,936],[1920,1080],[1280,720]]){
+   for(const r of f.actorRanges){const b=emptyBounds();for(let i=r.start;i<r.end;i+=11)includeBoxBounds(b,f.items,i);const q=battleProjectionRect(b,f.camera,aspect);assert(q[0]>.005&&q[1]<.77&&q[2]>.12&&q[3]<.92);poses++;}
+  }
+ }
+-assert.deepEqual(arenaRuntimeComposition(g,390/844,844),arenaComposition(g));
+-console.log({poses,baseline,present,diagonalDepth:true,mobileUnchanged:true});
++assert(arenaRuntimeComposition(g,390/844,844).stageFit?.portrait);
++assert.deepEqual(arenaRuntimeComposition(g,320/568,568),arenaComposition(g));
++console.log({poses,baseline,present,diagonalDepth:true,portraitFit:true,smallScreenFallback:true});
+diff --git a/lab/portrait-command-camera-check.mjs b/lab/portrait-command-camera-check.mjs
+new file mode 100644
+index 0000000..1821d42
+--- /dev/null
++++ b/lab/portrait-command-camera-check.mjs
+@@ -0,0 +1,59 @@
++import assert from 'node:assert/strict';
++import {arenaCamera,arenaFrame,arenaComposition,arenaRuntimeComposition,battleProjectionRect,arenaFormationSlots,attackCamera,captureReleaseSocket} from '../src/arena.mjs';
++import {makePet,makeBattle} from '../src/battle.mjs';
++import {emptyBounds,includeBoxBounds} from '../src/frustum.mjs';
++
++const rosters=[
++ [['crystalmole','bud'],['rillisk']], [['reedfin'],['sandlizard']],
++ [['bud'],['warden']], [['ember','bud'],['chimebird','mistcub']],
++ [['crownback'],['grovehart']], [['ember','brook','bud'],['sandlizard','ember']],
++ [['grovehart','skybell'],['crownback','warden']], [['warden','grovehart'],['sailheron']]
++];
++const viewports=[[390,720],[360,780],[390,844],[430,932],[600,900]];
++function bounds(scene,r){const b=emptyBounds();for(let i=r.start;i<r.end;i+=11)includeBoxBounds(b,scene.items,i);return b;}
++const area=r=>Math.max(.00001,(r[1]-r[0])*(r[3]-r[2]));
++const overlap=(a,b)=>Math.max(0,Math.min(a[1],b[1])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[2],b[2]))/Math.min(area(a),area(b));
++let fitted=0,fallback=0,poses=0,actions=0,stable=0,minGain=10,maxEnd=0,minTop=1,maxOverlap=0;const result=[];
++for(const [w,h] of viewports)for(const [a,b] of rosters){
++ const aspect=w/h,g=makeBattle(a.map((k,i)=>makePet(k,5,'a'+i)),b.map((k,i)=>makePet(k,5,'b'+i))),fit=arenaRuntimeComposition(g,aspect,h),base=arenaComposition(g);
++ if(!fit?.stageFit?.portrait){
++  assert.deepEqual(fit,base);fallback++;
++  // Oversized or crowded rosters are deliberately not enlarged beyond fit.
++  assert(a.length>1&&b.length>=1,JSON.stringify({w,h,a,b}));continue;
++ }
++ fitted++;const c=arenaCamera(aspect,0,0,0,0,h,fit),old=arenaCamera(aspect,0,0,0,0,h,base),p=fit.stageFit;
++ assert(p.safeTop>=190/h&&p.safeBottom===Math.max(h-410,340)/h);const slots=arenaFormationSlots(g);let allGain=[];
++ for(const t of [0,.23,.77,1.38,2.2,3.4,4.6]){
++  const s=arenaFrame(g,null,t,null,aspect,5,h,null,true),q=s.actorRanges.map(r=>battleProjectionRect(bounds(s,r),s.camera,aspect));
++  const initial=s.actorRanges.map(r=>battleProjectionRect(bounds(s,r),old,aspect));
++  for(let i=0;i<q.length;i++){
++   const r=q[i];assert(r[0]>.012&&r[1]<.985&&r[2]>p.safeTop-.025&&r[3]<p.safeBottom+.018,JSON.stringify({w,h,a,b,r,p,t}));
++   minTop=Math.min(minTop,r[2]);maxEnd=Math.max(maxEnd,r[3]);allGain.push(Math.sqrt(area(r)/area(initial[i])));poses++;
++   for(let j=i+1;j<q.length;j++){const v=overlap(r,q[j]);maxOverlap=Math.max(maxOverlap,v);assert(v<.34,JSON.stringify({w,h,a,b,t,v,r,other:q[j]}));}
++  }
++ }
++ const geoGain=Math.exp(allGain.reduce((s,v)=>s+Math.log(v),0)/allGain.length);minGain=Math.min(minGain,geoGain);assert(geoGain>(p.portraitWide?.85:1.04),JSON.stringify({w,h,a,b,geoGain}));
++ if(a[0]==='crystalmole'&&w===390)assert(geoGain>1.33);
++ // The same continuous fit is applied to actual action frames, not a
++ // render-only change to model scale. At windup zero the camera is the
++ // identical command pose; throughout contact both actual actors fit.
++ for(const side of [0,1]){
++  const src=slots.find(s=>s.s===side),dst=slots.find(s=>s.s!==side),event={user:src.id,target:dst.id,hits:[{target:dst.id,dealt:9}]},dur=1e6;
++  for(const move of ['bump','drip','stone'])for(const [mode,raw] of [['wind',0],['wind',.5],['launch',.2],['launch',.8],['impact',.15],['impact',.8]]){
++   const fx={id:src.id,side,target:dst.id,targets:[dst.id],move,mode,slots,dur,start:performance.now()-dur*raw,launched:true,event};
++   const f=arenaFrame(g,fx,.7,null,aspect,5,h,null,true);
++   if(mode==='wind'&&raw===0)assert(Math.hypot(...c.eye.map((v,i)=>v-f.camera.eye[i]))<.03);
++   for(const r of f.actorRanges.filter(r=>r.id===src.id||r.id===dst.id)){
++    const q=battleProjectionRect(bounds(f,r),f.camera,aspect);assert(q[0]>-.02&&q[1]<1.02&&q[2]>.035&&q[3]<.89,JSON.stringify({w,h,a,b,side,mode,raw,move,q}));actions++;
++   }
++  }
++ }
++ const before=arenaRuntimeComposition(g,aspect,h);g.teams[0].pets[0].hp=0;assert.deepEqual(arenaRuntimeComposition(g,aspect,h),before);g.teams[1].pets[0].hp=0;assert.deepEqual(arenaRuntimeComposition(g,aspect,h),before);stable++;
++ result.push({size:w+'x'+h,roster:[a,b],gain:+geoGain.toFixed(2),foeGain:+p.enemyGain.toFixed(2)});
++}
++assert(fitted>=25&&fallback<=15);
++const g=makeBattle([makePet('bud',5,'a')],[makePet('warden',5,'b')]);
++for(const [w,h] of [[320,568],[390,680],[800,600]])assert.deepEqual(arenaRuntimeComposition(g,w/h,h),arenaComposition(g));
++g.arenaKey='weather-ravine';assert.deepEqual(arenaRuntimeComposition(g,390/844,844),arenaComposition(g));
++g.trainer=true;assert.deepEqual(arenaRuntimeComposition(g,390/844,844),arenaComposition(g));
++console.log({fitted,fallback,poses,actions,stable,minGain,maxEnd,minTop,maxOverlap,result});
+diff --git a/lab/roster-fit-camera-check.mjs b/lab/roster-fit-camera-check.mjs
+index d0da0c7..1a0605c 100644
+--- a/lab/roster-fit-camera-check.mjs
++++ b/lab/roster-fit-camera-check.mjs
+@@ -10,14 +10,14 @@ const project=(scene,aspect)=>scene.actorRanges.map(a=>({...a,rect:battleProject
+ let rests=0,actions=0,nearFrame=0,stable=0,minEnemy=Infinity,maxTrainerOcclusion=0,captureFrames=0,results=[];
+ for(const [w,h] of [[1363,936],[1920,1080],[1280,720],[390,844],[320,568]])for(const names of rosters){
+  const a=w/h,group=names.length>2,dual=names.length===4,allies=names.slice(0,group?2:1),foes=names.slice(group?2:1),g=makeBattle(allies.map((k,j)=>makePet(k,5,'a'+j)),foes.map((k,j)=>makePet(k,5,'b'+j))),base=arenaComposition(g),fit=arenaRuntimeComposition(g,a,h),desktop=w>=1000&&h>=650&&a>=1.35;
+- if(!desktop)assert.deepEqual(fit,base);if(desktop&&!group)assert(fit.stageFit);if(desktop&&dual){if(names[0]==='grovehart')assert.deepEqual(fit,base);else assert(fit?.stageFit);}
++ if(!desktop&&h<720)assert.deepEqual(fit,base);else if(!desktop&&!group)assert(fit?.stageFit?.portrait);if(desktop&&!group)assert(fit.stageFit);if(desktop&&dual){if(names[0]==='grovehart')assert.deepEqual(fit,base);else assert(fit?.stageFit);}
+  const cam=arenaCamera(a,0,0,0,0,h,fit),old=arenaCamera(a,0,0,0,0,h,base);assert(angle(cam)>=62);
+  for(const t of [.11,.54,1.02,2.75,4.2]){
+   const scene=arenaFrame(g,null,t,null,a,5,h,null,true),r=project(scene,a);assert.equal(r.length,allies.length+foes.length);
+-  const before=r.map(x=>battleProjectionRect(box(scene,x),old,a)),enemy=r.find(x=>x.side===1),i=r.indexOf(enemy),gain=Math.sqrt(area(enemy.rect)/area(before[i]));if(fit?.stageFit){assert(gain>(dual?1.0:group?1.08:1.16),{names,w,h,gain});minEnemy=Math.min(minEnemy,gain);}
++  const before=r.map(x=>battleProjectionRect(box(scene,x),old,a)),enemy=r.find(x=>x.side===1),i=r.indexOf(enemy),gain=Math.sqrt(area(enemy.rect)/area(before[i]));if(fit?.stageFit){assert(gain>(fit.stageFit.portraitWide?.84:fit.stageFit.portrait?1.10:dual?1.0:group?1.08:1.16),{names,w,h,gain});minEnemy=Math.min(minEnemy,gain);}
+   if(fit?.trainerN){const T=battleProjectionRect(box(scene,scene.trainerRange),scene.camera,a);for(const p of r.filter(p=>p.side===0)){const overlap=intersection(p.rect,T);maxTrainerOcclusion=Math.max(maxTrainerOcclusion,overlap);assert(overlap<.20,JSON.stringify({names,w,h,p,T,overlap}));}}
+-  const right=desktop?1-(Math.min(360,Math.max(290,w*.27))+14)/w:.985;
+-  for(const p of r){const q=p.rect;assert(q[0]>.005&&q[1]<right&&q[2]>.12&&q[3]<(desktop?.92:.80),JSON.stringify({kind:'rest',names,w,h,t,fit:!!fit?.stageFit,p}));rests++;}
++  const right=desktop?1-((fit?.stageFit?Math.min(412,Math.max(328,w*.30)):Math.min(360,Math.max(290,w*.27)))+14)/w:.985;
++  for(const p of r){const q=p.rect;assert(q[0]>.005&&q[1]<right&&q[2]>(fit?.stageFit?.portrait?.205:.12)&&q[3]<(fit?.stageFit?.portrait?.56:desktop?.92:.80),JSON.stringify({kind:'rest',names,w,h,t,fit:!!fit?.stageFit,p}));rests++;}
+  }
+  if(desktop&&fit?.stageFit)results.push({w,h,names,gain:+fit.stageFit.enemyGain.toFixed(2),all:+fit.stageFit.gain.toFixed(2),angle:+angle(cam).toFixed(1),fov:cam.fov});
+  // Real action models, not neutral proxies: measure wind/launch/impact
+diff --git a/src/arena.mjs b/src/arena.mjs
+index 03fa662..753892a 100644
+--- a/src/arena.mjs
++++ b/src/arena.mjs
+@@ -116,12 +116,56 @@ const overlap=(a,b)=>Math.max(0,Math.min(a[1],b[1])-Math.max(a[0],b[0]))*Math.ma
+ function candidateCamera(angle,dist,eyeY,fov,side,ay){
+  const a=rad(angle),sin=Math.sin(a),cos=Math.cos(a),at=[cos*side,ay,sin*side],eye=[at[0]-sin*dist,eyeY,at[2]+cos*dist];return {eye,at,fov};
+ }
++// Portrait is a different composition, not merely a wider version of the
++// desktop shot. Keep the entire ordinary wild roster between the status
++// strip and the pinned command controls. Real mesh AABBs retain margins
++// for breathing, wing flutter and tail motion.
++function portraitRosterFit(base,pets,train,limit,foeLimit,aspect,height){
++ const old=arenaCamera(aspect,0,0,0,0,height,base),before=pets.map(b=>battleProjectionRect(b,old,aspect));
++ const P=pets.map(corners),T=corners(train),top=Math.max(.224,190/height),bottom=Math.max(height-410,340)/height;
++ if(bottom-top<.185)return base;
++ let best=null;
++ const ranges=[
++  [[63,68,74,80,86],[12,14,16,18,20,22,24],[3.5,4.5,5.6,6.8,8.2],[36,41,46,51,56,61],[-.70,-.20,.30,.80],[-1.1,-1.7,-2.3,-2.9,-3.5,-4.1,-4.7]],
++  // Large antlers, wings and reserve unions need a broader lens and
++  // sometimes a more elevated shot. Never forcibly zoom a crowd.
++  [[65,73,81,87],[20,24,28,32,36,40],[5,7,9,11,13],[49,57,65,72],[-1.0,0,1.0],[-1,-2,-3,-4,-5,-6,-7]]
++ ];
++ for(const [pass,[A,D,H,F,S,Y]] of ranges.entries()){
++  for(const a of A)for(const d of D)for(const h of H)for(const f of F)for(const side of S)for(const y of Y){
++  const c=candidateCamera(a,d,h,f,side,y),project=battleProjector(c,aspect),q=P.map(project);
++  if(q.some(r=>r[0]<.055||r[1]>.945||r[2]<top||r[3]>bottom))continue;
++  let o=0;for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++)o+=overlap(q[i],q[j]);
++  const trainer=project(T),obscure=q.reduce((v,r)=>v+overlap(r,trainer),0);
++  if(o>.26||obscure>.19)continue;
++  const sizes=q.map(r=>Math.sqrt(projectedArea(r)*aspect)),avg=sizes.reduce((v,j)=>v+j,0)/q.length,small=Math.min(...sizes),
++    enemy=q.slice(limit).reduce((v,j)=>v+Math.sqrt(projectedArea(j)*aspect),0)/foeLimit;
++  // Prefer a readable foe, non-overlap and balanced sizes without
++  // wasting the limited portrait viewport on the trainer or bare floor.
++  const tPenalty=trainer[0]<0&&trainer[1]>.04?.10:0;
++  const score=(avg*.5+small*.65+enemy*.7)*11-o*1.6-obscure*2-tPenalty-Math.abs((Math.max(...q.map(r=>r[3]))+Math.min(...q.map(r=>r[2])))/2-(top+bottom)/2)*.7-Math.max(0,(h-y)/d-.38)*.9;
++  if(!best||score>best.score)best={c,score,q,pass};
++  }
++  if(best)break;
++ }
++ if(!best)return base;
++ const gains=best.q.map((r,j)=>Math.log(Math.sqrt(projectedArea(r)/projectedArea(before[j])))),gain=Math.exp(gains.reduce((v,r)=>v+r,0)/gains.length),enemyGain=Math.exp(gains.slice(limit).reduce((v,r)=>v+r,0)/foeLimit);
++ if(gain<.86||enemyGain<.86)return base;
++ const fit={portrait:true,portraitWide:best.pass>0,eyeDelta:best.c.eye.map((v,i)=>v-old.eye[i]),atDelta:best.c.at.map((v,i)=>v-old.at[i]),fovDelta:best.c.fov-old.fov,gain,enemyGain,safeTop:top,safeBottom:bottom};
++ return {...base,stageFit:fit,...(limit===2?{trainerN:2}:{})};
++}
+ // Stable for the whole encounter: if there are reserve members, measure a
+ // union of possible models in each visual slot. Knockouts/switches cannot
+ // instantly jump the camera; crowded or oversized formations safely fall
+ // back to the wider establishing frame.
+ export function arenaRuntimeComposition(g,aspect=1.5,height=900){
+- const base=arenaComposition(g);if(base?.largeFormation)return base;if(!g||g.trainer||g.league||aspect<1.35||height<650||aspect*height<1000)return base;
++ const base=arenaComposition(g);if(base?.largeFormation)return base;
++ const portrait=aspect<=.80&&height>=720&&aspect*height>=340,desktop=aspect>=1.35&&height>=650&&aspect*height>=1000;
++ if(!g||g.trainer||g.league||!portrait&&!desktop)return base;
++ // C375's ravine was framed for its authored connected rock arch.
++ // Preserve that landmark in portrait until a joint stage-and-roster fit
++ // can retain both it and the animals; don't silently clip the scenery.
++ if(portrait&&g.arenaKey==='weather-ravine')return base;
+  let cache=battleFramingCache.get(g);if(!cache){const roster=(g.teams?.[0]?.pets||[]).filter(p=>p.hp>0).map(p=>p.species),foeRoster=(g.teams?.[1]?.pets||[]).filter(p=>p.hp>0).map(p=>p.species),limit=Math.min(g.limit??2,roster.length),foeLimit=Math.min(g.limit??2,foeRoster.length);
+   if(foeLimit<1||foeLimit>2||limit<1||limit>2)return base;cache={roster,foeRoster,limit,foeLimit,byViewport:new Map()};battleFramingCache.set(g,cache);
+  }
+@@ -129,9 +173,10 @@ export function arenaRuntimeComposition(g,aspect=1.5,height=900){
+  const {roster,foeRoster,limit,foeLimit}=cache,group=limit===2||foeLimit===2,paired=foeLimit===2,scenic=['canopy','sun'].includes(g.arenaKey),train=sceneShape('trainer',0,0,limit),pets=[];
+  for(let j=0;j<limit;j++)pets.push(unionShapes(roster.length>limit?roster.map(k=>sceneShape(k,0,j,limit)):[sceneShape(roster[j],0,j,limit)]));
+  for(let j=0;j<foeLimit;j++)pets.push(unionShapes(foeRoster.length>foeLimit?foeRoster.map(k=>sceneShape(k,1,j,foeLimit)):[sceneShape(foeRoster[j],1,j,foeLimit)]));
+- const old=arenaCamera(aspect,0,0,0,0,height,base),before=pets.map(b=>battleProjectionRect(b,old,aspect)),width=aspect*height,right=1-(Math.min(360,Math.max(290,width*.27))+35)/width,edge=Math.min(.735,right),
++ if(portrait){const result=portraitRosterFit(base,pets,train,limit,foeLimit,aspect,height);cache.byViewport.set(key,result);return result;}
++ const old=arenaCamera(aspect,0,0,0,0,height,base),before=pets.map(b=>battleProjectionRect(b,old,aspect)),width=aspect*height,right=1-(Math.min(412,Math.max(328,width*.30))+35)/width,edge=Math.min(.735,right),
+   minimum=group?.04:.035,maxBottom=height<780?.81:.855,minTop=.19;
+- const A=paired?[65,70,75,80,83]:group?[74,78,82,84]:[64,68,72,76,80,84],D=paired?[14.0,15.5,17,18.5]:group?[14.5,15.5,16.5,17.5]:[11.5,12.5,13.5,14.7],H=paired?(limit===2?[4.35,5.2,6.15,7.1]:[3.35,4.15,5.0,5.56]):group?(scenic?[2.6,3.0,3.3,3.6,3.8,4.1,4.5,4.8,5.5,6.5,7.5]:[4.1,4.8,5.5,6.5,7.5]):[1.85,2.40,2.8,3.4,4.0,4.6,5.2,5.55],F=paired?[34,38,42,46,50]:group?[30,34,38,42]:[33,36,39,42,46],S=paired?[.4,.8,1.2,1.6,1.85,2.1]:group?[.4,.8,1.2,1.6]:[.5,.9,1.3,1.7],Y=group?[.45,.75,1.05,1.35]:[.45,.75,.95,1.25,1.55,1.85,2.15];
++ const A=paired?[65,70,75,80,83]:group?[74,78,82,84]:[64,68,72,76,80,84],D=paired?[14.0,15.5,17,18.5]:group?[14.5,15.5,16.5,17.5]:[11.5,12.5,13.5,14.7],H=paired?(limit===2?[4.35,5.2,6.15,7.1]:[3.35,4.15,5.0,5.56]):group?(scenic?[2.6,3.0,3.3,3.6,3.8,4.1,4.5,4.8,5.5,6.5,7.5]:[4.1,4.8,5.5,6.5,7.5]):[1.85,2.40,2.8,3.4,4.0,4.6,5.2,5.55],F=paired?[34,38,42,46,50]:group?[30,34,38,42]:[33,36,39,42,46],S=paired?[.4,.8,1.2,1.6,1.85,2.1,2.35]:group?[.4,.8,1.2,1.6,1.9,2.2]:[.5,.9,1.3,1.7,2.0,2.3],Y=group?[.45,.75,1.05,1.35]:[.45,.75,.95,1.25,1.55,1.85,2.15];
+  const petCorners=pets.map(corners),trainerCorners=corners(train);let best=null;
+  for(const angle of A)for(const dist of D)for(const ey of H)for(const fov of F)for(const side of S)for(const ay of Y){
+   const c=candidateCamera(angle,dist,ey,fov,side,ay),project=battleProjector(c,aspect),q=petCorners.map(project);
