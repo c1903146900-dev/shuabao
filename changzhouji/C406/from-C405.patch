@@ -1,0 +1,820 @@
+diff --git a/design/c406-cultivar-economy.md b/design/c406-cultivar-economy.md
+new file mode 100644
+index 0000000..7719268
+--- /dev/null
++++ b/design/c406-cultivar-economy.md
+@@ -0,0 +1,25 @@
++# C406 候选：珍贵种源与生活专属产物
++
++目标不是把种植做成重复劳动；玩家先探索、观察、获得真正有限的种源，之后可安心培育，出发旅行的有效时间自然推进生长。普通花种不再可直接种任何珍稀植物。
++
++- 苔铃孢囊、荫铃花籽、月绒花籽、晴绒穗籽及凝露果籽：五类独立存量。仅对应地图支路、生态观察或NPC支线一次获得，栽培成熟保留一份原种。
++- 五种稀有作物生长150～200秒，有效探索自然推进。凝露育苗房仍只对合适植物减少30%生长时间，不增加产量。常见作物原时间与产量不变。
++- 特色产品苔铃菌髓、荫铃花露、月绒纤丝、晴绒细纤和凝露果；生活产物不由普通战斗掉落。适合牧作的有毛生灵可稳定产暖绒。
++- 首个真正生活独占制造配方「林野护理包」：苔铃菌髓1 + 暖绒1；建造工作台/行旅台后制作，最多持有8，非战斗期间最多恢复42生命。培养、探索与战斗不是相互强迫替代关系。
++- 老存档已有种植知识和在田里的作物保留，首次迁移最多补1个对应种源；不能重复领取，不丢失已有通用品种或资源。新存档仍需亲自得到每种种源。
++- 目前候选；独立实际浏览器需验证完整采种、播种、收获、牧作、工作台制造、使用及重载；更深的生态采种条件和多种差异化配方继续设计。未发布、未称完成。
++
++## 实际隔离浏览器阶段检查
++测试存档分别位于自然种源、农田、成熟农田、牧栏、工作台；初始数据由真实业务函数准备，实际通过玩家界面操作，未宣称从同一新档自然走完整路线。
++- 伏根林径真正按 E 拾取；行囊苔铃孢囊 +1，常见花种包仍为2。
++- 农田预备普通花种12、孢囊1。真实点选苔铃菌，预览150秒、对应孢囊1→0、产物预览。点击播种，真实庄稼生长中；行囊普通花种12，孢囊0。
++- 成熟阶段测试存档用真实时间推进函数准备。点击收获，农田恢复空闲，行囊普通花种12、孢囊1、苔铃菌髓1、灯果1。
++- 暖草牧栏测试存档由真实建造、安排、时间推进函数准备，真实页面显示火团獾65秒每批、纤料1暖绒纤芯1。点击收取，储量1→0，不能重复收取。
++- 手作工作台实际制作护理包：菌髓1→0、暖绒1→0，护理包0→1，按钮缺料禁用；普通木材、石料不额外扣除。真实行囊选受伤水泡獭，预览27→69，确认后世界HUD69/70、护理包0，满血伙伴预览禁用。刷新后真实继续旅行保留69/70。
++- 以上为特定阶段UI、实际操作和持久化验证；非完整连续自然新档试玩。种源物品模型较简陋，制造与农田UI需后续窄屏与设计深化。
++
++最终 19 种行囊立体物品预览加入区别明显的表面细节、植物印记和切面，自动测试验证全部独立、有限尺寸及原货架不变；新版细节尚需实际浏览器复查。
++
++实际桌面复查新版行囊：同一隔离伏根林径存档再次继续后孢囊仍为1、普通种包2、无重复采集点；新孢囊圆润切面、正面菌印可辨，护理包有清楚徽记，菌髓瓶有独立形态。与旧截面相比不再是无标记方盒。其他稀有品种仍需单独实景核验，UI重复种源说明后续简化。
++
++最终 422 项完整回归全部通过；最终14项针对种源/牧作/界面/美术复验通过。
+diff --git a/lab/cold-cultivar-loop-check.mjs b/lab/cold-cultivar-loop-check.mjs
+index 1d30d25..2c51e91 100644
+--- a/lab/cold-cultivar-loop-check.mjs
++++ b/lab/cold-cultivar-loop-check.mjs
+@@ -29,9 +29,9 @@ const injured=make('brook');injured.party[0].hp=0;assert(!coldAction(injured,'as
+ injured.box.push(makePet('bud',3,'rest'));assert(!coldPartner(injured));
+ const old=JSON.parse(JSON.stringify(manual));delete old.home.unlocks.dewCrop;delete old.landmarks[COLD.id].repair;old.landmarks[COLD.id]=normalizeCold(old.landmarks);
+ assert(restoreColdCultivar(old));assert(!restoreColdCultivar(old));assert(!coldAction(old,'keeper').reward);
+-const h=manual.home;assert(plant(h,'plot-1','dew'));assert.equal(h.seed,1);
+-tickHome(h,99);assert.equal(plotStage(h,'plot-1'),2);assert(!harvest(h,'plot-1'));tickHome(h,1);assert.equal(cropInfo(h,'plot-1').n,'凝露果');
+-assert(harvest(h,'plot-1'));assert(!harvest(h,'plot-1'));assert.equal(h.seed,2);assert.equal(itemAmount(manual,'dew'),1);assert.equal(h.berry,0);
++const h=manual.home;assert(plant(h,'plot-1','dew'));assert.equal(h.seed,2);assert.equal(h.dewSeed,0);
++tickHome(h,179);assert.equal(plotStage(h,'plot-1'),2);assert(!harvest(h,'plot-1'));tickHome(h,1);assert.equal(cropInfo(h,'plot-1').n,'凝露果');
++assert(harvest(h,'plot-1'));assert(!harvest(h,'plot-1'));assert.equal(h.seed,2);assert.equal(h.dewSeed,1);assert.equal(itemAmount(manual,'dew'),1);assert.equal(h.berry,0);
+ let pet=manual.party[0];pet.hp=7;assert(!feedOwned(manual,pet.id,'berry').ok);assert(!feedOwned(manual,'wrong','dew').ok);
+ const max=pet.maxHp,got=feedOwned(manual,pet.id,'dew');assert(got.ok);assert.equal(got.amount,Math.min(30,max-7));assert.equal(h.dew,0);assert(!feedOwned(manual,pet.id,'dew').ok);
+ h.dew=1;pet.hp=max;assert(!feedOwned(manual,pet.id,'dew').ok);assert.equal(h.dew,1);
+diff --git a/lab/crop-tending-check.mjs b/lab/crop-tending-check.mjs
+index a459663..3ff4d16 100644
+--- a/lab/crop-tending-check.mjs
++++ b/lab/crop-tending-check.mjs
+@@ -6,7 +6,7 @@ import {makePet} from '../src/battle.mjs';
+ import {createWorld,ground,canWalk} from '../src/world.mjs';
+ import {animal} from '../src/creatures.mjs';
+ const p=(s,id)=>makePet(s,5,id),state={home:newHome(),party:[p('ember','fire'),p('brook','brook'),p('bud','bud'),p('gloam','moth'),p('honeybee','bee'),p('reedfin','fish')],box:[p('grovehart','stored')]};
+-const h=state.home;assert(!cropTendOptions(state,'plot-1').length);claim(h);h.seed=15;h.unlocks.moonFleece=true;h.unlocks.dewCrop=true;
++const h=state.home;assert(!cropTendOptions(state,'plot-1').length);claim(h);h.seed=15;h.unlocks.moonFleece=true;h.moonSeed=1;h.unlocks.dewCrop=true;
+ // Optional, no role requirement or extra seed: mature unaided at original time.
+ assert(plant(h,'plot-1','lamp'));tickHome(h,46);assert.equal(cropInfo(h,'plot-1').stage,3);assert(harvest(h,'plot-1'));assert.equal(h.berry,2);
+ assert(plant(h,'plot-1','lamp'));const stale=beginCropTend(state,'plot-1','brook');
+@@ -23,9 +23,9 @@ const world=createWorld(),plot={x:24,z:42},rows=[];
+ homeModels(rows,h,ground,{x:24,z:40},1);assert(rows.every(Number.isFinite));
+ tickHome(h,36);assert.equal(cropInfo(h,'plot-1').stage,2);tickHome(h,1);assert(harvest(h,'plot-1'));assert.equal(h.berry,4);assert(!h.plotCare['plot-1']);
+ assert(plant(h,'plot-1','lamp'));assert(!commitCropTend(state,stale));assert(cropTendOptions(state,'plot-1').length===2);
+-assert(plant(h,'plot-2','moon'));assert(!beginCropTend(state,'plot-2','moth'));tickHome(h,30);assert.equal(cropInfo(h,'plot-2').stage,2);
+-const poll=beginCropTend(state,'plot-2','moth');assert.equal(poll.role,'pollen');assert.equal(poll.advance,22);assert(commitCropTend(state,poll));assert.equal(cropInfo(h,'plot-2').remaining,60);
+-tickHome(h,60);assert(harvest(h,'plot-2'));assert.equal(h.fiber,1);assert(!h.plotCare['plot-2']);
++assert(plant(h,'plot-2','moon'));assert(!beginCropTend(state,'plot-2','moth'));tickHome(h,60);assert.equal(cropInfo(h,'plot-2').stage,2);
++const poll=beginCropTend(state,'plot-2','moth');assert.equal(poll.role,'pollen');assert.equal(poll.advance,22);assert(commitCropTend(state,poll));assert.equal(cropInfo(h,'plot-2').remaining,118);
++tickHome(h,118);assert(harvest(h,'plot-2'));assert.equal(h.fiber,1);assert.equal(h.moonSeed,1);assert.equal(h.moonLint,1);assert(!h.plotCare['plot-2']);
+ const corrupted=JSON.parse(JSON.stringify(h));corrupted.plotCare['plot-1']={plantedAt:5,crop:'lamp',petId:'brook',role:'water',advance:1000};assert(!restoreHome(corrupted).plotCare['plot-1']);
+ // Actual home terrain and path; no impossible path returns.
+ const player={x:24,z:40,y:ground(24,40)},sources=[{x:25.1,z:40.0},{x:23.0,z:40.2}],context={ground,clear:(x,z,y)=>canWalk(world,x,z,y,.30,.95)};
+diff --git a/lab/cultivar-economy-check.mjs b/lab/cultivar-economy-check.mjs
+new file mode 100644
+index 0000000..452e782
+--- /dev/null
++++ b/lab/cultivar-economy-check.mjs
+@@ -0,0 +1,36 @@
++import assert from 'node:assert/strict';
++import {newHome,restoreHome,claim,plant,harvest,tickHome,build,gather} from '../src/home.mjs';
++import {CULTIVARS,cultivarEntries,seedAmount,grantCultivarSeed,knownSpecialty} from '../src/cultivar-economy.mjs';
++import {CROPS,cropInfo,cropDuration} from '../src/crops.mjs';
++import {gatherRootSpore,restoreRootSpore} from '../src/root-hollow.mjs';
++import {gatherShadeBloom} from '../src/shade-court.mjs';
++import {gatherMoonFleece} from '../src/moonfleece.mjs';
++import {inspectSunBed,learnSunFlax} from '../src/sun-hamlet.mjs';
++import {ranchBuild,ranchAssign,tickRanch,ranchCollect} from '../src/ranch.mjs';
++import {lifeCraftPreview,craftCareKit} from '../src/life-craft.mjs';
++import {makePet} from '../src/battle.mjs';
++import {feedOwned,ITEMS,itemPreviewBoxes} from '../src/item-models.mjs';
++import {renderInventory} from '../src/inventory-view.mjs';
++import {renderCropPicker,cropPlantPreview} from '../src/homestead-view.mjs';
++import {renderFacilityUse,facilityUseView} from '../src/facility-view.mjs';
++const state={home:newHome(),party:[makePet('brook',5,'main')],box:[makePet('ember',2,'warm')],capture:5,sideFacts:{}};
++const h=state.home;assert(claim(h));h.seed=12;h.wood=12;h.stone=9;
++assert(gatherRootSpore(state));assert(!gatherRootSpore(state));assert.equal(h.seed,12);assert.equal(h.rootSpore,1);assert(h.unlocks.rootCap);
++assert(gatherShadeBloom(state));assert(gatherMoonFleece(state));assert(inspectSunBed(state,'dry'));assert(inspectSunBed(state,'shade'));assert(learnSunFlax(state));assert.equal(h.seed,12);assert.equal(h.shadeSeed,1);assert.equal(h.moonSeed,1);assert.equal(h.flaxSeed,1);
++assert(!plant(h,'plot-1','dew'));h.unlocks.dewCrop=true;assert(!plant(h,'plot-1','dew'));grantCultivarSeed(h,'dew');assert.equal(h.dewSeed,1);
++let v=cropPlantPreview(h,'plot-1','rootcap');assert.equal(v.seedLabel,'苔铃孢囊');assert(v.allowed&&v.seed===1&&v.after===0);assert(renderCropPicker(h,'plot-1','rootcap').includes('苔铃孢囊'));
++assert(plant(h,'plot-1','rootcap'));assert.equal(h.rootSpore,0);assert.equal(h.seed,12);assert(!plant(h,'plot-2','rootcap'));
++assert(plant(h,'plot-2','shade'));assert(plant(h,'plot-3','moon'));assert(plant(h,'plot-4','flax'));
++tickHome(h,149.99);assert(!harvest(h,'plot-1'));tickHome(h,.02);assert(harvest(h,'plot-1'));assert(h.rootSpore===1&&h.rootGel===1);assert(!harvest(h,'plot-1'));
++tickHome(h,52);for(const i of [2,3,4])assert(harvest(h,'plot-'+i));assert(h.shadeNectar===1&&h.moonLint===1&&h.sunLint===2);assert(h.shadeSeed===1&&h.moonSeed===1&&h.flaxSeed===1);assert.equal(h.seed,12);
++assert(plant(h,'plot-1','dew'));tickHome(h,cropDuration(h,'plot-1','dew').grow+.01);assert(harvest(h,'plot-1'));assert(h.dew===1&&h.dewSeed===1);
++assert(!craftCareKit(state));assert(ranchBuild(state,'pasture'));assert(ranchAssign(state,'pasture','warm'));for(let i=0;i<65;i++)tickRanch(state,1);const got=ranchCollect(state,'pasture');assert(got.warmDown===1&&got.fiber===1);
++assert(lifeCraftPreview(state).can);assert(renderFacilityUse(facilityUseView(state,'table')).includes('林野护理包'));
++assert(build(h,'build-1','table'));assert(craftCareKit(state));assert.equal(h.rootGel,0);assert.equal(h.warmDown,0);assert.equal(h.wildCareKit,1);
++assert(!craftCareKit(state));const p=state.party[0];p.hp=10;const use=feedOwned(state,p.id,'wildCareKit');assert(use.ok&&use.amount===42&&h.wildCareKit===0);assert(!feedOwned(state,p.id,'wildCareKit').ok);
++const old={claimed:true,seed:7,unlocks:{rootCap:true,moonFleece:true},plots:{'plot-1':10},plotKinds:{'plot-1':'moon'}};const migrated=restoreHome(old);
++assert.equal(migrated.seed,7);assert.equal(migrated.rootSpore,1);assert.equal(migrated.moonSeed,0);assert.equal(restoreHome(JSON.parse(JSON.stringify(migrated))).rootSpore,1);
++migrated.rootSpore=0;const saved=restoreHome(JSON.parse(JSON.stringify(migrated)));assert.equal(saved.rootSpore,0);assert(!plant(saved,'plot-2','rootcap'));assert.equal(saved.seed,7);
++for(const [kind,c] of cultivarEntries){assert(knownSpecialty(h,c.seed));assert(ITEMS[c.seed]);assert(itemPreviewBoxes(c.seed).length>30);if(c.product)assert(itemPreviewBoxes(c.product).length>30);}
++assert(itemPreviewBoxes('wildCareKit').length>50&&itemPreviewBoxes('warmDown').length>30);assert(renderInventory(state,'all','rootSpore').html.includes('苔铃孢囊'));
++console.log('Five distinct specialty seed lines, one-time rare sources, old save retained, active growth, unique harvest and pasture down, exact craft cost and actual 42 HP effect.');
+diff --git a/lab/greenhouse-check.mjs b/lab/greenhouse-check.mjs
+index 30f7bc8..9c6d555 100644
+--- a/lab/greenhouse-check.mjs
++++ b/lab/greenhouse-check.mjs
+@@ -6,7 +6,7 @@ import {ground,createWorld,canWalk} from '../src/world.mjs';
+ import {HUMAN_CLEARANCE} from '../src/human-scale.mjs';
+ const h=newHome();Object.assign(h,{claimed:true,wood:24,stone:20,fiber:5,seed:8});
+ assert.equal(parcelPlace(h,'greenhouse',0,0,0,GOODS).why,'locked');
+-h.unlocks.dewCrop=true;
++h.unlocks.dewCrop=true;h.dewSeed=2;
+ const a=parcelPlace(h,'greenhouse',0,0,0,GOODS);assert(a.ok);
+ assert.deepEqual([h.wood,h.stone,h.fiber],[19,16,3]);
+ const beds=parcelBeds(h,GOODS), ids=beds.map(v=>v.id);
+@@ -14,11 +14,11 @@ assert.equal(beds.length,2);assert.notEqual(ids[0],ids[1]);assert.equal(homePlot
+ assert.deepEqual(parcelSites(h,GOODS),beds);assert(plotPrompt(h,beds[0]).endsWith('可播种'));
+ assert(plant(h,ids[0],'dew'));assert(plant(h,ids[1],'star'));assert(plant(h,'plot-1','dew'));
+ assert(!plant(h,ids[0],'lamp')&&!plant(h,'parcel-99-bed-1','dew'));
+-assert.equal(cropInfo(h,ids[0]).grow,70);assert.equal(cropDuration(h,ids[1],'star').grow,63);assert.equal(cropDuration(h,ids[1],'lamp').grow,46);assert.equal(cropInfo(h,'plot-1').grow,100);
++assert.equal(cropInfo(h,ids[0]).grow,126);assert.equal(cropDuration(h,ids[1],'star').grow,63);assert.equal(cropDuration(h,ids[1],'lamp').grow,46);assert.equal(cropInfo(h,'plot-1').grow,180);
+ assert(plotPrompt(h,beds[0]).endsWith('凝露果生长中'));assert(parcelHasPlants(h,a.p));assert.equal(parcelRelocate(h,a.p.id,2,2,1,GOODS).why,'planted');assert(!parcelRemove(h,a.p.id,GOODS));
+ tickHome(h,62.9);assert.equal(plotStage(h,ids[1]),2);assert(!harvest(h,ids[1]));tickHome(h,.1);assert.equal(plotStage(h,ids[1]),3);assert(plotPrompt(h,beds[1]).endsWith('星穗花可收获'));
+-assert(harvest(h,ids[1]));assert.equal(h.seed,8);assert.equal(plotStage(h,ids[0]),2);
+-tickHome(h,7);assert.equal(plotStage(h,ids[0]),3);assert.equal(plotStage(h,'plot-1'),2);assert(harvest(h,ids[0]));assert.equal(h.dew,1);assert(!harvest(h,ids[0]));assert(!parcelHasPlants(h,a.p));
++assert(harvest(h,ids[1]));assert.equal(h.seed,10);assert.equal(plotStage(h,ids[0]),2);
++tickHome(h,63.01);assert.equal(plotStage(h,ids[0]),3);assert.equal(plotStage(h,'plot-1'),2);assert(harvest(h,ids[0]));assert.equal(h.dew,1);assert.equal(h.dewSeed,1);assert(!harvest(h,ids[0]));assert(!parcelHasPlants(h,a.p));
+ const b=parcelRelocate(h,a.p.id,2,2,1,GOODS);assert(b.ok);assert.deepEqual(parcelBeds(h,GOODS).map(p=>p.id),ids);assert.notEqual(parcelBeds(h,GOODS)[0].x,beds[0].x);
+ const pose=parcelPose(b.p,GOODS),w=createWorld(),solids=buildSolids(h,ground),placed={...w,solids:[...w.solids,...solids],homeSolids:solids};
+ for(let d=-2.8;d<=2.8;d+=.15){assert(canWalk(placed,pose.x+d,pose.z,ground(pose.x+d,pose.z),.33,HUMAN_CLEARANCE),'rotated central aisle '+d);}
+@@ -28,5 +28,5 @@ const preview=facilityPreviewBoxes('greenhouse',2);assert(preview.length>500&&pr
+ assert(plant(h,ids[0],'dew'));
+ const restored=structuredClone(h);restored.parcel=restoreParcel(restored.parcel,GOODS);
+ assert.deepEqual(restored,h);assert.equal(cropInfo(restored,ids[0]).stage,1);assert(!parcelRemove(restored,b.p.id,GOODS));
+-tickHome(restored,70);assert(harvest(restored,ids[0]));assert(parcelRemove(restored,b.p.id,GOODS));assert.deepEqual([restored.wood,restored.stone,restored.fiber],[24,20,5]);assert.equal(homePlotEntries(restored).length,4);assert(!plant(restored,ids[0],'dew'));
++tickHome(restored,126.01);assert(harvest(restored,ids[0]));assert(parcelRemove(restored,b.p.id,GOODS));assert.deepEqual([restored.wood,restored.stone,restored.fiber],[24,20,5]);assert.equal(homePlotEntries(restored).length,4);assert(!plant(restored,ids[0],'dew'));
+ console.log('Unlocked greenhouse, exact resource cost, two persistent beds, 30% faster cool crops only, no duplicate yields, occupied-bed protection, rotated walkable aisle, real models, save migration and exact refund verified.');
+diff --git a/lab/homestead-view-check.mjs b/lab/homestead-view-check.mjs
+index 67248e9..b32ee61 100644
+--- a/lab/homestead-view-check.mjs
++++ b/lab/homestead-view-check.mjs
+@@ -15,9 +15,9 @@ assert.equal(state.home.seed,2);assert(plant(state.home,'plot-1','reed'));assert
+ let current=cropInfo(state.home,'plot-1');assert(renderPlantedCrop(current).includes('约 74 秒有效探索'));assert(!renderPlantedCrop(current).includes('data-harvest'));
+ state.home.clock=74;current=cropInfo(state.home,'plot-1');assert(renderPlantedCrop(current).includes('data-harvest'));v=homeOverview(state);assert.equal(v.farm.total,4);assert.equal(v.farm.ready,1);assert.equal(v.farm.empty,3);assert(renderHomeOverview(v).includes('木材 ×2'));
+ assert(harvest(state.home,'plot-1'));assert.equal(state.home.seed,2);assert.equal(state.home.wood,5);
+-Object.assign(state.home,{wood:9,stone:9,fiber:9});state.home.unlocks.dewCrop=true;assert(parcelPlace(state.home,'greenhouse',0,0,0,GOODS).ok);
++Object.assign(state.home,{wood:9,stone:9,fiber:9});state.home.unlocks.dewCrop=true;state.home.dewSeed=1;assert(parcelPlace(state.home,'greenhouse',0,0,0,GOODS).ok);
+ v=homeOverview(state);assert.equal(v.farm.total,6);assert.equal(v.parcelUsed,4);assert(v.resources.some(r=>r.key==='dew'));assert.equal(v.garden.length,1);
+-p=cropPlantPreview(state.home,state.home.parcel.placements[0].id+'-bed-1','dew');assert(p.allowed&&p.duration.grow===70);assert(renderCropPicker(state.home,state.home.parcel.placements[0].id+'-bed-1','dew',true).includes('减少30%'));
+-state.home.seed=0;assert(!cropPlantPreview(state.home,'plot-1','star').allowed&&renderCropPicker(state.home,'plot-1','star').includes('种包不足'));
++p=cropPlantPreview(state.home,state.home.parcel.placements[0].id+'-bed-1','dew');assert(p.allowed&&p.duration.grow===126&&p.seed===1&&p.after===0);assert(renderCropPicker(state.home,state.home.parcel.placements[0].id+'-bed-1','dew',true).includes('减少30%'));
++state.home.seed=0;assert(!cropPlantPreview(state.home,'plot-1','star').allowed&&renderCropPicker(state.home,'plot-1','star').includes('缺少 常见花种包'));
+ const snapshot=JSON.stringify(state);renderHomeOverview(homeOverview(state));assert.equal(JSON.stringify(state),snapshot);
+ console.log('Actual homestead resources and parcel occupancy; no mutation on view or crop selection; precise cost, greenhouse duration and harvest passed.');
+diff --git a/lab/moonfleece-ecology-check.mjs b/lab/moonfleece-ecology-check.mjs
+index 04babdf..4b6b38e 100644
+--- a/lab/moonfleece-ecology-check.mjs
++++ b/lab/moonfleece-ecology-check.mjs
+@@ -35,15 +35,15 @@ for(const [id,route] of Object.entries(MOON_NECTAR)){
+  console.log(id,{flowers:seen.size,sips,fly,maxD,maxH});
+ }
+ let state={sideFacts:{},home:newHome()},pod=[];moonSeeds(pod,state,0,s,ground,box);assert.equal(pod.length,66);
+-assert(!availableCrop(state.home,'moon'));assert(gatherMoonFleece(state));assert.equal(state.home.seed,3);assert(!gatherMoonFleece(state));assert(availableCrop(state.home,'moon'));
+-pod=[];moonSeeds(pod,state,0,s,ground,box);assert.equal(pod.length,0);state=JSON.parse(JSON.stringify(state));delete state.home.unlocks.moonFleece;assert(restoreMoonFleece(state));assert.equal(state.home.seed,3);
+-const h=state.home;assert(claim(h));assert(plant(h,'plot-1','moon'));assert.equal(h.seed,2);h.clock=29;assert.equal(cropInfo(h,'plot-1').stage,1);h.clock=30;assert.equal(cropInfo(h,'plot-1').stage,2);h.clock=111;assert(!harvest(h,'plot-1'));h.clock=112;assert.equal(cropInfo(h,'plot-1').stage,3);assert(harvest(h,'plot-1'));assert.equal(h.seed,4);assert.equal(h.fiber,1);assert(!harvest(h,'plot-1'));
++assert(!availableCrop(state.home,'moon'));assert(gatherMoonFleece(state));assert.equal(state.home.seed,2);assert.equal(state.home.moonSeed,1);assert(!gatherMoonFleece(state));assert(availableCrop(state.home,'moon'));
++pod=[];moonSeeds(pod,state,0,s,ground,box);assert.equal(pod.length,0);state=JSON.parse(JSON.stringify(state));delete state.home.unlocks.moonFleece;assert(restoreMoonFleece(state));assert.equal(state.home.seed,2);assert.equal(state.home.moonSeed,1);
++const h=state.home;assert(claim(h));assert(plant(h,'plot-1','moon'));assert.equal(h.seed,2);assert.equal(h.moonSeed,0);h.clock=59;assert.equal(cropInfo(h,'plot-1').stage,1);h.clock=60;assert.equal(cropInfo(h,'plot-1').stage,2);h.clock=199;assert(!harvest(h,'plot-1'));h.clock=200;assert.equal(cropInfo(h,'plot-1').stage,3);assert(harvest(h,'plot-1'));assert.equal(h.seed,2);assert.equal(h.moonSeed,1);assert.equal(h.moonLint,1);assert.equal(h.fiber,1);assert(!harvest(h,'plot-1'));
+ const stages=[1,2,3].map(i=>cropPreviewBoxes('moon',i));assert(stages[0].length<stages[1].length&&stages[1].length<stages[2].length);assert(stages.every(a=>a.every(Number.isFinite)));
+ console.log('Natural seed once, save restoration, real home planting and exact yield verified.');
+ import {createCuriosity,curiosityStep,curiosityVisual,curiosityFacing} from '../src/companion-curiosity.mjs';
+ import {stepFollower,followerPose} from '../src/follower-motion.mjs';
+ import {supportHeight,stepSupportHeight} from '../src/world.mjs';
+-assert(plant(h,'plot-1','moon'));h.clock+=112;
++assert(plant(h,'plot-1','moon'));h.clock+=200;
+ const p={x:21.4,z:42,y:ground(21.4,42),yaw:Math.PI/2,walk:0};
+ const ctx={active:true,petId:'p1',outdoors:true,stand:(x,z,y)=>canWalk(world,x,z,y,.46,1.85),support:(x,z,y)=>supportHeight(world,x,z,y),stepHeight:(x,z,y)=>stepSupportHeight(world,x,z,y),space:()=>null,doorPath:()=>null};
+ for(const species of ['gloam','honeybee','brook']){
+diff --git a/lab/root-hollow-check.mjs b/lab/root-hollow-check.mjs
+index cd29f64..10f4671 100644
+--- a/lab/root-hollow-check.mjs
++++ b/lab/root-hollow-check.mjs
+@@ -46,10 +46,10 @@ for(let i=0;i<1200;i++){
+ }
+ assert.equal(stops.size,4);assert(notes.has('gather')&&notes.has('rest')&&notes.has('patrol')&&notes.has('sniff'));assert.equal(fieldStep(actor,61,.05,{x:actor.x,z:actor.z},{valid:()=>true,height:ground}).key,'notice');
+ let state={sideFacts:{},home:newHome()};assert(!availableCrop(state.home,'rootcap'));assert(markRootHollow(state));assert(!markRootHollow(state));assert.match(rootHollowJournal(state),/伏根林径/);
+-let seed=[];rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert(seed.length>0);assert(gatherRootSpore(state));assert(rootSporeSeen(state));assert.equal(state.home.seed,3);assert(!gatherRootSpore(state));assert(availableCrop(state.home,'rootcap'));
++let seed=[];rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert(seed.length>0);assert(gatherRootSpore(state));assert(rootSporeSeen(state));assert.equal(state.home.seed,2);assert.equal(state.home.rootSpore,1);assert(!gatherRootSpore(state));assert(availableCrop(state.home,'rootcap'));
+ seed=[];rootSporeModels(seed,state,0,{x:ROOT_SEED.x,z:ROOT_SEED.z},ground,box);assert.equal(seed.length,0);
+ state=JSON.parse(JSON.stringify(state));state.home=restoreHome(state.home);delete state.home.unlocks.rootCap;assert(restoreRootSpore(state));assert(availableCrop(state.home,'rootcap'));
+-assert(claim(state.home));assert(plant(state.home,'plot-2','rootcap'));assert.equal(state.home.seed,2);tickHome(state.home,73.99);assert(!harvest(state.home,'plot-2'));tickHome(state.home,.02);assert.equal(cropInfo(state.home,'plot-2').stage,3);assert(harvest(state.home,'plot-2'));assert(!harvest(state.home,'plot-2'));assert.deepEqual([state.home.seed,state.home.berry,state.home.harvestCounts.rootcap],[4,1,1]);
++assert(claim(state.home));assert(plant(state.home,'plot-2','rootcap'));assert.equal(state.home.seed,2);assert.equal(state.home.rootSpore,0);tickHome(state.home,149.99);assert(!harvest(state.home,'plot-2'));tickHome(state.home,.02);assert.equal(cropInfo(state.home,'plot-2').stage,3);assert(harvest(state.home,'plot-2'));assert(!harvest(state.home,'plot-2'));assert.deepEqual([state.home.seed,state.home.berry,state.home.harvestCounts.rootcap,state.home.rootSpore,state.home.rootGel],[2,1,1,1,1]);
+ let stages=[1,2,3].map(i=>cropPreviewBoxes('rootcap',i));assert(stages.every(v=>v.every(Number.isFinite)));assert(stages[0].length<stages[1].length&&stages[1].length<stages[2].length);
+ const env=rootEnvelope,sha=a=>createHash('sha256').update(JSON.stringify(a)).digest('hex');
+ const outside=[];for(let i=0;i<historical.boxes.length;i+=11){if(isContractBox(historical,i))continue;const b=historical.boxes.slice(i,i+11);if(!env(b[0],b[2]))outside.push(b);}
+diff --git a/lab/shade-court-exploration-check.mjs b/lab/shade-court-exploration-check.mjs
+index f554cd3..7ce7477 100644
+--- a/lab/shade-court-exploration-check.mjs
++++ b/lab/shade-court-exploration-check.mjs
+@@ -39,10 +39,10 @@ for(let i=0;i<2500;i++){
+ assert.equal(seen.size,SHADE_NECTAR[w.id].length);assert(maxMove<.045&&samples>200&&maxD<.25&&maxH<.30,JSON.stringify({seen:[...seen],samples,maxD,maxH,maxMove}));
+ const state={sideFacts:{},home:newHome(),story:{step:16},starter:'brook'},snapshot=JSON.stringify(state.story);
+ let tokens=[];shadeSeedModels(tokens,state,0,s,ground,box);assert(tokens.length>0);assert.equal(shadeCourtJournal(state),'');
+-assert(!availableCrop(state.home,'shade'));assert(gatherShadeBloom(state));assert(!gatherShadeBloom(state));assert(shadeCourtSeen(state));assert(availableCrop(state.home,'shade'));assert.equal(JSON.stringify(state.story),snapshot);assert.equal(state.home.seed,3);
++assert(!availableCrop(state.home,'shade'));assert(gatherShadeBloom(state));assert(!gatherShadeBloom(state));assert(shadeCourtSeen(state));assert(availableCrop(state.home,'shade'));assert.equal(JSON.stringify(state.story),snapshot);assert.equal(state.home.seed,2);assert.equal(state.home.shadeSeed,1);
+ tokens=[];shadeSeedModels(tokens,state,0,s,ground,box);assert.equal(tokens.length,0);assert(shadeCourtJournal(state).includes('荫铃花'));
+-const saved=JSON.parse(JSON.stringify(state));delete saved.home.unlocks.shadeBloom;assert(restoreShadeBloom(saved)&&availableCrop(saved.home,'shade'));assert.equal(saved.home.seed,3);
+-const h=saved.home;assert(claim(h)&&plant(h,'plot-1','shade'));assert.equal(h.seed,2);h.clock=103;assert(!harvest(h,'plot-1'));h.clock=104;assert.equal(cropInfo(h,'plot-1').stage,3);
+-assert(harvest(h,'plot-1')&&!harvest(h,'plot-1'));assert.deepEqual([h.seed,h.fiber,h.berry],[3,1,1]);assert.equal(JSON.stringify(saved.story),snapshot);
++const saved=JSON.parse(JSON.stringify(state));delete saved.home.unlocks.shadeBloom;assert(restoreShadeBloom(saved)&&availableCrop(saved.home,'shade'));assert.equal(saved.home.seed,2);assert.equal(saved.home.shadeSeed,1);
++const h=saved.home;assert(claim(h)&&plant(h,'plot-1','shade'));assert.equal(h.seed,2);assert.equal(h.shadeSeed,0);h.clock=194;assert(!harvest(h,'plot-1'));h.clock=195;assert.equal(cropInfo(h,'plot-1').stage,3);
++assert(harvest(h,'plot-1')&&!harvest(h,'plot-1'));assert.deepEqual([h.seed,h.fiber,h.berry,h.shadeSeed,h.shadeNectar],[2,1,1,1,1]);assert.equal(JSON.stringify(saved.story),snapshot);
+ const stages=[1,2,3].map(stage=>cropPreviewBoxes('shade',stage));assert(stages.every(a=>a.every(Number.isFinite)));assert(stages[0].length<stages[1].length&&stages[1].length<stages[2].length);
+ console.log({detourMetres:walked,routeSamples:route,roadSamples,maxStep,nectarFlowers:[...seen],samples,maxD,maxH,maxMove,seedOnce:true,homeYield:[h.seed,h.fiber,h.berry]});
+diff --git a/lab/sun-hamlet-check.mjs b/lab/sun-hamlet-check.mjs
+index 56c4048..8e007ad 100644
+--- a/lab/sun-hamlet-check.mjs
++++ b/lab/sun-hamlet-check.mjs
+@@ -19,6 +19,6 @@ for(const p of SUN_HAMLET_PEOPLE){assert(canWalk(w,p.x,p.z,ground(p.x,p.z),.33,2
+ const pet=sunHamletResidentPet(2,ground);assert(canWalk(w,pet.x,pet.z,pet.y,.45,.9));
+ for(const p of Object.values(SUN_HAMLET_SITES)){assert(w.sites.some(s=>s.id===p.id));let count=0;for(let dx=-2.8;dx<2.8;dx+=.2)for(let dz=-2.8;dz<2.8;dz+=.2){if(Math.hypot(dx,dz)>2.8)continue;const x=p.x+dx,z=p.z+dz;if(canWalk(w,x,z,ground(x,z),.33,2.3))count++;}assert(count>40);}
+ assert.deepEqual(FIELD_SPAWNS.slice(58,60),SUN_HAMLET_WILDS);assert.equal(FIELD_SPAWNS.length,FIELD_LEVELS.length);
+-const state={home:newHome(),sideFacts:{},party:[]};assert(!availableCrop(state.home,'flax'));assert(markSunHamlet(state));assert(!markSunHamlet(state));assert(inspectSunBed(state,'dry'));assert(!learnSunFlax(state));assert(inspectSunBed(state,'shade'));assert(sunHamletReady(state));assert(sunHamletGrowerLines(state).at(-1).includes('两颗'));assert(learnSunFlax(state));assert.equal(state.home.seed,4);assert(!learnSunFlax(state));assert(availableCrop(state.home,'flax'));
+-let saved=JSON.parse(JSON.stringify(state));delete saved.home.unlocks.sunFlax;saved.home=restoreHome(saved.home);assert(restoreSunFlax(saved));assert(claim(saved.home));assert(plant(saved.home,'plot-1','flax'));assert.equal(saved.home.seed,3);tickHome(saved.home,106);assert.equal(cropInfo(saved.home,'plot-1').stage,3);assert(cropYieldText('flax').includes('纤料'));const models=[];homeModels(models,saved.home,()=>6.5,{x:24,z:42},2);assert(models.length>100&&models.every(Number.isFinite));assert(harvest(saved.home,'plot-1'));assert.equal(saved.home.fiber,2);assert.equal(saved.home.seed,4);assert(!harvest(saved.home,'plot-1'));
++const state={home:newHome(),sideFacts:{},party:[]};assert(!availableCrop(state.home,'flax'));assert(markSunHamlet(state));assert(!markSunHamlet(state));assert(inspectSunBed(state,'dry'));assert(!learnSunFlax(state));assert(inspectSunBed(state,'shade'));assert(sunHamletReady(state));assert(sunHamletGrowerLines(state).at(-1).includes('一颗'));assert(learnSunFlax(state));assert.equal(state.home.seed,2);assert.equal(state.home.flaxSeed,1);assert(!learnSunFlax(state));assert(availableCrop(state.home,'flax'));
++let saved=JSON.parse(JSON.stringify(state));delete saved.home.unlocks.sunFlax;saved.home=restoreHome(saved.home);assert(restoreSunFlax(saved));assert(claim(saved.home));assert(plant(saved.home,'plot-1','flax'));assert.equal(saved.home.seed,2);assert.equal(saved.home.flaxSeed,0);tickHome(saved.home,180);assert.equal(cropInfo(saved.home,'plot-1').stage,3);assert(cropYieldText('flax').includes('纤料'));const models=[];homeModels(models,saved.home,()=>6.5,{x:24,z:42},2);assert(models.length>100&&models.every(Number.isFinite));assert(harvest(saved.home,'plot-1'));assert.equal(saved.home.fiber,1);assert.equal(saved.home.seed,2);assert.equal(saved.home.flaxSeed,1);assert.equal(saved.home.sunLint,2);assert(!harvest(saved.home,'plot-1'));
+ console.log({tiles:tiles.length,range:[lo,hi],approach:walk(SUN_HAMLET_PATHS[0]),rooms:homes.length,returnCultivar:true});
+diff --git a/src/coldworks.mjs b/src/coldworks.mjs
+index bcc7a91..083cd20 100644
+--- a/src/coldworks.mjs
++++ b/src/coldworks.mjs
+@@ -1,3 +1,4 @@
++import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
+ // 明昼城南侧：冷水不是无限资源。房间、开放式水槽和闸门都在世界中，
+ // 玩家从可见的压力和漏水判断如何修复，不用任何必需元素或额外战斗。
+ import {box,MAT} from './render.mjs';
+@@ -32,7 +33,7 @@ export function coldPartner(state){
+ }
+ // Existing completed watercourt saves inherit cultivation knowledge only,
+ // never reissue their one-time goods or experience.
+-export function restoreColdCultivar(state){if(!state.home||!coldState(state).claimed)return false;state.home.unlocks??={};const first=!state.home.unlocks.dewCrop;state.home.unlocks.dewCrop=true;return first;}
++export function restoreColdCultivar(state){if(!state.home||!coldState(state).claimed)return false;state.home.unlocks??={};const first=!state.home.unlocks.dewCrop;state.home.unlocks.dewCrop=true;migrateCultivar(state.home,'dew');return first;}
+ export function coldFlow(q){
+  const source=q?.supply??4,ratio=q?.ratio??-1,leftIn=source/2+ratio,right=source-leftIn,left=Math.max(0,leftIn-(q?.sealed?0:2));
+  return {source,leftIn,left,right,waste:leftIn-left,stable:!!q?.sealed&&left>=2&&left<=3&&right>=3&&right<=4};
+@@ -40,7 +41,7 @@ export function coldFlow(q){
+ export const coldLabel=q=>{const f=coldFlow(q);return '进水 '+f.source+' · 蓝标冷库 '+f.left+'（需2–3） · 金标水庭 '+f.right+'（需3–4）'+(f.waste?' · 漏失 '+f.waste:'');};
+ export function coldAction(state,action,value){
+  const q=coldState(state),f=coldFlow(q);
+- if(action==='keeper'){q.seen=true;if(q.stored&&!q.claimed){q.claimed=true;restoreColdCultivar(state);return {ok:true,kind:'reward',reward:{berry:4,seed:2,xp:35},lines:['这几颗最甜，你随身带上吧。剩下的给来换布的人和住在南巷的老伯。',f.right===4?'今天水庭能多开一处降温槽，冷库也不会缺水。花豆的祖母可以在这里慢慢等她。':'两路各留三格。阿蕊说库里能多放一筐药草，歇脚庭的凉水也够用。','城里的苗种要避开正午一样的光。凝露果在冷水线旁长得很好，阿蕊留了种法给你。带回家园，在农田里用花种包就能试种。她还把凝露育苗房的图纸留给你，在拓建庭院里建一间，就能让凝露果和星穗花早些成熟。','以前这里归几户商人管，后来居民也轮着来值守。现在你知道为什么轮到我时，我总要来得早一点了。']};}
++ if(action==='keeper'){q.seen=true;if(q.stored&&!q.claimed){q.claimed=true;grantCultivarSeed(state.home,'dew');restoreColdCultivar(state);return {ok:true,kind:'reward',reward:{berry:4,seed:0,xp:35},lines:['这几颗最甜，你随身带上吧。剩下的给来换布的人和住在南巷的老伯。',f.right===4?'今天水庭能多开一处降温槽，冷库也不会缺水。花豆的祖母可以在这里慢慢等她。':'两路各留三格。阿蕊说库里能多放一筐药草，歇脚庭的凉水也够用。','城里的苗种要避开正午一样的光。凝露果在冷水线旁长得很好，阿蕊留了种法给你。这份凝露果籽只赠予一次，带回家园种下，成熟时保留自己的种籽。她还把凝露育苗房的图纸留给你，在拓建庭院里建一间，就能让凝露果和星穗花早些成熟。','以前这里归几户商人管，后来居民也轮着来值守。现在你知道为什么轮到我时，我总要来得早一点了。']};}
+  return {ok:true,kind:'talk',lines:q.claimed?['凝露果的种法和凝露育苗房图纸已经记进你的家园，可以试试在拓建庭院建造。','库房已经凉下来了，来往的居民会在池边休息。','城不必等到夜晚才休息；水庭让我们自己安排一天。']:['这座城没有夜色，鲜果和药草不能在太阳下放太久。老库的冷水分给商铺和居民歇脚庭，今早左库的水突然变少了。','供水不够时，别急着把进水推到最大。库内的石片吃不消太大的压力。西侧是供水，东侧是分流台，工具匣也在东边。','如果你愿意，帮我到庭里看一眼。你看左边苗架，那些凝露果幼芽在等凉水。我等阿蕊把两筐灯果搬进去。']};}
+  if(action==='hint'){q.seen=true;return {ok:true,kind:'talk',lines:['凉井水庭 · 今日值守：季禾、阿蕊。左库保鲜，右庭供居民歇脚。','水井不是用来取饮水的。两条水线上都必须保持安全压力。']};}
+  if(action==='gasket'){if(q.repair==='water'||q.repair==='grass')return {ok:false,text:'备用密封环留给下次维修，旧环已经复位。'};if(q.gasket)return {ok:false,text:'备用密封环已经取走。'};q.seen=q.gasket=true;return {ok:true,kind:'gasket',text:'木匣里有尺寸合适的软木密封环。沿西侧水槽检查漏水点。'};}
+@@ -67,7 +68,7 @@ export function coldAction(state,action,value){
+  return {ok:false,text:'这里没有需要操作的部件。'};
+ }
+ export function coldJournal(state){const q=coldState(state);if(!q.seen)return '';
+- return '<article class="quest-choice"><b>'+P.n+'</b><small class="quest-badge">'+(q.claimed?'今日的鲜果已入库':q.stored?'返回季禾身边':q.open?'冷库开放':q.sealed?'管路已补好':q.gasket?'已取密封环':'冷水漏失')+'</small><p>'+(q.claimed?'两条水线稳定；'+(coldFlow(q).right===4?'公共歇脚庭多留一格水。':'冷库和公共水庭各留三格。')+' 已学会凝露果的栽培方法；回家可用花种包种植。冷架可自由参观。':q.open?'到后庭冷库看阿蕊收果。':coldLabel(q)+'。西边供水、东边分流、南端双水位计。')+'</p></article>';
++ return '<article class="quest-choice"><b>'+P.n+'</b><small class="quest-badge">'+(q.claimed?'今日的鲜果已入库':q.stored?'返回季禾身边':q.open?'冷库开放':q.sealed?'管路已补好':q.gasket?'已取密封环':'冷水漏失')+'</small><p>'+(q.claimed?'两条水线稳定；'+(coldFlow(q).right===4?'公共歇脚庭多留一格水。':'冷库和公共水庭各留三格。')+' 已学会凝露果的栽培方法；回家可用专属凝露果籽种植，成熟后保留种源。冷架可自由参观。':q.open?'到后庭冷库看阿蕊收果。':coldLabel(q)+'。西边供水、东边分流、南端双水位计。')+'</p></article>';
+ }
+ export function coldSolids(q){return q?.open?[]:[{x:P.x,z:P.gateZ,sx:3.6,sz:.35,y:P.base,h:3.3,landmark:true}];}
+ // Sites are readable only from their own room, not through masonry.
+diff --git a/src/crops.mjs b/src/crops.mjs
+index 35794a7..9db4c4e 100644
+--- a/src/crops.mjs
++++ b/src/crops.mjs
+@@ -1,3 +1,4 @@
++import {CULTIVARS,LIFE_MATERIALS} from './cultivar-economy.mjs';
+ import {rootCapPlant} from './root-hollow.mjs';
+ import {shadeBloomPlant} from './shade-court.mjs';
+ // Three common regional crops and a discovered cultivar. A seed packet
+@@ -8,15 +9,15 @@ export const CROPS=Object.freeze({
+  lamp:{n:'灯芯果',role:'伙伴照料',sprout:18,grow:46,yield:{berry:2,seed:1},intro:'暮铃镇的甜果。成熟后可喂伙伴，也能在野外结伴。',colors:['#648654','#a2b770','#e4a26c']},
+  reed:{n:'晴枝藤',role:'木材',sprout:26,grow:74,yield:{wood:2,seed:1},intro:'晴原居民晒干藤枝来编棚。留出一截苗，枝条可用作建造材料。',colors:['#778e52','#afba68','#b79a64']},
+  star:{n:'星穗花',role:'留种',sprout:34,grow:90,yield:{seed:3},intro:'夜驿耐阴的结籽花。让种圃长久自给，下一趟旅行回来就能留种。',colors:['#5f987e','#94bcb0','#e2cfea']},
+- dew:{n:'凝露果',role:'精纯补给',unlock:'dewCrop',sprout:36,grow:100,yield:{dew:1,seed:1},intro:'明昼城水庭培育的耐热凉果。枝叶下贮着清甜汁液，一颗可为伙伴恢复最多30生命。',colors:['#518f86','#a7cfc3','#8bd7e7']},
+- moon:{n:'月绒花',role:'留种与织造',unlock:'moonFleece',sprout:30,grow:112,yield:{fiber:1,seed:2},intro:'绒灯西林的浅色夜花。灯蛾在花间采集花蜜，成熟后可留下花种与少量绒纤。',colors:['#577e75','#acd2b8','#e4d79d']},
+- flax:{n:'晴绒穗',role:'织造纤料',unlock:'sunFlax',sprout:29,grow:106,yield:{fiber:2,seed:1},intro:'晴穗村的耐晒纤维植物，幼苗要遮荫，成熟后蓬松的穗絮可用来编织。',colors:['#728c65','#aab985','#e4cc92']},
+- rootcap:{n:'苔铃菌',role:'留种与伙伴照料',unlock:'rootCap',sprout:28,grow:74,yield:{berry:1,seed:2},intro:'伏根林径潮湿树根间的可食菌。菌缘成熟后留下甜菌与两个孢囊，适合在旅行途中留种。',colors:['#647c54','#d8c9a7','#d9a65f']},
+- shade:{n:'荫铃花',role:'纤料与伙伴照料',unlock:'shadeBloom',sprout:33,grow:104,yield:{fiber:1,berry:1,seed:1},intro:'背光石庭的垂铃花，冷色花瓣下藏着金黄种芯；成熟时留下可织的纤毛和供伙伴食用的甜籽。',colors:['#668877','#b9bac8','#d2b985']}
++ dew:{n:'凝露果',role:'精纯补给',unlock:'dewCrop',sprout:CULTIVARS.dew.sprout,grow:CULTIVARS.dew.duration,yield:{dew:1,dewSeed:1},intro:'明昼城水庭培育的耐热凉果。枝叶下贮着清甜汁液，一颗可为伙伴恢复最多30生命。',colors:['#518f86','#a7cfc3','#8bd7e7']},
++ moon:{n:'月绒花',role:'留种与织造',unlock:'moonFleece',sprout:CULTIVARS.moon.sprout,grow:CULTIVARS.moon.duration,yield:{fiber:1,moonSeed:1,moonLint:1},intro:'绒灯西林的浅色夜花。灯蛾在花间采集花蜜，成熟后可留下专属落籽和月绒纤丝。',colors:['#577e75','#acd2b8','#e4d79d']},
++ flax:{n:'晴绒穗',role:'织造纤料',unlock:'sunFlax',sprout:CULTIVARS.flax.sprout,grow:CULTIVARS.flax.duration,yield:{fiber:1,flaxSeed:1,sunLint:2},intro:'晴穗村的耐晒纤维植物，幼苗要遮荫，成熟后可留下专属种籽与晴绒细纤。',colors:['#728c65','#aab985','#e4cc92']},
++ rootcap:{n:'苔铃菌',role:'留种与伙伴照料',unlock:'rootCap',sprout:CULTIVARS.rootcap.sprout,grow:CULTIVARS.rootcap.duration,yield:{berry:1,rootSpore:1,rootGel:1},intro:'伏根林径潮湿树根间的可食菌。菌缘成熟后留下苔铃菌髓、一个专属孢囊与少量果实。',colors:['#647c54','#d8c9a7','#d9a65f']},
++ shade:{n:'荫铃花',role:'纤料与伙伴照料',unlock:'shadeBloom',sprout:CULTIVARS.shade.sprout,grow:CULTIVARS.shade.duration,yield:{fiber:1,berry:1,shadeSeed:1,shadeNectar:1},intro:'背光石庭的垂铃花，冷色花瓣下藏着金黄种芯；成熟时留下专属种籽、荫铃花露与少量通用纤果。',colors:['#668877','#b9bac8','#d2b985']}
+ });
+ const names={berry:'灯果',wood:'木材',seed:'花种',dew:'凝露果',fiber:'纤料'};
+ export const availableCrop=(h,k)=>Object.hasOwn(CROPS,k)&&(!CROPS[k].unlock||!!h?.unlocks?.[CROPS[k].unlock]);
+-export const cropYieldText=(kind)=>Object.entries((CROPS[kind]||CROPS.lamp).yield).map(([k,v])=>names[k]+' ×'+v).join('、');
++export const cropYieldText=(kind)=>Object.entries((CROPS[kind]||CROPS.lamp).yield).map(([k,v])=>(names[k]||LIFE_MATERIALS[k]?.name||k)+' ×'+v).join('、');
+ // Stable bed identity follows its building, never its current grid cell.
+ export function greenhouseBed(h,id){
+  return !!h?.parcel?.placements?.some(p=>p.kind==='greenhouse'&&(id===p.id+'-bed-1'||id===p.id+'-bed-2'));
+diff --git a/src/cultivar-economy.mjs b/src/cultivar-economy.mjs
+new file mode 100644
+index 0000000..64cf3cc
+--- /dev/null
++++ b/src/cultivar-economy.mjs
+@@ -0,0 +1,49 @@
++// Specialty seeds are distinct from common seed packets. Each discovered
++// cultivar can sustain its own line by returning one seed at harvest;
++// ordinary combat, shops and basic resource nodes do not generate it.
++export const CULTIVARS=Object.freeze({
++ rootcap:Object.freeze({unlock:'rootCap',seed:'rootSpore',seedName:'苔铃孢囊',product:'rootGel',productName:'苔铃菌髓',color:'#bf9a71',source:'伏根林径湿润老树根的自然落孢囊',duration:150,sprout:45}),
++ shade:Object.freeze({unlock:'shadeBloom',seed:'shadeSeed',seedName:'荫铃花籽',product:'shadeNectar',productName:'荫铃花露',color:'#90a9cf',source:'背光石庭裂岩下的落籽',duration:195,sprout:58}),
++ moon:Object.freeze({unlock:'moonFleece',seed:'moonSeed',seedName:'月绒花籽',product:'moonLint',productName:'月绒纤丝',color:'#b4d1c6',source:'绒灯西林月绒花洼的自然落籽',duration:200,sprout:60}),
++ flax:Object.freeze({unlock:'sunFlax',seed:'flaxSeed',seedName:'晴绒穗籽',product:'sunLint',productName:'晴绒细纤',color:'#d4b382',source:'晴穗村实地观察两种苗床后，由种植人分享',duration:180,sprout:54}),
++ dew:Object.freeze({unlock:'dewCrop',seed:'dewSeed',seedName:'凝露果籽',product:null,productName:'凝露果',color:'#8bd4ce',source:'明昼城凉井水庭完成真实支线后，由育苗人赠予',duration:180,sprout:55})
++});
++export const cultivarEntries=Object.entries(CULTIVARS);
++export const LIFE_MATERIALS=Object.freeze(Object.fromEntries(cultivarEntries.flatMap(([kind,q])=>[
++ [q.seed,{kind,name:q.seedName,group:'materials',color:q.color,desc:'从'+q.source+'获得的专属种源。普通花种不能替代，成熟后保留一份种源。'}],
++ ...(q.product?[[q.product,{kind,name:q.productName,group:'materials',color:q.color,desc:'培育'+q.seedName.replace(/籽$|孢囊$/,'')+'后的生活特产，普通战斗不会掉落。'}]]:[])
++])));
++const quantity=n=>Math.max(0,Math.floor(Number(n)||0));
++export const cultivarFields=Object.keys(LIFE_MATERIALS);
++export const initialCultivarFields=()=>Object.fromEntries(cultivarFields.map(k=>[k,0]));
++export const seedKey=kind=>CULTIVARS[kind]?.seed||'seed';
++export const seedName=kind=>CULTIVARS[kind]?.seedName||'常见花种包';
++export const seedAmount=(h,kind)=>quantity(h?.[seedKey(kind)]);
++export function takeSeed(h,kind){
++ const k=seedKey(kind);if(seedAmount(h,kind)<1)return false;h[k]--;return true;
++}
++export function grantCultivarSeed(h,kind,n=1){
++ const q=CULTIVARS[kind];if(!h||!q||!Number.isSafeInteger(n)||n<1)return false;
++ h.cultivarGranted??={};h.cultivarGranted[kind]=true;h[q.seed]=quantity(h[q.seed])+n;return true;
++}
++export function migrateCultivar(h,kind){
++ const q=CULTIVARS[kind];if(!h||!q||!h.cultivarLegacy||!h.unlocks?.[q.unlock]||h.cultivarGranted?.[kind])return false;
++ // A plant already growing will return its actual own seed at harvest.
++ // Do not erase a player's previously learned cultivar or give repeated
++ // migration gifts whenever they reopen the save.
++ h.cultivarGranted??={};h.cultivarGranted[kind]=true;
++ const planted=Object.entries(h.plotKinds||{}).some(([id,k])=>k===kind&&Number.isFinite(h.plots?.[id]));
++ if(!planted&&seedAmount(h,kind)===0)h[q.seed]=1;return true;
++}
++export function restoreCultivarInventory(h,old){
++ const legacy=!!old&&old.cultivarVersion!==1;h.cultivarVersion=1;
++ h.cultivarLegacy=legacy||old?.cultivarLegacy===true;
++ h.cultivarGranted=old?.cultivarGranted&&typeof old.cultivarGranted==='object'&&!Array.isArray(old.cultivarGranted)?{...old.cultivarGranted}:{};
++ for(const k of cultivarFields)h[k]=quantity(h[k]);
++ for(const [kind] of cultivarEntries)migrateCultivar(h,kind);
++ return h;
++}
++export function knownSpecialty(h,key){
++ const q=LIFE_MATERIALS[key],c=q&&CULTIVARS[q.kind];
++ return !!q&&(quantity(h?.[key])>0||!!h?.unlocks?.[c.unlock]);
++}
+diff --git a/src/facility-view.mjs b/src/facility-view.mjs
+index 9d7638e..c53b30f 100644
+--- a/src/facility-view.mjs
++++ b/src/facility-view.mjs
+@@ -1,3 +1,4 @@
++import {lifeCraftPreview} from './life-craft.mjs';
+ // One physical-facility presentation shared by the fixed stone pads and
+ // player-arranged terrace. This is a read-only forecast; build(), remove()
+ // and craftCapture() remain the state mutation authority.
+@@ -21,7 +22,7 @@ export function facilityUseView(state,kind,{rot=0,slot=null,petNames={}}={}){
+  const h=state.home||{},rest=recover[kind]||0,work=kind==='table'||kind==='waystation',capture=Number(state.capture)||0;
+  const pets=(state.party||[]).map((p,i)=>{const hp=Number(p.hp)||0,max=Number(p.maxHp)||hp;return {species:p.species,name:petNames[p.species]||p.species,index:i+1,hp,max,after:rest?Math.min(max,hp+rest):hp};});
+  const craftCost=costRows(h,{wood:1,stone:1}),craftReason=capture>=12?'捕捉器已达制作上限':craftCost.some(r=>r.after<0)?'木材或石料不足':'可制作';
+- return {kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
++ return {lifeCraft:work?lifeCraftPreview(state):null,kind,rot,slot,name:g.n,desc:g.desc,role:role(kind),resources:homesteadResources(state),rest,work,pets,capture,craftCost,craftReason,canCraft:work&&craftReason==='可制作',refund:costRows(h,g.need),hasRest:!!rest,hasInjury:pets.some(p=>p.after>p.hp)};
+ }
+ function materialRows(cost,{refund=false}={}){
+  return '<div class="facility-materials">'+cost.map(r=>'<div class="facility-material '+(!refund&&r.after<0?'short':'')+'"><span data-home-item-art="'+r.key+'" aria-hidden="true"></span><div><b>'+r.name+' '+(refund?'+':'×')+r.need+'</b><small>'+(refund?'现有 '+r.amount+' → '+(r.amount+r.need):'现有 '+r.amount+(r.after>=0?' → '+r.after:' · 还差 '+(-r.after)))+'</small></div></div>').join('')+'</div>';
+@@ -34,9 +35,10 @@ export function renderBuildSlot(v){
+ export function renderFacilityUse(v){
+  const rest=v.hasRest?'<section class="facility-operation"><div class="facility-section-head"><h3>让伙伴歇息</h3><span>免费 · '+(v.rest===Infinity?'完全恢复':'最多恢复 '+v.rest+' 生命')+'</span></div><div class="facility-pet-list">'+v.pets.map(p=>'<article class="facility-pet"><span data-home-pet-art="'+esc(p.species)+'" aria-hidden="true"></span><div><b>'+esc(p.name)+' <small>· 随行 '+p.index+'</small></b><div class="facility-pet-track"><i style="width:'+(p.max?100*p.hp/p.max:0)+'%"></i><em style="width:'+(p.max?100*(p.after-p.hp)/p.max:0)+'%"></em></div><small>'+p.hp+' / '+p.max+' → '+p.after+' / '+p.max+'</small></div><strong>'+(p.after>p.hp?'+'+(p.after-p.hp):'已满')+'</strong></article>').join('')+'</div><button class="home-primary" id="parcelRest" data-use-build="rest" '+(!v.hasInjury?'disabled':'')+'>'+(v.hasInjury?'休息伙伴 · 免费':'随行伙伴已是满血')+'</button></section>':'';
+  const work=v.work?'<section class="facility-operation"><div class="facility-section-head"><h3>制作捕捉器</h3><span class="facility-state '+(!v.canCraft?'blocked':'')+'">'+esc(v.craftReason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="capture" aria-hidden="true"></span><div><b>捕捉器 +1</b><small>持有 '+v.capture+(v.canCraft?' → '+(v.capture+1):'')+' · 制作上限 12</small></div></div>'+materialRows(v.craftCost)+'<button class="home-primary" id="parcelCraft" data-use-build="craft" '+(!v.canCraft?'disabled':'')+'>确认制作 1 枚</button></section>':'';
++ const life=v.lifeCraft?'<section class="facility-operation"><div class="facility-section-head"><h3>生活特产制造 · 林野护理包</h3><span class="facility-state '+(!v.lifeCraft.can?'blocked':'')+'">'+esc(v.lifeCraft.reason)+'</span></div><div class="facility-craft-product"><span data-home-item-art="wildCareKit" aria-hidden="true"></span><div><b>林野护理包 +1</b><small>非战斗恢复 42 生命 · 持有 '+v.lifeCraft.amount+'</small></div></div><div class="facility-materials">'+v.lifeCraft.cost.map(c=>'<div class="facility-material '+(c.amount<c.need?'short':'')+'"><span data-home-item-art="'+esc(c.key)+'" aria-hidden="true"></span><div><b>'+esc(c.name)+' ×'+c.need+'</b><small>持有 '+c.amount+(c.amount>=c.need?' → '+(c.amount-c.need):' · 还差 '+(c.need-c.amount))+' · '+esc(c.source)+'</small></div></div>').join('')+'</div><button class="home-primary" id="lifeCareCraft" '+(v.lifeCraft.can?'':'disabled')+'>制作护理包</button><p class="home-note">两种材料来自种植与牧作，不是普通战斗掉落。</p></section>':'';
+  const observe=!rest&&!work?'<section class="facility-operation"><h3>院落陈设</h3><p>'+esc(v.desc)+'</p><button id="parcelObserve" data-use-build="observe">'+(v.kind==='shellChime'?'轻碰风铃':'欣赏设施')+'</button></section>':'';
+  const maintenance=v.slot?'<section class="facility-maintenance"><div><h3>拆除设施</h3><p>空出当前石板，返还全部建造材料。</p></div>'+materialRows(v.refund,{refund:true})+'<button data-remove-build>拆除并返还材料</button></section>':'<p class="home-note">如需移动、转向或拆除，请回到庭院规划台。</p>';
+- return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · '+(v.slot?'基础院落':'拓建庭院')+' · 已建造设施</small><h2>'+esc(v.name)+'</h2><p>'+esc(v.desc)+'</p></div><span>'+esc(v.role)+'</span></header><div class="facility-use-workspace"><section class="facility-existing">'+hero(v)+'<p>你亲手建造的设施。使用或欣赏之后，可以继续旅行。</p></section><div class="facility-operation-list">'+rest+work+observe+'</div></div>'+maintenance+'</div>';
++ return '<div class="homestead-ledger facility-ledger">'+renderHomeResources(v.resources)+'<header class="facility-heading"><div><small>暮铃 · '+(v.slot?'基础院落':'拓建庭院')+' · 已建造设施</small><h2>'+esc(v.name)+'</h2><p>'+esc(v.desc)+'</p></div><span>'+esc(v.role)+'</span></header><div class="facility-use-workspace"><section class="facility-existing">'+hero(v)+'<p>你亲手建造的设施。使用或欣赏之后，可以继续旅行。</p></section><div class="facility-operation-list">'+rest+work+life+observe+'</div></div>'+maintenance+'</div>';
+ }
+ export function restAtFacility(state,kind){
+  const n=recover[kind];if(!n)return false;for(const p of state.party||[])p.hp=Math.min(p.maxHp,p.hp+n);return true;
+diff --git a/src/home.mjs b/src/home.mjs
+index c53c47d..1e6b932 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -1,3 +1,4 @@
++import {initialCultivarFields,restoreCultivarInventory,seedAmount,takeSeed} from './cultivar-economy.mjs';
+ import {STARTER_FURNITURE,STARTER_PAD_LIFT,STARTER_LANTERN_LIGHT,starterFurnitureSolids,starterFurniture} from './home-starting-furniture.mjs';
+ import {ECOTONE_NODE} from './sun-ecotone.mjs';
+ import {VALLEY_RESOURCE} from './sand-valley.mjs';
+@@ -34,14 +35,14 @@ export const GOODS={
+  waystation:{n:'旅人协作工棚',parcelOnly:true,footprint:[2,2],need:{wood:6,stone:3,fiber:2},desc:'开放式旅伴工棚，既能让整个队伍歇息，也可制作捕捉器。占四格拓建庭院，使用牧栏纤绒。',size:[5.3,5.1]},
+  table:{n:'手作工作台',need:{wood:3,stone:1},desc:'用少量木材和矿石制作捕捉器。',size:[1.7,1.1]}
+ };
+-export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{}});
++export const newHome=()=>({claimed:false,clock:0,wood:3,stone:2,seed:2,berry:0,dew:0,fiber:0,warmDown:0,wildCareKit:0,plots:{},plotKinds:{},plotCare:{},harvestCounts:{},builds:{},nodes:{},unlocks:{},cultivarVersion:1,cultivarLegacy:false,cultivarGranted:{},...initialCultivarFields()});
+ // Preserve valid older save content and provide missing legacy collections.
+ export function restoreHome(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return newHome();
+  const defaults=newHome(),h={...defaults,...raw};
+- for(const k of ['clock','wood','stone','seed','berry','dew','fiber'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
++ for(const k of ['clock','wood','stone','seed','berry','dew','fiber','warmDown','wildCareKit'])h[k]=Number.isFinite(h[k])&&h[k]>=0?h[k]:defaults[k];
+  for(const k of ['plots','plotKinds','plotCare','harvestCounts','builds','nodes','unlocks'])if(!h[k]||typeof h[k]!=='object'||Array.isArray(h[k]))h[k]={};
+- h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
++ restoreCultivarInventory(h,raw);h.claimed=!!h.claimed;for(const id of Object.keys(h.plotCare))if(!cropInfo(h,id).care)delete h.plotCare[id];return h;
+ }
+ export function claim(h){if(h.claimed)return false;h.claimed=true;return true;}
+ export function gather(h,node){let prev=h.nodes[node.id];if(prev!==undefined&&h.clock-prev<100)return false;h.nodes[node.id]=h.clock;h[node.type]+=nodeAmount(node.type);return true;}
+@@ -50,8 +51,8 @@ export const plotStage=(h,id)=>cropInfo(h,id).stage;
+ export function plotPrompt(h,p){const c=cropInfo(h,p.id);return p.n+' · '+(!h?.claimed?'待领取':c.stage===0?'可播种':c.stage===3?c.n+'可收获':c.n+'生长中');}
+ export const homePlotEntries=h=>[...PLOTS,...parcelBeds(h,GOODS)];
+ export function plant(h,id,kind='lamp'){
+- if(!h.claimed||!homePlotEntries(h).some(p=>p.id===id)||!availableCrop(h,kind)||plotStage(h,id)!==0||h.seed<1)return false;
+- h.seed--;h.plots[id]=h.clock;h.plotKinds??={};h.plotKinds[id]=kind;if(h.plotCare)delete h.plotCare[id];return true;
++ if(!h.claimed||!homePlotEntries(h).some(p=>p.id===id)||!availableCrop(h,kind)||plotStage(h,id)!==0||seedAmount(h,kind)<1)return false;
++ if(!takeSeed(h,kind))return false;h.plots[id]=h.clock;h.plotKinds??={};h.plotKinds[id]=kind;if(h.plotCare)delete h.plotCare[id];return true;
+ }
+ export function harvest(h,id){
+  if(!h.claimed||!homePlotEntries(h).some(p=>p.id===id)||plotStage(h,id)!==3)return false;
+diff --git a/src/homestead-view.mjs b/src/homestead-view.mjs
+index c70625a..12ca41f 100644
+--- a/src/homestead-view.mjs
++++ b/src/homestead-view.mjs
+@@ -1,3 +1,4 @@
++import {CULTIVARS,LIFE_MATERIALS,seedAmount,seedName,knownSpecialty} from './cultivar-economy.mjs';
+ // A read-only view of the player's actual home. The world remains the place
+ // where seeds are planted, crops harvested and facilities used. No new
+ // remotely-triggered production, offline rewards or repetitive chores.
+@@ -52,15 +53,15 @@ export function renderHomeOverview(v){
+ // Costs and growth preview use the same real crop/plot rules as plant().
+ export function cropPlantPreview(h,id,selection){
+  const choices=Object.keys(CROPS).filter(k=>availableCrop(h,k));
+- const key=choices.includes(selection)?selection:choices[0]||null,c=key&&CROPS[key],exists=homePlotEntries(structuredClone(h||{})).some(p=>p.id===id),info=cropInfo(h,id),seed=safeN(h?.seed);
++ const key=choices.includes(selection)?selection:choices[0]||null,c=key&&CROPS[key],exists=homePlotEntries(structuredClone(h||{})).some(p=>p.id===id),info=cropInfo(h,id),seed=seedAmount(h,key),seedLabel=seedName(key);
+  const allowed=!!(h?.claimed&&exists&&c&&info.stage===0&&seed>=1);
+- return {choices,key,c,seed,allowed,after:allowed?seed-1:seed,duration:c?cropDuration(h,id,key):null,reason:!h?.claimed?'先领取家园':!exists?'这块农田不可用':info.stage!==0?'已有作物':seed===0?'种包不足':'',info};
++ return {choices,key,c,seed,seedLabel,allowed,after:allowed?seed-1:seed,duration:c?cropDuration(h,id,key):null,reason:!h?.claimed?'先领取家园':!exists?'这块农田不可用':info.stage!==0?'已有作物':seed===0?'缺少 '+seedLabel:'',info};
+ }
+ export function renderCropPicker(h,id,selection,greenhouse=false){
+  const v=cropPlantPreview(h,id,selection),c=v.c;
+  if(!c)return '<div class="crop-empty-state">暂无已学习的作物。</div>';
+- const cards=v.choices.map(k=>{const q=CROPS[k],d=cropDuration(h,id,k);return '<button class="crop-choice" data-crop-select="'+k+'" aria-pressed="'+(k===v.key)+'"><span class="crop-choice-art" data-home-crop-art="'+k+'" data-stage="3"></span><span class="crop-choice-copy"><b>'+q.n+'</b><small>'+q.role+' · '+d.grow+' 秒探索</small></span></button>';}).join('');
+- return '<div class="home-crop-picker"><div class="crop-picker-head"><div><small>空闲种植床</small><h2>选择要种下的作物</h2></div><span>花种 '+v.seed+' 份</span></div><div class="crop-picker-layout"><div class="crop-choice-grid" role="group" aria-label="已学作物">'+cards+'</div><section class="crop-plant-detail" aria-label="播种预览"><div class="crop-preview-header"><span>'+c.role+'</span><small>成熟预览</small></div><div class="crop-hero"><span data-home-crop-art="'+v.key+'" data-stage="3" data-hero="true"></span></div><h3>'+c.n+'</h3><p>'+c.intro+'</p><div class="crop-forecast"><span><small>种包消耗</small><b>'+v.seed+(v.allowed?' → '+v.after:'')+'</b></span><span><small>约需有效探索</small><b>'+v.duration.grow+' 秒</b></span></div><div class="crop-return"><small>成熟收获</small><b>'+cropYieldText(v.key)+'</b></div>'+(v.duration.sheltered?'<p class="crop-climate-note">凝露育苗房 · 生长用时减少30%，产量不变。</p>':'')+'<button class="primary home-primary" data-plant="'+v.key+'" '+(v.allowed?'':'disabled')+'>'+(v.allowed?'播种 '+c.n+' · 花种 1 份':esc(v.reason||'不可播种'))+'</button></section></div><p class="home-note">探索自然推进生长。选择作物只预览，不消耗花种；确认播种后可出发旅行。</p></div>';
++ const cards=v.choices.map(k=>{const q=CROPS[k],d=cropDuration(h,id,k);return '<button class="crop-choice" data-crop-select="'+k+'" aria-pressed="'+(k===v.key)+'"><span class="crop-choice-art" data-home-crop-art="'+k+'" data-stage="3"></span><span class="crop-choice-copy"><b>'+q.n+'</b><small>'+q.role+' · '+d.grow+' 秒探索 · 种源 '+seedAmount(h,k)+'</small></span></button>';}).join('');
++ return '<div class="home-crop-picker"><div class="crop-picker-head"><div><small>空闲种植床</small><h2>选择要种下的作物</h2></div><span>所选种源 '+v.seed+' 份</span></div><div class="crop-picker-layout"><div class="crop-choice-grid" role="group" aria-label="已学作物">'+cards+'</div><section class="crop-plant-detail" aria-label="播种预览"><div class="crop-preview-header"><span>'+c.role+'</span><small>成熟预览</small></div><div class="crop-hero"><span data-home-crop-art="'+v.key+'" data-stage="3" data-hero="true"></span></div><h3>'+c.n+'</h3><p>'+c.intro+'</p>'+(CULTIVARS[v.key]?'<p class="crop-climate-note">种源：'+esc(CULTIVARS[v.key].source)+'。普通花种不能代替。</p>':'')+'<div class="crop-forecast"><span><small>'+esc(v.seedLabel)+'</small><b>'+v.seed+(v.allowed?' → '+v.after:'')+'</b></span><span><small>约需有效探索</small><b>'+v.duration.grow+' 秒</b></span></div><div class="crop-return"><small>成熟收获</small><b>'+cropYieldText(v.key)+'</b></div>'+(v.duration.sheltered?'<p class="crop-climate-note">凝露育苗房 · 生长用时减少30%，产量不变。</p>':'')+'<button class="primary home-primary" data-plant="'+v.key+'" '+(v.allowed?'':'disabled')+'>'+(v.allowed?'播种 '+c.n+' · '+v.seedLabel+' 1 份':esc(v.reason||'不可播种'))+'</button></section></div><p class="home-note">探索自然推进生长。特色品种需对应种源，成熟后保留一份原种。确认播种后可出发旅行。</p></div>';
+ }
+ export function renderPlantedCrop(info){
+  const s=info.stage,ready=s===3,stage=ready?'已成熟':info.kind==='rootcap'?(s===1?'菌丝萌发':'菌帽生长'):(s===1?'发芽':'长叶开花'),progress=Math.min(100,Math.round(info.elapsed/info.grow*100));
+diff --git a/src/inventory-art.mjs b/src/inventory-art.mjs
+index 71674b8..4c5e880 100644
+--- a/src/inventory-art.mjs
++++ b/src/inventory-art.mjs
+@@ -3,6 +3,7 @@
+ // These higher-detail illustrations don't silently replace shelf meshes.
+ import {box} from './render.mjs';
+ import {itemPreviewBoxes} from './item-models.mjs';
++import {LIFE_MATERIALS} from './cultivar-economy.mjs';
+ import {facetTag,hullTag} from './faceted-geometry.mjs';
+ const F=facetTag(0),H=hullTag(0);
+ export function inventoryArtBoxes(kind){
+@@ -46,6 +47,42 @@ export function inventoryArtBoxes(kind){
+   for(const [x,y,z] of [[-.11,.045,0],[-.11,.119,.015],[.16,.194,.06]]){
+    B(x,y,z,.32,.078,.32,'#cca36a',0,F);B(x,y+.045,z,.262,.022,.262,'#e9ce99',0,F);B(x,y+.055,z,.11,.019,.11,'#819e86',.785,F);
+   }
++ }else if(kind==='rootSpore'){
++  // The actual bronze-brown spore capsule from a damp root, protected by
++  // waxed linen. Front-facing botanical impression rather than a blank box.
++  B(0,.055,0,.38,.10,.34,'#a27a52',0,F);B(0,.245,0,.45,.32,.39,'#d5ba8d',0,H);
++  B(0,.375,0,.31,.145,.29,'#a2784e',0,F);B(0,.455,0,.35,.075,.30,'#c49d65',0,F);
++  B(0,.25,.185,.27,.19,.025,'#e8d9b6',0,F);
++  B(0,.272,.205,.15,.065,.02,'#b9864e',0,H);B(0,.214,.206,.046,.075,.02,'#8c7954',0,F);
++  for(const x of [-.052,.052])B(x,.295,.213,.025,.025,.015,'#e7c58a',0,F);
++ }else if(LIFE_MATERIALS[kind]&&kind.endsWith('Seed')){
++  const q=LIFE_MATERIALS[kind],cl=q.color;
++  B(0,.22,0,.47,.40,.31,'#d5c39b',0,H);B(0,.432,0,.37,.09,.27,'#a58a61',0,F);
++  B(0,.478,0,.41,.042,.29,cl,0,F);B(0,.254,.16,.29,.23,.028,'#eddfc3',0,F);
++  B(0,.256,.181,.039,.14,.019,'#66856f',0,F);
++  if(kind==='shadeSeed'){for(const x of [-.062,.062])B(x,.299,.19,.115,.073,.024,cl,x*6,F);}
++  if(kind==='moonSeed'){B(0,.312,.19,.16,.106,.027,cl,0,H);B(.046,.324,.207,.071,.078,.015,'#e7e7c9',0,H);}
++  if(kind==='flaxSeed'){for(const y of [.25,.30,.35])for(const x of [-.058,.058])B(x,y,.19,.087,.037,.023,cl,x*7,F);}
++  if(kind==='dewSeed'){B(0,.287,.19,.124,.142,.024,cl,0,H);B(.025,.321,.209,.035,.045,.013,'#d9f4e9',0,F);}
++  B(.16,.47,.17,.10,.046,.075,cl,.24,F);
++ }else if(['rootGel','shadeNectar'].includes(kind)){
++  const cl=LIFE_MATERIALS[kind].color;
++  B(0,.058,0,.35,.11,.32,'#536f69',0,F);B(0,.275,0,.40,.34,.37,cl,0,H);B(0,.45,0,.28,.112,.27,'#a7c4ae',0,F);
++  B(0,.529,0,.20,.10,.20,'#719e91',0,F);B(0,.60,0,.235,.09,.225,'#b99260',0,F);
++  B(0,.255,.18,.23,.18,.026,'#e6d3a6',0,F);B(0,.255,.199,.09,.10,.019,cl,0,H);
++  B(.13,.345,.171,.045,.15,.017,'#edf2da',.1,F);
++ }else if(['moonLint','sunLint','warmDown'].includes(kind)){
++  const cl=kind==='warmDown'?'#d8a67a':LIFE_MATERIALS[kind].color;
++  for(const [x,y,z,w,h,d] of [[-.13,.16,.02,.30,.30,.36],[.15,.17,.01,.31,.31,.36],[0,.36,-.025,.32,.23,.31]])B(x,y,z,w,h,d,cl,0,H);
++  for(const x of [-.16,0,.16])B(x,.23,.183,.045,.27,.029,kind==='moonLint'?'#e3ece0':kind==='sunLint'?'#efd4a2':'#efc5a0',x*.6,F);
++  B(0,.205,0,.069,.39,.43,'#a38662',0,F);B(0,.479,0,.14,.07,.15,'#b0956c',0,F);
++  B(.082,.438,.058,.14,.052,.07,'#cbb08a',.35,F);
++ }else if(kind==='wildCareKit'){
++  B(-.13,.17,0,.47,.32,.37,'#d8bd91',0,H);B(-.13,.33,0,.45,.08,.37,'#e3ceb0',0,F);
++  B(-.13,.203,.18,.32,.21,.034,'#9b8969',0,F);B(-.13,.20,.204,.20,.10,.023,'#a4c5a5',0,F);
++  B(-.13,.20,.224,.035,.105,.012,'#e5e6c8',0,F);B(-.13,.20,.224,.10,.035,.012,'#e5e6c8',0,F);
++  B(.22,.15,.02,.20,.28,.20,'#7ba694',0,H);B(.22,.316,.02,.15,.078,.15,'#9cc1a7',0,F);
++  B(.22,.388,.02,.19,.08,.19,'#bda073',0,F);B(.04,.30,0,.055,.09,.40,'#927050',0,F);
+  }else return itemPreviewBoxes(kind);
+  return p;
+ }
+diff --git a/src/inventory-view.mjs b/src/inventory-view.mjs
+index b87f362..eb2ab68 100644
+--- a/src/inventory-view.mjs
++++ b/src/inventory-view.mjs
+@@ -1,3 +1,4 @@
++import {LIFE_MATERIALS,knownSpecialty} from './cultivar-economy.mjs';
+ import {ITEMS,itemAmount} from './item-models.mjs';
+ 
+ const tabs=[['all','全部'],['supplies','旅途补给'],['materials','家园材料']];
+@@ -6,13 +7,16 @@ const uses={
+  capture:{label:'野外结伴',where:'战斗 · 收服',note:'在战斗里选择收服；先削弱目标更容易结伴。此处不会消耗捕捉器。'},
+  berry:{label:'补充体力',where:'喂养 · 陪伴',note:'离开战斗后给自己的伙伴喂食；也可在野外对温和生灵友好使用。'},
+  dew:{label:'补充体力',where:'喂养',note:'非战斗喂食。实际恢复量不超过伙伴当前损失的生命。'},
+- seed:{label:'家园种植',where:'家园 · 农田',note:'到自己家园的田边按 E，选择已学会的作物。每块田消耗一份种包。'},
++ seed:{label:'家园种植',where:'家园 · 农田',note:'到自己家园的田边按 E。普遍作物使用常见种包，特殊品种使用自己的种籽。'},
+  wood:{label:'建造与制作',where:'家园 · 工坊',note:'放置建设设施或制作捕捉器时按实际配方消耗，不在行囊直接使用。'},
+  stone:{label:'建筑资源',where:'家园 · 工坊',note:'在家园建设和制作时与其他材料一并消耗。'},
+  fiber:{label:'牧作资源',where:'家园 · 牧栏',note:'收取牧栏产品后用于纤绒休憩亭建造，不在行囊直接使用。'},
++ warmDown:{label:'生活特产',where:'家园 · 暖草牧栏、工作台',note:'拥有合适温绒伙伴后在牧栏整理纤芯，可用于生活制造。'},
++ wildCareKit:{label:'生活专属护理',where:'喂养 · 工作台',note:'苔铃菌髓和暖绒纤芯由家园种养取得，普通战斗不掉落成品。'},
++ ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{label:(k.endsWith('Seed')||k==='rootSpore')?'稀有种源':'生活特产',where:(k.endsWith('Seed')||k==='rootSpore')?'家园 · 专属作物':'家园 · 生活制造',note:q.desc}])),
+ };
+ export function inventoryItems(state){
+- const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),'seed','wood','stone','fiber'];
++ const keys=['capture','berry',...(state?.home?.unlocks?.dewCrop||itemAmount(state,'dew')>0?['dew']:[]),...(itemAmount(state,'wildCareKit')>0||state?.home?.unlocks?.rootCap?['wildCareKit']:[]),'seed','wood','stone','fiber',...(state?.home?.ranch?.pasture?.built||itemAmount(state,'warmDown')>0?['warmDown']:[]),...Object.keys(LIFE_MATERIALS).filter(k=>knownSpecialty(state?.home,k))];
+  return keys.map(key=>({key,...ITEMS[key],amount:itemAmount(state,key),usage:uses[key]}));
+ }
+ export function resolveInventory(state,category='all',selected=''){
+diff --git a/src/item-models.mjs b/src/item-models.mjs
+index 9967dad..710da8f 100644
+--- a/src/item-models.mjs
++++ b/src/item-models.mjs
+@@ -1,11 +1,14 @@
++import {LIFE_MATERIALS} from './cultivar-economy.mjs';
++import {LIFE_WORK_ITEMS} from './life-craft.mjs';
+ // Original voxel item geometry used by both physical shop shelves and
+ // UI thumbnails. Shared shapes provide immediate recognition.
+ import {box} from './render.mjs';
+ export const ITEMS={
++ ...Object.fromEntries(Object.entries(LIFE_MATERIALS).map(([k,q])=>[k,{n:q.name,group:q.group,desc:q.desc,color:q.color}])),...LIFE_WORK_ITEMS,
+  capture:{n:'捕捉器',group:'supplies',desc:'在战斗中弱化野生生灵或施加状态后使用。温和伙伴也可以不用捕捉器，友好结伴。',color:'#d8c191'},
+  dew:{n:'凝露果',group:'supplies',heal:30,desc:'来自明昼城凉井水庭的稀有栽培果实。非战斗时喂给伙伴可恢复最多30生命。',color:'#91d5d6'},
+  berry:{n:'灯果',group:'supplies',heal:15,desc:'喂给已拥有的伙伴可恢复 15 生命；也能增进与温和野生生灵的亲近。',color:'#e5ac81'},
+- seed:{n:'常见花种包',group:'materials',desc:'回到家园农田播种已学会的作物，每块田使用一份。',color:'#a3c59b'},
++ seed:{n:'常见花种包',group:'materials',desc:'回到家园农田播种常见作物；稀有品种须找到对应的专属种源。',color:'#a3c59b'},
+  wood:{n:'木材',group:'materials',desc:'建造家园设施和制作捕捉器。可采集落枝，也可由合适伙伴拾材。',color:'#bca27e'},
+  stone:{n:'石料',group:'materials',desc:'建造和制作常用的矿石。可在野外捡拾，也可安排合适伙伴整理。',color:'#aabdc4'},
+  fiber:{n:'纤料',group:'materials',desc:'牧栏伙伴自然脱落的绒、羽、丝等。收取后可建造纤绒休憩亭。',color:'#e5dac3'},
+@@ -34,6 +37,28 @@ export function makeItem(B,k){
+  }else if(k==='seed'){
+   B(0,.22,0,.48,.43,.36,'#d7c19a');B(0,.46,0,.34,.15,.29,'#b5a27e');B(0,.51,0,.36,.06,.27,'#9b8a6d');
+   B(0,.27,-.19,.35,.28,.028,'#ebd9b8');B(0,.27,-.215,.11,.21,.032,'#7d9f79');B(-.105,.32,-.216,.18,.07,.033,'#a7b98b');B(.105,.22,-.216,.18,.07,.033,'#7da18b');B(0,.51,0,.49,.07,.34,'#84694e');
++ }else if(LIFE_MATERIALS[k]&&(k.endsWith('Seed')||k==='rootSpore')){
++  const q=LIFE_MATERIALS[k],cl=q.color;
++  // Small waxed cultivar packet; hue and actual botanical seal identify
++  // the line rather than treating every species as the common seed bag.
++  B(0,.23,0,.46,.43,.31,'#cab68e');B(0,.47,0,.40,.09,.29,'#91734f');
++  B(0,.26,-.165,.31,.27,.025,'#e8d9b9');B(0,.26,-.181,.18,.18,.023,cl,.785);
++  for(const X of [-.13,.13])B(X,.32,-.187,.039,.085,.02,'#6c825d',X*2);
++  B(0,.51,0,.135,.064,.13,cl);
++ }else if(['rootGel','shadeNectar'].includes(k)){
++  const cl=LIFE_MATERIALS[k].color;
++  B(0,.087,0,.33,.16,.31,'#637e75');B(0,.23,0,.35,.25,.33,cl,0,.14);
++  B(0,.41,0,.20,.14,.19,'#9fc6b6',0,.10);B(0,.50,0,.22,.09,.21,'#ba9567');
++  B(0,.25,-.17,.16,.15,.024,'#e7d9ae');B(.09,.35,-.17,.045,.085,.02,'#eef3d5');
++ }else if(['moonLint','sunLint','warmDown'].includes(k)){
++  const cl=k==='warmDown'?LIFE_WORK_ITEMS[k].color:LIFE_MATERIALS[k].color;
++  for(const [x,y,z] of [[-.12,.16,0],[.13,.15,.035],[0,.32,-.03]])B(x,y,z,.29,.29,.35,cl);
++  B(0,.19,0,.075,.31,.39,'#9b7854');B(0,.39,0,.13,.05,.12,'#deca9c');
++ }else if(k==='wildCareKit'){
++  B(-.13,.15,0,.42,.29,.34,'#d6b286');B(-.13,.30,0,.43,.09,.35,'#d8c9a4');
++  B(-.13,.19,.18,.31,.19,.035,'#b59062');B(-.13,.25,.205,.16,.055,.024,'#a6c7a4');
++  B(.21,.10,.015,.19,.18,.18,'#567d70');B(.21,.25,.015,.18,.19,.17,'#a0bb8a',0,.16);B(.21,.38,.015,.13,.08,.13,'#c5ab7c');
++  B(.035,.28,0,.08,.055,.37,'#9d7c55');
+  }else if(k==='wood'){
+   for(const [x,y,z] of [[-.14,.11,.03],[.16,.11,.02],[0,.32,.025]]){
+    B(x,y,z,.24,.21,.62,'#9c7e60');
+diff --git a/src/life-craft.mjs b/src/life-craft.mjs
+new file mode 100644
+index 0000000..ac073fd
+--- /dev/null
++++ b/src/life-craft.mjs
+@@ -0,0 +1,18 @@
++// First example of genuinely lifestyle-exclusive manufacture: the plant
++// residue and the suitable ranch worker's naturally shed warm down both
++// come from the player's home activities, never ordinary battle loot.
++export const CARE_KIT=Object.freeze({key:'wildCareKit',name:'林野护理包',heal:42,need:{rootGel:1,warmDown:1},limit:8,desc:'以苔铃菌髓调成敷剂，由保暖绒纤包裹。非战斗时给一位伙伴恢复最多42生命。所需两项特产不来自普通战斗。'});
++export const LIFE_WORK_ITEMS=Object.freeze({
++ warmDown:{n:'暖绒纤芯',group:'materials',color:'#d8a67a',desc:'暖绒型伙伴在暖草牧栏休憩时留下的柔软纤芯。来自实际牧作，与普通纤料不同。'},
++ wildCareKit:{n:CARE_KIT.name,group:'supplies',color:'#dabf91',heal:CARE_KIT.heal,desc:CARE_KIT.desc}
++});
++export function lifeCraftPreview(state){
++ const h=state?.home||{},amount=Math.max(0,Math.floor(Number(h.wildCareKit)||0)),cost=Object.entries(CARE_KIT.need).map(([key,need])=>({key,name:key==='rootGel'?'苔铃菌髓':'暖绒纤芯',need,amount:Math.max(0,Math.floor(Number(h[key])||0)),source:key==='rootGel'?'种下伏根林径的苔铃菌孢囊':'暖草牧栏安排合适的暖绒伙伴'}));
++ const reason=!h.claimed?'先领取家园':amount>=CARE_KIT.limit?'护理包已足够':cost.some(x=>x.amount<x.need)?'缺少生活特产':'可制作';
++ return {amount,cost,reason,can:reason==='可制作',limit:CARE_KIT.limit};
++}
++export function craftCareKit(state){
++ const v=lifeCraftPreview(state);if(!v.can)return false;
++ for(const c of v.cost)state.home[c.key]-=c.need;
++ state.home.wildCareKit=v.amount+1;return true;
++}
+diff --git a/src/main.mjs b/src/main.mjs
+index 76f72a0..927eb1e 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {craftCareKit} from './life-craft.mjs';
+ import {dispositionHabitatModels} from './disposition-habitat.mjs';
+ import {fieldCaptureState,fieldDisposition,ownedDisposition,starterPersonality,DISPOSITIONS} from './field-disposition.mjs';
+ import {createSaveJournal,saveWriterToken,acquireSaveLease} from './save-journal.mjs';
+@@ -1457,7 +1458,7 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+  if(n.id==='sunhamlet-grower'){
+   const ready=sunHamletReady(state)&&!state.sideFacts['sunhamlet:learned'];
+   const lines=sunHamletGrowerLines(state).map((text,i)=>({speaker:'sunhamlet-grower',text,gesture:ready&&i===2?'hold':i===0?'ask':'point',prop:ready&&i===2?'seedbag':null}));
+-  openDialog(n.n,lines,()=>{if(ready&&learnSunFlax(state)){ledgerOptional(state.journey,'sunhamlet:learned');save();toast('晴绒穗种法已学会 · 花种 ×2');}},null,n);return;
++  openDialog(n.n,lines,()=>{if(ready&&learnSunFlax(state)){ledgerOptional(state.journey,'sunhamlet:learned');save();toast('晴绒穗种法已学会 · 晴绒穗籽 ×1');}},null,n);return;
+  }
+  if(n.kind==='saddleSight'){
+   openDialog(n.n,['朝西的一面覆着潮湿的苔，朝东的石面却已经被晒暖了。','一道磨浅的刻痕从石头中间穿过。旧人也曾在这里辨认光影的边界。'],()=>{if(!state.sideFacts['saddle:sight']){state.sideFacts['saddle:sight']=1;ledgerOptional(state.journey,'saddle:sight');save();}},null,{...n,kind:'fieldIncident',y:n.y+.93});return;
+@@ -1511,15 +1512,15 @@ function interact(){if(phase!=='world'||ridgeRide||arrivalContact)return;skipArr
+   toast('枝穹门 · 旧枝望台。树冠把寒风留在上方，坡下是亮着花灯的林洼。');return;
+  }
+  if(n.kind==='rootSeed'){
+-  if(gatherRootSpore(state)){gatherFx=beginGather({...n,type:'seed'},player,time,ground);ledgerOptional(state.journey,'root-hollow:spore');save();sound.cue('learn');toast('拾起苔铃菌落孢囊 · 可在家园培育');}
++  if(gatherRootSpore(state)){gatherFx=beginGather({...n,type:'seed'},player,time,ground);ledgerOptional(state.journey,'root-hollow:spore');save();sound.cue('learn');toast('拾起苔铃孢囊 ×1 · 可在家园培育');}
+   return;
+  }
+  if(n.kind==='shadeSeed'){
+-  if(gatherShadeBloom(state)){gatherFx=beginGather({...n,type:'seed'},player,time,ground);ledgerOptional(state.journey,'shade-court:seed');save();sound.cue('learn');toast('拾起荫铃花落籽 · 可在家园种植');}
++  if(gatherShadeBloom(state)){gatherFx=beginGather({...n,type:'seed'},player,time,ground);ledgerOptional(state.journey,'shade-court:seed');save();sound.cue('learn');toast('拾起荫铃花籽 ×1 · 可在家园种植');}
+   return;
+  }
+  if(n.kind==='woodlandSeed'){
+-  if(gatherMoonFleece(state)){ledgerOptional(state.journey,'woodland:moonfleece');save();sound.cue('learn');toast('拾起自然落籽 · 花种 +1，学会种植月绒花');}
++  if(gatherMoonFleece(state)){ledgerOptional(state.journey,'woodland:moonfleece');save();sound.cue('learn');toast('拾起自然落籽 · 月绒花籽 ×1，可在家园种植');}
+   else toast('花下只剩几片旧花瓣。');
+   return;
+  }
+@@ -2505,7 +2506,7 @@ function plotPanel(n,selected=null){
+  $('panelBody').onclick=e=>{const choice=e.target.closest('[data-crop-select]')?.dataset.cropSelect;
+  if(choice){sound.commandFeedback('select');plotPanel(n,choice);if(innerWidth<=750)$('panelBody').querySelector('.crop-plant-detail')?.scrollIntoView({block:'nearest',behavior:'auto'});return;}
+  const k=e.target.closest('[data-plant]')?.dataset.plant;
+- if(k){if(plant(h,n.id,k)){closePanel();gatherFx=beginPlotWork(n,player,time,ground,'plant',k);sound.commandFeedback('confirm');save();toast('已播种 '+CROPS[k].n+'。');}else toast('没有足够花种，或这块田已有作物。');return;}
++ if(k){if(plant(h,n.id,k)){closePanel();gatherFx=beginPlotWork(n,player,time,ground,'plant',k);sound.commandFeedback('confirm');save();toast('已播种 '+CROPS[k].n+'。');}else toast('缺少对应种源，或这块田已有作物。');return;}
+  const encodedPetId=e.target.closest('[data-crop-tend]')?.dataset.cropTend,petId=encodedPetId?decodeURIComponent(encodedPetId):null;
+  if(petId){
+   if(fieldAssist){toast('等等，伙伴正在忙。');return;}
+@@ -2583,6 +2584,7 @@ function facilityPanel(kind,{slot=null,rot=0,parcelId=null}={}){
+   if(slot&&state.home.builds[slot.id]!==kind)return;
+   if(parcelId&&!parcelState(state.home,GOODS).placements.some(p=>p.id===parcelId&&p.kind===kind))return;
+   if(b.id==='parcelRest'&&v.hasRest&&restAtFacility(state,kind)){setPartner();save();sound.commandFeedback('confirm');closePanel();toast('伙伴体力已恢复。');return;}
++  if(b.id==='lifeCareCraft'&&v.work){if(craftCareKit(state)){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId});toast('林野护理包 +1 · 种植与牧作特产制成。');}return;}
+   if(b.id==='parcelCraft'&&v.work){const r=craftCapture(state);if(r==='ok'){save();sound.commandFeedback('confirm');facilityPanel(kind,{slot,rot,parcelId});toast('制作捕捉器 +1');}else toast(r==='full'?'捕捉器已达制作上限。':'需要1木材、1石料。');return;}
+   if(b.id==='parcelObserve'&&!v.hasRest&&!v.work){if(kind==='shellChime'){playChime(440);sound.cue('survey-wind');toast('海湾的风铃在庭院内响了。');}else {closePanel();toast(v.desc);}return;}
+   if(slot&&b.hasAttribute('data-remove-build')&&remove(state.home,slot.id)){syncBuilds();save();sound.commandFeedback('confirm');closePanel();gatherFx=beginBuildWork(slot,player,time,ground,'remove',finishingMaterial(kind));toast('设施已拆除，材料全部返还。');}
+diff --git a/src/moonfleece.mjs b/src/moonfleece.mjs
+index 7fd23ea..26f0008 100644
+--- a/src/moonfleece.mjs
++++ b/src/moonfleece.mjs
+@@ -1,3 +1,4 @@
++import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
+ // The woodland moth's real nectar flowers. The wild mature plant and the
+ // cultivated garden variety share an original, jointed funnel-shaped bloom.
+ import {MAT} from './render-lighting.mjs';
+@@ -59,9 +60,9 @@ export function moonSeeds(out,state,time,player,ground,box){
+ export function gatherMoonFleece(state){
+  if(!state?.home||state.sideFacts?.['woodland:moonfleece'])return false;
+  state.sideFacts??={};state.sideFacts['woodland:moonfleece']=1;state.home.unlocks??={};state.home.unlocks.moonFleece=true;
+- state.home.seed=(Number(state.home.seed)||0)+1;return true;
++ grantCultivarSeed(state.home,'moon');return true;
+ }
+ export function restoreMoonFleece(state){
+  if(!state?.home||!state.sideFacts?.['woodland:moonfleece'])return false;
+- state.home.unlocks??={};state.home.unlocks.moonFleece=true;return true;
++ state.home.unlocks??={};state.home.unlocks.moonFleece=true;migrateCultivar(state.home,'moon');return true;
+ }
+diff --git a/src/ranch-art.mjs b/src/ranch-art.mjs
+index 84a1941..7101c84 100644
+--- a/src/ranch-art.mjs
++++ b/src/ranch-art.mjs
+@@ -21,9 +21,9 @@ function grass(B,x,z,scale,t,seed){
+   const a=i*2.4+seed;B(x+Math.cos(a)*.065*scale,.2+.095*scale,z+Math.sin(a)*.065*scale,.07*scale,.24*scale,.08*scale,i===1?'#a5ad75':moss,F(MAT.LEAF),a,lean,.17*Math.sin(a));
+  }
+ }
+-function fiberToken(out,x,y,z,s=1,a=0){
++function fiberToken(out,x,y,z,s=1,a=0,warm=false){
+  for(const [dx,dz,w,c] of [[-.045,.018,.205,'#d9c7a0'],[.045,-.028,.19,'#e9dfbe'],[0,.05,.175,'#bca77d']]){
+-  box(out,x+dx*s,y,z+dz*s,w*s,.105*s,.20*s,c,packRotation(a,0,dx*2),H(MAT.WOOD));
++  box(out,x+dx*s,y,z+dz*s,w*s,.105*s,.20*s,warm?(dx<0?'#bd845e':dx>0?'#e7b68a':'#d29c75'):c,packRotation(a,0,dx*2),H(MAT.WOOD));
+  }
+  box(out,x,y+.052*s,z,.055*s,.025*s,.18*s,'#8da28b',packRotation(a,0,0),F(MAT.WOOD));
+ }
+@@ -40,7 +40,7 @@ function stockDisplay(out,st,stock,ground){
+  for(const [kind,n] of Object.entries(stock||{}))for(let j=0;j<Math.min(6,n||0);j++){
+   // The same quantity/type as stored, two rows of three; no fake yields.
+   const X=st.x+x+(i%3-1)*.225,Z=st.z+z+(Math.floor(i/3)-.5)*.25;
+-  if(kind==='fiber')fiberToken(out,X,y+.40,Z,.93,i*.48);
++  if(kind==='fiber'||kind==='warmDown')fiberToken(out,X,y+.40,Z,.93,i*.48,kind==='warmDown');
+   else resourceToken(box,out,kind,X,y+.42,Z,.88,i*.75);
+   i++;
+  }
+@@ -193,7 +193,7 @@ export function ranchWorkEffects(out,st,a,profile,ground,t){
+   // created only when tickRanch finishes the whole batch.
+   const u=depositing?E((a.cycle-.58)/.07):0;
+   const px=lerp(X,st.x+1.10,u),pz=lerp(Z,st.z-1.65,u),py=lerp(y,ground(st.x,st.z)+.45,u)+.17*Math.sin(u*Math.PI);
+-  if(kind==='fiber')fiberToken(out,px,py,pz,.9*(1-.15*u),a.yaw);
++  if(kind==='fiber'||kind==='warmDown')fiberToken(out,px,py,pz,.9*(1-.15*u),a.yaw,kind==='warmDown');
+   else resourceToken(box,out,kind,px,py,pz,.76*(1-.15*u),a.yaw);
+  }
+  if(a.stage==='water'){
+diff --git a/src/ranch.mjs b/src/ranch.mjs
+index 28e8d5f..c1e5670 100644
+--- a/src/ranch.mjs
++++ b/src/ranch.mjs
+@@ -14,15 +14,15 @@ export const RANCH={x:28.6,z:62.7,n:'旅人牧作区',post:{id:'ranch-roster',ki
+  {id:'material',role:'拾材',n:'石木拾材台',desc:'有采集或搬运天赋的伙伴会整理附近的枝木与碎岩。',need:{wood:3,stone:1},interval:82,x:32.53,z:63.19,site:{id:'ranch-material',kind:'ranch-station',role:'material',n:'石木拾材台',x:32.53,z:60.72}}
+ ]};
+ const p=(role,output,job)=>({role,yield:output,job});
+-const fiber=(job)=>p('pasture',{fiber:2},job),nursery=(job)=>p('nursery',{berry:1,seed:1},job),stone=(job)=>p('material',{stone:2},job),wood=(job)=>p('material',{wood:2},job);
++const fiber=(job)=>p('pasture',{fiber:2},job),warm=(job)=>p('pasture',{fiber:1,warmDown:1},job),nursery=(job)=>p('nursery',{berry:1,seed:1},job),stone=(job)=>p('material',{stone:2},job),wood=(job)=>p('material',{wood:2},job);
+ export const RANCH_PROFILES={
+- fanflight:p('pasture',{fiber:1,wood:1},'收拢尾绒、落巢枝'),sandear:fiber('梳理落绒'),chimebird:fiber('收拢换季落羽'),heron:fiber('整理落羽'),moonbat:fiber('梳理细绒'),glowdeer:fiber('整理自然脱落的绒毛'),honeybee:p('pasture',{fiber:1,seed:1},'整理旧巢纤维、花种'),skybell:fiber('收拢长翎'),windkite:fiber('整理风干落羽'),veilwing:fiber('整理落丝'),sailheron:fiber('拾拢旧翎'),ember:fiber('梳理暖绒'),crownback:fiber('梳理换季绒'),mistcub:fiber('梳理尾绒'),pulse:fiber('收拢蓬松落绒'),gloam:p('pasture',{fiber:1,seed:1},'整理灯丝、散落花种'),
++ fanflight:p('pasture',{fiber:1,wood:1},'收拢尾绒、落巢枝'),sandear:warm('梳理落绒'),chimebird:fiber('收拢换季落羽'),heron:fiber('整理落羽'),moonbat:fiber('梳理细绒'),glowdeer:fiber('整理自然脱落的绒毛'),honeybee:p('pasture',{fiber:1,seed:1},'整理旧巢纤维、花种'),skybell:fiber('收拢长翎'),windkite:fiber('整理风干落羽'),veilwing:fiber('整理落丝'),sailheron:fiber('拾拢旧翎'),ember:warm('梳理暖绒'),crownback:warm('梳理换季绒'),mistcub:warm('梳理尾绒'),pulse:warm('收拢蓬松落绒'),gloam:p('pasture',{fiber:1,seed:1},'整理灯丝、散落花种'),
+  bud:nursery('照料苗叶'),grovehart:nursery('整理枝芽'),saltcat:p('nursery',{berry:2},'照料耐盐结果苗'),parasol:nursery('整理孢苗和落果'),brook:nursery('引水润土'),tidetail:nursery('整理浅水苗'),reedfin:p('nursery',{seed:2},'照看水中种籽'),rillisk:nursery('润泽苗床'),mirrorfin:nursery('照料水面幼苗'),drumfrog:nursery('巡看水苗'),tideeel:nursery('照顾水生幼苗'),
+  lichenback:stone('拨出细碎可用石片'),sandlizard:stone('寻找散落石片'),crystalmole:stone('翻找碎石'),ridgeshell:stone('推拢碎石'),wavewarden:p('material',{stone:1,wood:1},'洗净散石、拾拢漂木'),sailtort:stone('整理松动的小石'),warden:stone('整理岩片'),sandback:stone('把碎石推至料堆'),kilncrab:wood('收拢干枝')
+ };
+-const keys=['fiber','berry','seed','wood','stone'], freshStock=()=>({fiber:0,berry:0,seed:0,wood:0,stone:0});
++const keys=['fiber','berry','seed','wood','stone','warmDown'], freshStock=()=>({fiber:0,berry:0,seed:0,wood:0,stone:0,warmDown:0});
+ const validStock=(raw)=>Object.fromEntries(keys.map(k=>[k,Math.floor(clamp(Number.isFinite(raw?.[k])?raw[k]:0,0,6))]));
+-const nameMap={fiber:'纤料',berry:'灯果',seed:'花种',wood:'木材',stone:'石料'};
++const nameMap={fiber:'纤料',berry:'灯果',seed:'花种',wood:'木材',stone:'石料',warmDown:'暖绒纤芯'};
+ export const ranchYieldText=v=>Object.entries(v||{}).filter(([r,n])=>n>0&&keys.includes(r)).map(([r,n])=>nameMap[r]+' ×'+n).join('、');
+ export function ranchState(s){
+  if(!s?.home)return null;
+diff --git a/src/root-hollow.mjs b/src/root-hollow.mjs
+index c86f38e..eafd976 100644
+--- a/src/root-hollow.mjs
++++ b/src/root-hollow.mjs
+@@ -1,3 +1,4 @@
++import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
+ // Clockbark's sheltered root hollow: a landmark formed around a living
+ // tree rather than a fabricated dungeon gate. Two paths reconnect to the
+ // old road; the shallow damp hollow has a distinct cultivable fungus.
+@@ -218,8 +219,8 @@ export function buildRootHollow({B,S,ground,sites,solids}){
+ export const rootHollowSeen=s=>!!s?.sideFacts?.['root-hollow:found'];
+ export const rootSporeSeen=s=>!!s?.sideFacts?.['root-hollow:spore'];
+ export function markRootHollow(s){if(!s||rootHollowSeen(s))return false;s.sideFacts??={};s.sideFacts['root-hollow:found']=1;return true;}
+-export function gatherRootSpore(s){if(!s?.home||rootSporeSeen(s))return false;markRootHollow(s);s.sideFacts['root-hollow:spore']=1;s.home.unlocks??={};s.home.unlocks.rootCap=true;s.home.seed=(Number(s.home.seed)||0)+1;return true;}
+-export function restoreRootSpore(s){if(!s?.home||!rootSporeSeen(s))return false;s.home.unlocks??={};s.home.unlocks.rootCap=true;return true;}
++export function gatherRootSpore(s){if(!s?.home||rootSporeSeen(s))return false;markRootHollow(s);s.sideFacts['root-hollow:spore']=1;s.home.unlocks??={};s.home.unlocks.rootCap=true;grantCultivarSeed(s.home,'rootcap');return true;}
++export function restoreRootSpore(s){if(!s?.home||!rootSporeSeen(s))return false;s.home.unlocks??={};s.home.unlocks.rootCap=true;migrateCultivar(s.home,'rootcap');return true;}
+ export function rootSporeModels(out,s,time,player,ground,box){
+  if(!s||rootSporeSeen(s)||Math.hypot(player.x-ROOT_SEED.x,player.z-ROOT_SEED.z)>34)return;
+  const {x,z}=ROOT_SEED,y=ground(x,z);
+diff --git a/src/shade-court.mjs b/src/shade-court.mjs
+index 88a4a33..55dc02c 100644
+--- a/src/shade-court.mjs
++++ b/src/shade-court.mjs
+@@ -1,3 +1,4 @@
++import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
+ // A small, optional shaded stone garden off the west trade road. The
+ // old road's coordinates, story progression and region daylight stay fixed.
+ // The shade flower is naturally propagated by an actual local moth and
+@@ -145,9 +146,9 @@ export function buildShadeCourt({B,S,ground,sites,lights}){
+ export const shadeCourtSeen=state=>!!state?.sideFacts?.['shade-court:seed'];
+ export function gatherShadeBloom(state){
+  if(!state?.home||shadeCourtSeen(state))return false;
+- state.sideFacts??={};state.sideFacts['shade-court:seed']=1;state.home.unlocks??={};state.home.unlocks.shadeBloom=true;state.home.seed=(Number(state.home.seed)||0)+1;return true;
++ state.sideFacts??={};state.sideFacts['shade-court:seed']=1;state.home.unlocks??={};state.home.unlocks.shadeBloom=true;grantCultivarSeed(state.home,'shade');return true;
+ }
+-export function restoreShadeBloom(state){if(!state?.home||!shadeCourtSeen(state))return false;state.home.unlocks??={};state.home.unlocks.shadeBloom=true;return true;}
++export function restoreShadeBloom(state){if(!state?.home||!shadeCourtSeen(state))return false;state.home.unlocks??={};state.home.unlocks.shadeBloom=true;migrateCultivar(state.home,'shade');return true;}
+ export function shadeSeedModels(out,state,time,player,ground,box){
+  if(!state||shadeCourtSeen(state)||Math.hypot(player.x-SHADE_SEED.x,player.z-SHADE_SEED.z)>43)return;
+  const p=SHADE_SEED,y=ground(p.x,p.z)+.20;
+diff --git a/src/sun-hamlet.mjs b/src/sun-hamlet.mjs
+index 3296fa1..c7dca95 100644
+--- a/src/sun-hamlet.mjs
++++ b/src/sun-hamlet.mjs
+@@ -1,3 +1,4 @@
++import {grantCultivarSeed,migrateCultivar} from './cultivar-economy.mjs';
+ // The eastern landform is a lived-in farming settlement, not another quest
+ // marker. Actual terrain, roofs, shade plots and residents share coordinates.
+ import {clamp,smooth,lerp,rgb,hash} from './math.mjs';
+@@ -65,16 +66,16 @@ export function inspectSunBed(state,which){
+ export const sunHamletReady=s=>!!(s?.sideFacts?.['sunhamlet:dry']&&s.sideFacts['sunhamlet:shade']);
+ export function learnSunFlax(s){
+  if(!s?.home||!sunHamletReady(s)||s.sideFacts['sunhamlet:learned'])return false;
+- s.sideFacts['sunhamlet:learned']=true;restoreSunFlax(s);s.home.seed=(s.home.seed||0)+2;return true;
++ s.sideFacts['sunhamlet:learned']=true;s.home.unlocks??={};s.home.unlocks.sunFlax=true;grantCultivarSeed(s.home,'flax');return true;
+ }
+ export function restoreSunFlax(s){
+  if(!s?.home||!s.sideFacts?.['sunhamlet:learned'])return false;
+- s.home.unlocks??={};s.home.unlocks.sunFlax=true;return true;
++ s.home.unlocks??={};s.home.unlocks.sunFlax=true;migrateCultivar(s.home,'flax');return true;
+ }
+ export function sunHamletGrowerLines(s){
+  if(s?.sideFacts?.['sunhamlet:learned'])return ['你把编篷的晴绒穗种下了吗？它喜欢有风的地方。穗子散开再剪，梗和外絮都能用。'];
+- if(sunHamletReady(s))return ['你也看出来了？同一把种子，放在太阳底下的小苗已经卷起来了，檐下那一床倒还精神。','不是怕光，只是我们这里的太阳不肯落山。苗还小，要给它一点歇息的地方。','拿两颗吧。你家那边有暮色的话，倒省了这块帘子。等穗子蓬开，把外絮剥下来，就是我们编棚用的好纤料。'];
+- return ['新苗刚冒头的时候最麻烦。你要是有空，去瞧瞧我那两床，日下一床，檐下一床。同样浇水，长出来却不一样。','我留的晴绒穗种子还不少，等会儿可以分你几颗。'];
++ if(sunHamletReady(s))return ['你也看出来了？同一把种子，放在太阳底下的小苗已经卷起来了，檐下那一床倒还精神。','不是怕光，只是我们这里的太阳不肯落山。苗还小，要给它一点歇息的地方。','拿一颗专门留作种苗的晴绒穗籽吧。你家那边有暮色的话，倒省了这块帘子。等穗子蓬开，把外絮剥下来，就是我们编棚用的好纤料。'];
++ return ['新苗刚冒头的时候最麻烦。你要是有空，去瞧瞧我那两床，日下一床，檐下一床。同样浇水，长出来却不一样。','我还留着几株好苗的种源，等会儿可以分你一份。'];
+ }
+ export function buildSunHamlet({B,S,ground,sites,rooms,floors,lights,house,rock,tree}){
+  const F=(x,y,z,w,h,d,c,mat=MAT.STONE,yaw=0)=>B(x,y,z,w,h,d,c,yaw,facetTag(mat));
