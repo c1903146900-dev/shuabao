@@ -1,0 +1,268 @@
+diff --git a/design/c400-native-furniture.md b/design/c400-native-furniture.md
+new file mode 100644
+index 0000000..a683d04
+--- /dev/null
++++ b/design/c400-native-furniture.md
+@@ -0,0 +1,12 @@
++# C400 · 首批家具的城镇工艺语言
++Aesthetic issue from the C399 actual browser pass: the first furniture had little more than a flat cuboid and broad surfaces unlike the other local ceramics and craft products. Four key early-game artifacts now share the town's warm oiled wood, jade glaze, stone footings, ivory cotton and visible brass joints, without using third-party assets. The silhouette, cost and function remain clear and the same model renders in world, on the 4 basic pads, and all four terrace orientation previews.
++
++- Rest bench: 34 parts, four legs with stone feet, wood slats, rear supports and joinery, actual armrests.
++- Garden lantern: 24 parts, stone plinth, octagonal timber column, brass collar and cage ribs around a luminous warm core under jade cap. The real point-light anchor remains centred in its housing, with the proper elevation for a fixed stone platform rather than the free terrace.
++- Companion cottage: 42 parts, open pet-sized sleeping area, broad jade-drip roof, removable cushion, stitched pale textile, wooden panel seam.
++- Worktable: 39 parts, slatted top, bracing, drawer, tool tray and a brass-glass capture-device shell from the same original visual language as the real inventory art.
++
++Raised physical pad models by 0.16m to sit on the actual stone platform rather than intersect it; collision footprints and lantern light elevation follow the model. Clear main walkway and neighboring approach validated with real world geometry; four quarter-turn catalogue models have exact matching part counts. Existing materials, unlocks, actions, saved kind IDs and refunds unchanged. The general world label for a placed fixed-pad puzzle now shows the actual facility name rather than “家园建造位”.
++
++Real browser acceptance: actual catalogue from C399 reused QA save inspected each model individually, built upgraded lamp at the live pad (visible in physical scenery). In separate QA save with all four actually mounted, third-person camera walked along the open aisle past new bench and cottage towards the new worktable and lamp. Feet/base visibly sit on the stone pads; no aisle blocking. The new prompt displayed 休息木椅 and 手作工作台, rather than generic pad labels; actual rest changed 54/61 to 61/61, actual crafting changed 4 to 5 at exact displayed cost, wood 4→3 and stone 4→3. The physical rendering test was daylight/dusk and not a full night illumination subjective evaluation. No new audio or release claim.
++All 415 regression scripts exited zero; affected starter model and interface checks rerun after final prompt correction.
+diff --git a/lab/home-check.mjs b/lab/home-check.mjs
+index 3846f87..b4b3e00 100644
+--- a/lab/home-check.mjs
++++ b/lab/home-check.mjs
+@@ -1,5 +1,5 @@
+ import assert from 'node:assert/strict';import{newHome,claim,plant,plotStage,harvest,tickHome,build,remove,gather,NODES,availableNode,craft,buildSolids}from'../src/home.mjs';
+-let h=newHome();assert.equal(plant(h,'plot-1'),false);assert.ok(claim(h));assert.ok(plant(h,'plot-1'));assert.equal(h.seed,1);assert.equal(plotStage(h,'plot-1'),1);assert.equal(harvest(h,'plot-1'),false);tickHome(h,19);assert.equal(plotStage(h,'plot-1'),2);tickHome(h,28);assert.equal(plotStage(h,'plot-1'),3);assert.ok(harvest(h,'plot-1'));assert.equal(h.berry,2);assert.equal(h.seed,2);assert.equal(plotStage(h,'plot-1'),0);assert.ok(build(h,'build-1','shelter'));assert.equal(h.wood,0);assert.equal(h.stone,0);assert.equal(build(h,'build-2','bench'),false);assert.equal(buildSolids(h,()=>3).length,1);assert.ok(remove(h,'build-1'));assert.equal(h.wood,3);assert.equal(h.stone,2);assert.ok(gather(h,NODES[0]));assert.equal(gather(h,NODES[0]),false);tickHome(h,101);assert.ok(availableNode(h,NODES[0]));assert.ok(gather(h,NODES[0]));assert.ok(craft(h));assert.deepEqual(JSON.parse(JSON.stringify(h)),h);console.log('Home claim, actual materials, plant stages, harvest, building placement/refund, resource limits, crafting and save data passed');
++let h=newHome();assert.equal(plant(h,'plot-1'),false);assert.ok(claim(h));assert.ok(plant(h,'plot-1'));assert.equal(h.seed,1);assert.equal(plotStage(h,'plot-1'),1);assert.equal(harvest(h,'plot-1'),false);tickHome(h,19);assert.equal(plotStage(h,'plot-1'),2);tickHome(h,28);assert.equal(plotStage(h,'plot-1'),3);assert.ok(harvest(h,'plot-1'));assert.equal(h.berry,2);assert.equal(h.seed,2);assert.equal(plotStage(h,'plot-1'),0);assert.ok(build(h,'build-1','shelter'));assert.equal(h.wood,0);assert.equal(h.stone,0);assert.equal(build(h,'build-2','bench'),false);assert.equal(buildSolids(h,()=>3).length,2);assert.ok(remove(h,'build-1'));assert.equal(buildSolids(h,()=>3).length,0);assert.equal(h.wood,3);assert.equal(h.stone,2);assert.ok(gather(h,NODES[0]));assert.equal(gather(h,NODES[0]),false);tickHome(h,101);assert.ok(availableNode(h,NODES[0]));assert.ok(gather(h,NODES[0]));assert.ok(craft(h));assert.deepEqual(JSON.parse(JSON.stringify(h)),h);console.log('Home claim, actual materials, plant stages, harvest, building placement/refund, resource limits, crafting and save data passed');
+ // Public and personal worktables share an atomic crafting rule.
+ const {craftCapture}=await import('../src/home.mjs');let state={capture:11,home:newHome()};
+ assert.equal(craftCapture(state),'ok');assert.equal(state.capture,12);assert.equal(state.home.wood,2);assert.equal(state.home.stone,1);
+diff --git a/lab/resource-gather-art-check.mjs b/lab/resource-gather-art-check.mjs
+index 172d891..0d37a69 100644
+--- a/lab/resource-gather-art-check.mjs
++++ b/lab/resource-gather-art-check.mjs
+@@ -1,3 +1,4 @@
++import {starterFurniture} from '../src/home-starting-furniture.mjs';
+ import assert from 'node:assert/strict';
+ import {resourceModel,resourceToken,nodeAmount,resourcePickY} from '../src/resource-art.mjs';
+ import {beginGather,gatherFrame,drawGatherToken,GATHER_DURATION} from '../src/field-gather.mjs';
+@@ -28,8 +29,8 @@ const normal=humanGait(0,0),crouch=humanGait(0,0,false,0,0,null,{gatherCrouch:1}
+ assert(crouch.hip<normal.hip-.25&&crouch.lean<-.3);assert(crouch.legs.every(l=>Math.abs(l.foot[0]-.10)<.035),'feet remain planted during pick');
+ assert.equal(humanGait(0,0,true,1,0,null,{gatherCrouch:1}).gather,0);
+ // A facility preview must not suddenly contain distant harvested shrubs.
+-const preview=facilityPreviewBoxes('bench');
+-assert.equal(preview.length/11,4);assert(preview.every(Number.isFinite));
++let starterBenchParts=0;starterFurniture('bench',()=>starterBenchParts++);const preview=facilityPreviewBoxes('bench');
++assert.equal(preview.length/11,starterBenchParts);assert(preview.every(Number.isFinite));
+ console.log('All four node types retain real resource counts/cooldowns, interrupted pose, physical crouching feet, and clean building preview.');
+ // Camera-relative first-person hand remains in the visible lower-right,
+ // is skipped rather than clipped when the real camera clearance rejects it.
+diff --git a/lab/starter-furniture-check.mjs b/lab/starter-furniture-check.mjs
+new file mode 100644
+index 0000000..256ce7f
+--- /dev/null
++++ b/lab/starter-furniture-check.mjs
+@@ -0,0 +1,26 @@
++import assert from 'node:assert/strict';
++import {STARTER_FURNITURE,STARTER_PAD_LIFT,STARTER_LANTERN_LIGHT,starterFurniture,starterFurnitureSolids} from '../src/home-starting-furniture.mjs';
++import {GOODS,SLOTS,newHome,claim,build,buildSolids,homeModels,homeLights,facilityPreviewBoxes,remove,buildSlotPrompt} from '../src/home.mjs';
++import {PARCEL,parcelPlace,parcelPose} from '../src/home-parcel.mjs';
++import {ground,createWorld,canWalk,stepSupportHeight} from '../src/world.mjs';
++const h=newHome();claim(h);h.wood=h.stone=99;
++let counts={};
++for(const [i,k] of STARTER_FURNITURE.entries()){
++ let xs=[];starterFurniture(k,(...q)=>xs.push(q));assert(xs.length>=22);counts[k]=xs.length;
++ assert(xs.every(([x,y,z,w,H,d,c])=>[x,y,z,w,H,d].every(Number.isFinite)&&w>0&&H>0&&d>0&&y-H*.5>=-.001&&Math.abs(x)+w/2<=1.065&&Math.abs(z)+d/2<=1.065&&typeof c==='string'));
++ for(let rot=0;rot<4;rot++)assert.equal(facilityPreviewBoxes(k,rot).length/11,xs.length);
++ assert(build(h,SLOTS[i].id,k));assert.equal(buildSlotPrompt(h,SLOTS[i].id),GOODS[k].n);
++}
++const w=createWorld(),solids=buildSolids(h,ground);w.solids=[...w.solids,...solids];const clear=(x,z)=>canWalk(w,x,z,ground(x,z),.33,2.15);
++for(const [i,k] of STARTER_FURNITURE.entries()){
++ const p=SLOTS[i],y=ground(p.x,p.z),outs=solids.filter(b=>Math.hypot(p.x-b.x,p.z-b.z)<1.3);
++ assert.equal(outs.length,starterFurnitureSolids(k).length);assert(Math.abs(Math.min(...outs.map(b=>b.y))-y-STARTER_PAD_LIFT)<.001);
++ assert(!clear(p.x,p.z));assert([[-1.8,0],[1.8,0],[0,-1.8],[0,1.8]].some(([x,z])=>clear(p.x+x,p.z+z)),k+' accessible from nearby ground');
++}
++for(const z of [36.9,38.5,40.5,42.5,44.5,46.5,48.5])assert(clear(29.2,z),'open courtyard main aisle');
++const L=homeLights(h,ground).find(q=>Math.abs(q.x-SLOTS[1].x)<.01&&Math.abs(q.z-SLOTS[1].z)<.01);
++assert(L&&Math.abs(L.y-ground(L.x,L.z)-STARTER_PAD_LIFT-STARTER_LANTERN_LIGHT)<.001);
++const worldParts=[];homeModels(worldParts,h,ground,SLOTS[0],0,{skipNodes:true});assert(worldParts.every(Number.isFinite));
++for(const p of SLOTS){assert(remove(h,p.id));assert.equal(buildSlotPrompt(h,p.id),'家园建造位');}
++for(const [i,k] of STARTER_FURNITURE.entries()){let p=parcelPlace(h,k,i,0,1,GOODS);assert(p.ok);let at=parcelPose(p.p,GOODS);const q=buildSolids(h,()=>PARCEL.base).filter(x=>Math.hypot(x.x-at.x,x.z-at.z)<1.3);assert.equal(q.length,starterFurnitureSolids(k).length);assert.equal(Math.min(...q.map(x=>x.y)),PARCEL.base);}
++console.log({realNativeParts:counts,placement:'existing four fixed pads and all rotated free previews',walkway:'main aisle and reachable approaches',lantern:'light aligned with physical housing'});
+diff --git a/src/home-starting-furniture.mjs b/src/home-starting-furniture.mjs
+new file mode 100644
+index 0000000..cdf0196
+--- /dev/null
++++ b/src/home-starting-furniture.mjs
+@@ -0,0 +1,100 @@
++// Local carpenter's first four facilities. Models are the same in placed
++// terrain, turned parcel previews and the furniture catalogue.
++// Each callback receives local box coordinates; the home renderer owns
++// heading transforms. No external art. Jade ceramic, warm oiled timber,
++// stone feet and brass fasteners connect these to the town's craft language.
++import {facetTag,hullTag} from './faceted-geometry.mjs';
++const F=facetTag(6),H=hullTag(6);
++const c={oak:'#997750',edge:'#b39363',dark:'#735a46',seat:'#c6a575',jade:'#668c83',deep:'#3c625f',cream:'#ddcaaa',stone:'#aaa98e',brass:'#c9ab72',ivory:'#e4d5b0',cloth:'#90aa9a'};
++export const STARTER_FURNITURE=['bench','lantern','shelter','table'];
++export const STARTER_PAD_LIFT=.16;
++export const STARTER_LANTERN_LIGHT=2.38;
++export function starterFurnitureSolids(kind){
++ // dx, dz, width, depth, height, base elevation. Clear walk approaches on
++ // every side, conservative at the human-head-height roof overhang.
++ if(kind==='bench')return [[0,0,1.50,.84,1.16,0]];
++ if(kind==='lantern')return [[0,0,.60,.60,.26,0],[0,0,.25,.25,2.03,.25],[0,0,.73,.73,.83,2.06]];
++ if(kind==='shelter')return [[0,0,1.90,1.70,1.50,0],[0,0,2.12,1.83,.67,1.42]];
++ if(kind==='table')return [[0,0,1.70,1.10,1.43,0]];
++ return [];
++}
++export function starterFurniture(kind,B){
++ if(kind==='bench'){
++  // Stained joinery, separate legs and visible rear hand-cut slats;
++  // silhouette remains that of a simple small outdoor bench.
++  for(const X of [-.57,.57]){
++   for(const Z of [-.23,.23]){B(X,.055,Z,.17,.11,.19,c.stone,F);B(X,.245,Z,.145,.32,.145,c.dark,F);}
++   B(X,.36,0,.165,.15,.64,c.oak,F);
++   B(X,.70,.30,.115,.69,.12,c.oak,F);
++   B(X,.83,-.11,.115,.11,.60,c.edge,F);
++   B(X,.65,-.33,.12,.32,.12,c.dark,F);
++   for(const Z of [-.31,.29])B(X,.82,Z,.12,.12,.12,c.brass,F);
++  }
++  B(0,.33,0,1.24,.12,.13,c.dark,F);
++  for(let j=0;j<4;j++)B(0,.47,-.24+j*.16,1.48,.12,.145,j%2?c.seat:c.edge,F);
++  B(0,.37,-.32,1.47,.12,.09,c.oak,F);
++  for(let j=0;j<3;j++)B(0,.66+j*.16,.272+j*.035,1.47,.125,.115,j===1?c.oak:c.edge,F);
++  B(0,1.036,.35,1.50,.10,.11,c.dark,F);
++  for(const X of [-.56,.56])for(const Y of [.72,1.025])B(X,Y,.407,.065,.055,.026,c.brass,F);
++ }else if(kind==='lantern'){
++  // Oil lamp on a small carved stone plinth. Copper collar, open jade
++  // enclosure with a genuine warm luminous core and roof cap.
++  B(0,.08,0,.59,.16,.59,c.stone,H);
++  B(0,.205,0,.46,.13,.46,c.cream,F);
++  B(0,.32,0,.31,.13,.31,c.deep,H);
++  B(0,1.20,0,.205,1.72,.205,c.dark,H);
++  for(const Y of [.46,1.94])B(0,Y,0,.29,.10,.29,c.brass,H);
++  B(0,2.08,0,.61,.16,.61,c.deep,H);
++  B(0,2.17,0,.53,.10,.53,c.brass,H);
++  B(0,2.38,0,.41,.42,.41,'#ffde9a',hullTag(.82));
++  for(const X of [-.275,.275])for(const Z of [-.275,.275])B(X,2.38,Z,.085,.46,.085,c.deep,F);
++  for(const Y of [2.25,2.52])for(const S of [-1,1]){B(0,Y,S*.29,.52,.043,.038,c.brass,F);B(S*.29,Y,0,.038,.043,.52,c.brass,F);}
++  B(0,2.66,0,.72,.15,.72,c.jade,H);B(0,2.77,0,.49,.09,.49,c.deep,H);B(0,2.84,0,.22,.09,.22,c.brass,H);
++ }else if(kind==='shelter'){
++  // A low pet-sized cottage, not another human building. A friendly
++  // open front, removable cushion, jade drip edges and stitched blanket.
++  B(0,.09,0,1.88,.18,1.67,c.stone,F);
++  B(0,.225,0,1.76,.12,1.53,c.edge,F);
++  for(const X of [-.78,.78]){
++   B(X,.79,0,.17,1.06,1.40,c.oak,F);
++   for(const Z of [-.63,.63]){B(X,.80,Z,.175,1.22,.17,c.dark,F);B(X,.27,Z,.24,.16,.23,c.brass,F);}
++   B(X,.84,.15,.19,.62,.85,c.seat,F);
++  }
++  B(0,.80,-.68,1.56,1.06,.18,c.oak,F);
++  for(let j=0;j<5;j++)B(-.64+j*.32,.82,-.782,.05,.93,.045,c.edge,F);
++  B(0,.37,.12,1.30,.18,1.18,c.cloth,H);
++  B(0,.465,.14,1.15,.055,1.0,c.ivory,H);
++  for(let j=0;j<5;j++)B(-.48+j*.24,.505,.56,.072,.025,.11,c.jade,F);
++  B(0,1.36,0,1.93,.14,1.68,c.dark,F);
++  for(let j=0;j<4;j++){
++   const Y=1.46+j*.15,X=.91-j*.25;
++   for(const S of [-1,1])B(S*X,Y,0,.30,.17,1.83,j%2?c.deep:c.jade,F);
++  }
++  B(0,2.02,0,.44,.14,1.83,c.deep,F);
++  B(0,1.97,.86,.38,.17,.11,c.brass,F);
++  for(const X of [-.84,.84])B(X,1.41,.88,.19,.11,.11,c.brass,F);
++  B(0,1.20,.76,.46,.20,.08,c.cream,F);
++  B(0,1.22,.814,.12,.12,.036,c.jade,H);
++ }else if(kind==='table'){
++  // Real worktop planks, braced legs, drawer, laid-out fittings
++  // and a small brass / glass capture shell at the physical work surface.
++  for(const X of [-.64,.64])for(const Z of [-.40,.40]){
++   B(X,.06,Z,.19,.12,.19,c.stone,F);B(X,.46,Z,.15,.72,.15,c.dark,F);
++   B(X,.26,Z,.20,.10,.19,c.brass,F);
++  }
++  for(const X of [-.66,.66])B(X,.61,0,.15,.15,.83,c.oak,F);
++  B(0,.58,0,1.30,.12,.15,c.dark,F);
++  for(let j=0;j<5;j++)B(0,.90,-.44+j*.22,1.70,.15,.208,j%2?c.edge:c.seat,F);
++  B(0,.84,.50,1.68,.17,.095,c.oak,F);B(0,.84,-.50,1.68,.17,.095,c.oak,F);
++  B(-.42,.72,.435,.57,.19,.16,c.deep,F);B(-.42,.72,.53,.19,.045,.04,c.brass,F);
++  B(-.43,1.03,.18,.55,.10,.38,c.jade,F);B(-.45,1.10,.18,.43,.08,.29,'#b6c0ac',F);
++  for(const X of [-.56,-.39,-.23])B(X,1.17,.17,.07,.061,.19,c.brass,F);
++  B(.41,1.03,-.12,.44,.13,.40,c.dark,F);
++  B(.41,1.23,-.12,.33,.30,.31,'#6daca6',H);
++  for(const X of [.24,.58])for(const Z of [-.28,.04])B(X,1.23,Z,.053,.31,.053,c.brass,F);
++  B(.41,1.39,-.12,.40,.08,.38,c.brass,H);
++  B(.41,1.25,.05,.16,.15,.04,c.deep,F);
++  B(.41,1.25,.085,.075,.075,.035,'#b8e1d2',F);
++  B(0,1.015,-.34,.46,.065,.19,c.cream,F);
++ }
++}
+diff --git a/src/home.mjs b/src/home.mjs
+index 53beaa6..c53c47d 100644
+--- a/src/home.mjs
++++ b/src/home.mjs
+@@ -1,3 +1,4 @@
++import {STARTER_FURNITURE,STARTER_PAD_LIFT,STARTER_LANTERN_LIGHT,starterFurnitureSolids,starterFurniture} from './home-starting-furniture.mjs';
+ import {ECOTONE_NODE} from './sun-ecotone.mjs';
+ import {VALLEY_RESOURCE} from './sand-valley.mjs';
+ import {FOOTHILL_NODES} from './sun-foothill.mjs';
+@@ -69,10 +70,12 @@ export function homeActiveTime(phase,dt,{visible=true,active=true,busyBattle=fal
+  if(!visible||!Number.isFinite(dt)||dt<=0)return 0;
+  return phase==='world'&&active||phase==='battle'&&(active||busyBattle)?dt:0;
+ }
++export const buildSlotPrompt=(h,id)=>GOODS[h?.builds?.[id]]?.n||'家园建造位';
+ export const homeFacilityEntries=h=>[...SLOTS.filter(o=>h?.builds[o.id]).map(o=>({...o,kind:h.builds[o.id],rot:0})),...parcelEntries(h,GOODS)];
+ export function buildSolids(h,ground){return homeFacilityEntries(h).flatMap(o=>{
+  const k=o.kind,g=GOODS[k];if(!g)return [];const y=ground(o.x,o.z),rot=o.rot||0;
+  const shape=(dx,dz,sx,sz,height,dy=0)=>{const t=rotateParcelBox(o.x+dx,o.z+dz,sx,sz,o.x,o.z,rot);return {x:t.x,z:t.z,sx:t.w,sz:t.d,y:y+dy,h:height,home:true};};
++ if(STARTER_FURNITURE.includes(k)){const lift=SLOTS.some(v=>v.id===o.id)?STARTER_PAD_LIFT:0;return starterFurnitureSolids(k).map(([dx,dz,w,d,H,dy])=>shape(dx,dz,w,d,H,dy+lift));}
+  if(k==='meadowLamp')return [shape(-.30,0,.55,.59,.30),shape(-.30,0,.20,.22,2.6),shape(.15,0,.50,.52,.73,1.57)];
+  if(k==='wovenNest'){const cols=[];for(const dx of [-.76,.76])for(const dz of [-.58,.58])cols.push(shape(dx,dz,.18,.18,1.85));cols.push(shape(0,.41,1.45,.62,.64));return cols;}
+  if(k==='canopy'){const cols=[];for(const x of [-.84,.84])for(const z of [-.84,.84])cols.push(shape(x,z,.19,.19,2.05));cols.push(shape(0,-.55,1.3,.45,.63));return cols;}
+@@ -101,8 +104,7 @@ export function homeModels(out,h,ground,player,time,{skipNodes=false}={}){
+    else if(info.care.role==='pollen')for(let j=0;j<5;j++){const a=j*2.4;box(out,p.x+Math.cos(a)*.66,y+.48+.09*Math.sin(time*1.6+j),p.z+Math.sin(a)*.66,.055,.055,.055,'#ead6a0',a,.18);}
+   }}
+ 
+- for(const o of homeFacilityEntries(h)){if(!near(o))continue;let k=o.kind,y=ground(o.x,o.z),x=o.x,z=o.z;const B=(X,Y,Z,w,H,d,c,glow=0)=>{const t=rotateParcelBox(X,Z,w,d,x,z,o.rot||0);box(out,t.x,Y,t.z,t.w,H,t.d,c,0,glow);};if(k==='bench'){B(x,y+.45,z,1.5,.18,.64,'#b79a6b');for(let s of [-1,1])B(x+s*.55,y+.23,z,.18,.45,.57,'#78634c');B(x,y+.83,z+.24,1.48,.57,.13,'#947451');}
+- else if(k==='lantern'){B(x,y+1.1,z,.25,2.2,.25,'#6d5743');B(x,y+2.38,z,.76,.55,.76,'#ffda90',1);B(x,y+2.73,z,.88,.15,.88,'#77634d');B(x,y+2.03,z,.86,.17,.85,'#77634d');}
++ for(const o of homeFacilityEntries(h)){if(!near(o))continue;let k=o.kind,y=ground(o.x,o.z),x=o.x,z=o.z;const B=(X,Y,Z,w,H,d,c,glow=0)=>{const t=rotateParcelBox(X,Z,w,d,x,z,o.rot||0);box(out,t.x,Y,t.z,t.w,H,t.d,c,0,glow);};if(STARTER_FURNITURE.includes(k)){const lift=SLOTS.some(v=>v.id===o.id)?STARTER_PAD_LIFT:0;starterFurniture(k,(X,Y,Z,w,H,d,c,glow=0)=>B(x+X,y+lift+Y,z+Z,w,H,d,c,glow));}
+  else if(k==='flowerBox'){
+   B(x,y+.17,z,1.45,.34,.90,'#966b4c');B(x,y+.42,z,1.43,.24,.88,'#b99062');B(x,y+.59,z,1.53,.09,.97,'#e0c39a');B(x,y+.60,z,1.21,.10,.67,'#6b594a');
+   for(let j=0;j<5;j++){const X=x+(j-2)*.23,Z=z+(j%2-.5)*.24;B(X,y+.79,Z,.10,.38,.11,'#6d975b');B(X+.11,y+.75,Z,.23,.08,.12,'#8fb773');B(X,y+1.01+.07*(j%2),Z,.23,.14,.22,j%2?'#eaaa80':'#f4d39a',.14);}
+@@ -160,7 +162,6 @@ export function homeModels(out,h,ground,player,time,{skipNodes=false}={}){
+   B(x,y+.56,z+.37,1.40,.22,.62,fiber);for(let j=0;j<4;j++)B(x-.51+j*.34,y+.70,z+.57,.19,.055,.22,'#b3a783');
+   for(const X of [-.66,.66])B(x+X,y+.95,z+.58,.24,.65,.10,fiber);
+  }
+- else if(k==='shelter'){B(x,y+.12,z,1.9,.24,1.7,'#a89979');for(let s of [-1,1])B(x+s*.77,y+.74,z,.26,1.30,1.5,'#c4a77e');B(x,y+.74,z-.69,1.67,1.28,.24,'#c4a77e');for(let i=0;i<3;i++)B(x,y+1.38+i*.21,z,2.12-i*.55,.25,1.99,'#987052');B(x,y+.29,z+.1,1.25,.23,1.12,'#e5d0a5');}
+  else if(k==='canopy'){
+  const tan='#c9ac82',teal='#63948c',cream='#e0caa5',wood='#8c6e54';
+  for(const X of [-.84,.84])for(const Z of [-.84,.84]){B(x+X,y+.11,z+Z,.32,.22,.32,tan);B(x+X,y+1.03,z+Z,.19,1.92,.19,wood);B(x+X,y+2.01,z+Z,.31,.14,.31,cream);}
+@@ -228,7 +229,8 @@ export function homeModels(out,h,ground,player,time,{skipNodes=false}={}){
+   B(x+2.11,y+1.02,z-.65,.14,.51,2.44,oak);
+   for(const X of [-1.9,1.9]){B(x+X,y+2.81,z+1.91,.08,.34,.08,oak);B(x+X,y+2.46,z+1.91,.37,.37,.36,'#ffe1a5',.75);B(x+X,y+2.24,z+1.91,.46,.10,.44,oak);}
+  }
+- else if(k==='table'){B(x,y+.92,z,1.7,.23,1.1,'#bd9c68');for(let s of [-1,1])for(let u of [-1,1])B(x+s*.64,y+.43,z+u*.40,.18,.85,.18,'#786248');B(x-.41,y+1.12,z+.2,.46,.18,.32,'#708a93');B(x+.44,y+1.20,z-.2,.35,.34,.37,'#a2bcbc');B(x,y+1.08,z-.4,.38,.16,.2,'#d7c69b');}}
++ }
++
+  if(!skipNodes)for(const n of NODES){if(!near(n))continue;resourceModel(box,out,n,ground(n.x,n.z),time,availableNode(h,n));}
+ }
+ 
+@@ -236,7 +238,7 @@ export function homeModels(out,h,ground,player,time,{skipNodes=false}={}){
+ export function homeLights(h,ground){
+  return homeFacilityEntries(h).filter(o=>['lantern','canopy','starLamp','waystation','meadowLamp'].includes(o.kind)).map(o=>{
+   const p=o.kind==='meadowLamp'?rotateParcelBox(o.x+.23,o.z,0,0,o.x,o.z,o.rot||0):o;
+-  return {x:p.x,y:ground(o.x,o.z)+(o.kind==='lantern'?2.38:o.kind==='starLamp'?2.30:o.kind==='waystation'?2.46:1.86),z:p.z,color:o.kind==='starLamp'?[.59,.86,1]:o.kind==='meadowLamp'?[1,.85,.56]:[1,.79,.48],power:o.kind==='lantern'?1.1:o.kind==='starLamp'?1.0:o.kind==='meadowLamp'?.90:.65};
++  return {x:p.x,y:ground(o.x,o.z)+(o.kind==='lantern'?STARTER_LANTERN_LIGHT+(SLOTS.some(v=>v.id===o.id)?STARTER_PAD_LIFT:0):o.kind==='starLamp'?2.30:o.kind==='waystation'?2.46:1.86),z:p.z,color:o.kind==='starLamp'?[.59,.86,1]:o.kind==='meadowLamp'?[1,.85,.56]:[1,.79,.48],power:o.kind==='lantern'?1.1:o.kind==='starLamp'?1.0:o.kind==='meadowLamp'?.90:.65};
+  });
+ }
+ export function facilityPreviewBoxes(kind,rot=0){
+diff --git a/src/main.mjs b/src/main.mjs
+index 2a03116..757cda9 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -183,7 +183,7 @@ import {CROPS,cropInfo,cropYieldText,cropPreviewBoxes,availableCrop,cropDuration
+ import {PARCEL,parcelReserve,restoreParcel,parcelState,parcelAtCell,parcelCells,parcelFootprint,parcelCanPlace,parcelPlace,parcelRelocate,parcelRemove,parcelEntries,parcelClearForPlayer,parcelSites,parcelHasPlants} from './home-parcel.mjs';
+ import {beginGather,beginPlotWork,beginBuildWork,gatherFrame,drawGatherToken} from './field-gather.mjs';
+ import {nodeAmount} from './resource-art.mjs';
+-import {HOME,PLOTS,SLOTS,NODES,GOODS,newHome,restoreHome,homePlotEntries,availableGood,claim,gather,availableNode,plotStage,plotPrompt,plant,harvest,build,remove,craftCapture,tickHome,homeActiveTime,buildSolids,homeModels,homeLights,facilityPreviewBoxes} from './home.mjs';
++import {HOME,PLOTS,SLOTS,NODES,GOODS,newHome,restoreHome,homePlotEntries,availableGood,claim,gather,availableNode,plotStage,plotPrompt,plant,harvest,build,remove,craftCapture,tickHome,homeActiveTime,buildSolids,homeModels,homeLights,facilityPreviewBoxes,buildSlotPrompt} from './home.mjs';
+ import {CHAPTER,PRISMS,CHIMES,LIGHTS,LIGHT_COLOR,SITE_LINES,restoreChapter,stageIndex,stageIs,advance,goal,decide,turnPrism,strikeChime,conversation,careObjective,beginCare,careIntake,careTurn,careFinish,optionalCareAvailable,noteNightClock,carePatientCalm,CARE_MODES,CLINIC_NURSE_POSITION,escortObjective,escortStep,evidenceObjective,evidenceSiteAvailable,beginEvidence,evidenceAct,evidenceFinish,clockStudyObjective,beginClockStudy,clockStudyAct,finishNarrativeClock,diagnoseClock,CLOCK_DIAGNOSES,borderObjective,borderAct,lakeStoryObjective,beginLakeStory,lakeStoryAct,stabilizerObjective,briefStabilizer} from './chapter.mjs';
+ 
+ const $=id=>document.getElementById(id), canvas=$('world'), mini=$('minimap'), saveKey='changzhouji-save-a';
+@@ -737,7 +737,7 @@ const updateHud=()=>{if(contractFieldUntil&&(phase!=='world'||performance.now()>
+  if(!ridgeRide&&phase==='world'&&ridgeAt(player.x,player.z)&&player.y>=RIDGE.top-.18&&Math.hypot(player.x+12.4,player.z-83.15)<3.2){const r=ridgeState(state);if(!r.reached){r.reached=true;r.seen=true;ledgerOptional(state.journey,'ridge:high-view');save();toast('登上青岚岭风架高台');}}
+  $('interaction').classList.toggle('lift-active',!!ridgeRide);$('interaction').disabled=!!ridgeRide;
+  if(ridgeRide&&phase==='world'){$('onboardingHint').hidden=true;$('interaction').hidden=false;$('interaction').classList.remove('off-camera');$('interactionText').textContent=ridgeRide.stage==='call'?'升降台正在驶来':ridgeRide.stage==='ride'?(ridgeRide.to==='top'?'乘升降台上行':'乘升降台下行'):'正在安全进出风架';$('interactionBearing').textContent='可转动视角观察山景 · '+(ridgeRide.stage==='ride'?Math.round(ridgeRide.progress*100)+'%':'请稍候');return;}
+- if(phase==='world'&&!arrivalContact){near=nearest();const prompt=arrivalActive(state.arrival)?arrivalOnboarding(near):!storyGuidance(state)?null:yardFollowObjective(state.story,player)||state.story.clockStudy>0&&stageIs(state.story,'bell-log')?null:onboardingHint(paths[goals]?.id,{x:player.x,z:player.z,nearId:near?.id,roomId:room?.id,age:time,touch:matchMedia('(hover:none)').matches,narrativeV3:isArcV3(state.story)});$('onboardingHint').hidden=!prompt;if(prompt){$('onboardingTitle').textContent=prompt.title;$('onboardingText').textContent=prompt.text;}$('interaction').hidden=!near;$('interactionText').textContent=near?(near.kind==='npc'?'与 '+near.n+' 交谈':near.kind==='wild'?'接近 '+SPECIES[near.species].n+(near.story||near.story2?'':(()=>{const r=fieldRisk(near,areaAt(near.hx??near.x,near.hz??near.z),state.caughtWorld);return r?' · Lv.'+r.level+(r.list.length>1?' 协同':''):''})()):near.kind==='plot'?plotPrompt(state.home,near):near.kind==='fieldIncident'&&state.sideFacts['field:'+near.id]?fieldIncidentStatus(state,near.id).p.afterName:near.n):'';
++ if(phase==='world'&&!arrivalContact){near=nearest();const prompt=arrivalActive(state.arrival)?arrivalOnboarding(near):!storyGuidance(state)?null:yardFollowObjective(state.story,player)||state.story.clockStudy>0&&stageIs(state.story,'bell-log')?null:onboardingHint(paths[goals]?.id,{x:player.x,z:player.z,nearId:near?.id,roomId:room?.id,age:time,touch:matchMedia('(hover:none)').matches,narrativeV3:isArcV3(state.story)});$('onboardingHint').hidden=!prompt;if(prompt){$('onboardingTitle').textContent=prompt.title;$('onboardingText').textContent=prompt.text;}$('interaction').hidden=!near;$('interactionText').textContent=near?(near.kind==='npc'?'与 '+near.n+' 交谈':near.kind==='wild'?'接近 '+SPECIES[near.species].n+(near.story||near.story2?'':(()=>{const r=fieldRisk(near,areaAt(near.hx??near.x,near.hz??near.z),state.caughtWorld);return r?' · Lv.'+r.level+(r.list.length>1?' 协同':''):''})()):near.kind==='plot'?plotPrompt(state.home,near):near.kind==='buildSlot'?buildSlotPrompt(state.home,near.id):near.kind==='fieldIncident'&&state.sideFacts['field:'+near.id]?fieldIncidentStatus(state,near.id).p.afterName:near.n):'';
+  if(near){const bearing=interactionBearing(player,near),hint=$('interactionBearing');hint.textContent=bearing.arrow+' '+bearing.direction+' · '+Math.max(1,Math.round(bearing.d))+' 米';$('interaction').classList.toggle('off-camera',!bearing.front);}}else{$('interaction').hidden=true;$('onboardingHint').hidden=true;}};
+ function wildVisible(w){return roostWildVisible(state,w)&&(!(w.story2||w.story2Friend)||ch2WildVisible(state?.story2,w))&&(!w.landmark||!!state?.landmarks?.[w.landmark]?.open)&&(!w.story||state?.story?.step===w.storyStep)&&!state?.caughtWorld?.includes(w.id)&&!(w.disabledUntil>time);}
+ function nearest(shownId=null){
