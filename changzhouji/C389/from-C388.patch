@@ -1,0 +1,209 @@
+diff --git a/design/c389-market-experience-draft.md b/design/c389-market-experience-draft.md
+new file mode 100644
+index 0000000..88ee152
+--- /dev/null
++++ b/design/c389-market-experience-draft.md
+@@ -0,0 +1,20 @@
++# C389 计划 · 让每家店像一个真正的商铺
++
++用户明确要求 UI、视觉、音效统一。C388 的行囊是实际物资分类、查看与喂养；商铺则应像与橡铺掌柜阿桃、微澜、栗谷、陶砚、棠溪交流的真实柜台。不堆附加按钮、不加每日购买限制、折扣、会员、充值或随机货币。当前 5 家商铺货物已经不同，所有价格、货物数量、图纸、背包上限及经济完全保留。
++
++## 可验证目标
++- 保留商铺身份与掌柜、所在地风土、既有介绍；原始建筑在背景中作为玩家真实到达地点。统一墨青暖白铜色 UI，角色色或商铺地域只点缀标题和柜台印章。
++- 两个自然操作入口："挑选货物" 和 "换取路银"；前者每店 4–5 件真实库存，后者仅已有木材、石料出售。顶栏余额为实际路银，卡片直读每包价格和数量。
++- 展件右侧详情使用 C388 原创物品模型，图纸用真实设施几何展示，不夸大或虚构用途。选中商品时可读现在和将来持有、钱袋余额、买一包单位，不先消耗。按唯一主按钮才交易；图纸一生只买一次。已购买图纸、容量满、余额不足明确禁用并解释，保留本地查阅，不移除商品。交易后保持同一选中项，显示实际结果。
++- 收购同样先选木或石，再明确2份材料换1路银；不自动替换、不清空背包、无多余二次弹窗。没有新增批量交易或不同价格；如果未来需要批量，可专门讨论。
++- 实际桌面和模拟竖屏，测试从地图互动进入真实商店，买药、耗尽路银、图纸一次性、出售、返回行囊数量一致、刷新保存。禁用状态不可伪装可点击。实际音效沿用 C386/C388 的原始短音色，听感未认证。
++- 先对 5 店各做真实账目模拟并至少一店完整浏览器链路，之后统一美术。旧线上 C102 不覆盖。
++
++## 第一轮实际游戏验收（2026-12-27 04:53 UTC）
++浏览器隔离测试档在真实暮铃镇橡木杂货铺内、店主阿桃前1米；按 E 进入真实商店。实际账目：路银18、灯果8，选择灯果包预览路银18→13/库存8→10，只有按购入按钮才成交；保持选中并变为路银13、灯果10。选择暮铃花箱图纸，预览13→3、未学会→学会，桌面缩为390×844后仍保持目标、报价及资源；实际确认后路银3、图纸已学会且不能再次买。捕捉器6、余额不足禁用；转收购木材，预览路银3→4、木材5→3，确认后实际路银4、木材3；回真实行囊看到捕捉器6、灯果10、木材3、路银4。刷新继续旅程后真实进店仍路银4、花箱图纸已学会。全程仅隔离测试文件，不改在线用户存档。
++实际宽屏和390×844视觉已初验：统一展件，少按钮，商铺身份清楚，图纸预览为实际设施模型。初版窄屏售卖两行与出售一行高度不同，导致切换时头部跳动；追加最小内容高度，待最终真实验证。仍需考虑 5 家真实店面独立视觉验收、全套回归和 GitHub 验证恢复。本阶段尚未交付。
++
++## 最终窄屏修复复查
++使用上次实际交易后的隔离存档，继续进入阿桃柜台，路银仍4、捕捉器6、图纸保留。390×844，在货架与收购间切换前后同一模态窗顶部 94.828px、高度 654.344px，实际确认按钮可见。木材收购预览路银4→5、库存3→1，未实际确认，所以原交易结果不变。最终版本继续作全套回归，不冒充已发布或用户已体验。
++
++第二家实际店铺：长夜地区萤灯铺，真实室内靠近微澜后 E 打开商铺，正确显示当地补给、石料、专属星窗灯柱图纸与长夜地区店主配色、介绍。390×844 实际图纸预览价格13、路银18→5、未学会→学会；确认一次后路银5，星窗灯柱已学会、重复购买禁用。不同店铺真实库存及原创设施展件正确；没有把五店货架变成同一清单。其余三家源测试验证真实报价和库存，仍可后续实测。
+diff --git a/inventory-ui.css b/inventory-ui.css
+index 8c97f49..e9e8ac5 100644
+--- a/inventory-ui.css
++++ b/inventory-ui.css
+@@ -147,3 +147,42 @@
+  .travel-kit .kit-feed-art canvas{height:43px}
+  .kit-feed-copy b{font-size:13px}.kit-feed-copy b small,.kit-feed-copy>span,.kit-feed-copy>small{font-size:10px}
+ }
++
++/* Market countertop, same field-kit system, each store's own accent. */
++#panel[data-panel-mode=shop]:has(.market-kit) .panel-card{
++ width:min(1040px,96vw);max-width:min(1040px,96vw);border-radius:8px;
++ background:radial-gradient(ellipse at 78% 15%,#2d4a4b99,transparent 46%),linear-gradient(135deg,#19353d,#132b35 65%);
++ border:1px solid #b8a8807a;box-shadow:0 24px 80px #06161edb;color:#f3e7d0;
++}
++#panel[data-panel-mode=shop]:has(.market-kit) .panel-top{border-radius:7px 7px 0 0;background:linear-gradient(100deg,#26474aef,#19353cea);border-bottom:1px solid #ddc58b49}
++#panel[data-panel-mode=shop]:has(.market-kit) #panelBody{padding:18px 22px 22px}
++.market-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--merchant) 60%,#384e52);border-left:3px solid var(--merchant);background:linear-gradient(100deg,color-mix(in srgb,var(--merchant) 15%,#1d3a40),#153039);border-radius:5px}
++.travel-kit .market-header h2{font-size:19px;margin:2px 0 3px!important;color:#f5e3bf!important}.travel-kit .market-header p{font-size:12px!important;color:#c2d4cb!important;margin:0!important}
++.market-header .market-art{width:39px;height:35px}.market-header .market-art canvas{width:auto;height:34px}
++.market-tabs button{min-width:125px;justify-content:center}
++.market-tile .market-price{position:absolute;right:6px;top:5px;color:#f3dba5;font-size:13px;font-weight:780;background:#132c36de;padding:2px 5px;border:1px solid #c8ac7863;border-radius:3px}
++.market-price small{font-size:8px;color:#c1baa3}
++.travel-kit .market-tile[data-blocked=true]{filter:saturate(.78)}
++.market-tile .market-state{position:absolute;bottom:27px;right:5px;left:auto;max-width:100%;font-size:10px;background:#2f343edb;border:1px solid #ce998366;border-radius:3px;color:#f1c8b2;padding:3px;line-height:1.1}
++.market-detail .market-art{width:210px;height:162px;z-index:2;filter:drop-shadow(0 9px 10px #122830b8)}
++.market-detail .market-art canvas{width:auto;height:150px;max-width:100%}
++.market-ledger{border-top:1px solid #a9b8a64d;padding:8px 0;display:grid;gap:5px}
++.market-ledger>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
++.market-ledger span{color:#b7cfc5;font-size:11px}
++.market-ledger b{color:#f5dfa9;font-size:14px;font-variant-numeric:tabular-nums;font-weight:720}
++.market-rule{color:#cbd9cb;font-size:11px;line-height:1.3;margin:4px 0 10px}
++@media(max-width:650px){
++ #panel[data-panel-mode=shop]:has(.market-kit) .panel-card{width:96vw;max-width:96vw;max-height:94vh}
++ #panel[data-panel-mode=shop]:has(.market-kit) #panelBody{padding:10px}
++ .market-header{gap:7px;padding:7px 8px}.travel-kit .market-header h2{font-size:15px}.travel-kit .market-header p{font-size:10px!important}
++ .market-tabs button{min-width:0;flex:1!important}
++ .market-tile .market-price{font-size:10px;padding:1px 3px;top:3px;right:3px}.market-price small{font-size:7px}
++ .market-tile .market-state{font-size:8px;bottom:18px;padding:2px}
++ .market-detail .market-art{width:88px;height:83px}.market-detail .market-art canvas{height:86px}
++ .market-ledger{padding:4px 0;gap:2px}.market-ledger span{font-size:10px}.market-ledger b{font-size:11px}.market-rule{font-size:10px;margin:3px 0 5px}
++}
++@media(max-width:650px) and (min-height:720px){
++ /* Keep the two tabs at the same height as the full five-item counter;
++    the short two-material sale list should not send the tabs jumping. */
++ .market-kit .kit-layout{min-height:430px}
++}
+diff --git a/lab/market-view-check.mjs b/lab/market-view-check.mjs
+new file mode 100644
+index 0000000..bf25ca3
+--- /dev/null
++++ b/lab/market-view-check.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {tradePreview,renderMarket} from '../src/market-view.mjs';
++import {SHOPS,STOCK,buyGoods,sellGoods} from '../src/shops.mjs';
++const state={coins:40,capture:4,home:{berry:3,seed:4,wood:5,stone:7,unlocks:{}}};
++for(const [id,shop]of Object.entries(SHOPS)){
++ const before=JSON.stringify(state),view=renderMarket(state,id,'buy','invalid');
++ assert.equal(view.items.length,shop.stock.length);assert.equal(view.selected,shop.stock[0]);assert(view.html.includes('选择仅预览'));
++ for(const k of shop.stock){const p=tradePreview(state,id,'buy',k),g=STOCK[k];assert(p.enabled);assert.equal(p.afterCoins,40-g.cost);assert.equal(p.cost,g.cost);if(g.qty)assert.equal(p.afterCount,p.count+g.qty);else assert(p.facility);}
++ assert.equal(JSON.stringify(state),before);
++}
++const p=tradePreview(state,'town-shop','buy','berry');
++assert.equal(p.afterCount,5);assert.equal(p.afterCoins,35);assert.equal(buyGoods(state,'town-shop','berry'),'ok');assert.equal(state.home.berry,5);assert.equal(state.coins,35);
++assert.equal(tradePreview(state,'town-shop','buy','berry').count,5);
++assert.equal(buyGoods(state,'town-shop','flowerBox'),'ok');assert(state.home.unlocks.flowerBox);assert.equal(tradePreview(state,'town-shop','buy','flowerBox').status,'owned');
++state.capture=23;assert.equal(tradePreview(state,'town-shop','buy','capture').status,'full');assert(!tradePreview(state,'town-shop','buy','capture').enabled);
++state.coins=2;assert.equal(tradePreview(state,'town-shop','buy','berry').status,'funds');
++let q=tradePreview(state,'town-shop','sell','wood');assert(q.enabled&&q.afterCount===3&&q.afterCoins===3);
++assert.equal(sellGoods(state,'town-shop','wood'),'ok');assert.equal(state.home.wood,3);assert.equal(state.coins,3);
++state.home.stone=1;assert.equal(tradePreview(state,'town-shop','sell','stone').status,'materials');state.coins=999999;assert.equal(tradePreview(state,'town-shop','sell','wood').status,'wallet');
++assert.equal(tradePreview(state,'town-shop','buy','starLamp').status,'unknown');assert(!renderMarket(state,'unknown').html);
++const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8'),shop=main.slice(main.indexOf('function shopPanel('),main.indexOf('function homePanel('));assert(shop.includes("if(tile){const k=tile.dataset.marketItem;if(k!==selected)sound.commandFeedback('select');shopPanel(id,mode,k"));assert(shop.indexOf("const confirm=")<shop.indexOf("const r=mode==='sell'?sellGoods"));assert(shop.includes("if(!q.enabled)"));assert(shop.includes("save();sound.commandFeedback('confirm');"));
++console.log({stores:Object.keys(SHOPS).length,realQuote:true,buySellExact:true,ownedFullFundsDisabled:true,readOnlySelection:true});
+diff --git a/src/main.mjs b/src/main.mjs
+index 11dccbd..6904576 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -150,7 +150,7 @@ import {CH2_TITLE,CH2,CH2_NPC,CH2_WILDS,CH2_PLANS,CH2_ANALYSIS,CH2_SITE_LINES,re
+ import {chapter2Models,chapter2Lights} from './chapter2-world.mjs';
+ import {LEAGUE,TRIALS,restoreLeague,leagueOpen,leagueLoanLevel,makeLeagueTeams,settleLeague,currentLeagueCount} from './league.mjs';
+ import {LEAGUE_NPC,leaguePeople,leagueAt,leagueModels} from './league-world.mjs';
+-import {SHOPS,STOCK,shopPeople,restoreCoins,earnCoins,canBuy,buyGoods,sellGoods} from './shops.mjs';
++import {SHOPS,STOCK,shopPeople,restoreCoins,earnCoins,buyGoods,sellGoods} from './shops.mjs';
+ import {RESEARCH,RESEARCH_HINTS,restoreResearch,dexStatus,regionResearch,claimResearch} from './research.mjs';
+ 
+ import {coastState,startCast,castPhase,reelCast} from './fishing.mjs';
+@@ -167,6 +167,7 @@ import {musicForBattle,ambientFor} from './sample-bank.mjs';
+ import {ITEMS,itemAmount,feedOwned} from './item-models.mjs';
+ import {renderInventory,renderFeedSelection,feedTargetPreview} from './inventory-view.mjs';
+ import {inventoryArtBoxes} from './inventory-art.mjs';
++import {renderMarket,tradePreview} from './market-view.mjs';
+ import {RANCH,RANCH_PROFILES,ranchAt,ranchState,ranchAssignedIds,ranchWorker,ranchReadiness,ranchBuild,ranchRemove,ranchAssign,tickRanch,ranchCollect,ranchReady,ranchCollectAll,ranchPreviewBoxes,ranchBuildObstructed,ranchYieldText,ranchSolids,ranchModels,ranchActors} from './ranch.mjs';
+ import {sideSitePresentation,sideSiteDone,SIDE_ACTIONS,sideNpcDialogue,sideWorldModels} from './side-feedback.mjs';
+ import {FOREST_PRACTICE,forestPracticeActors,practiceCopperModels} from './forest-practice.mjs';
+@@ -2215,9 +2216,6 @@ function journal(section='journey'){if(!state)return;processSide();if(!['journey
+ 
+ function syncBuilds(){if(baseSolids){world.homeSolids=[...buildSolids(state?.home,ground),...ranchSolids(state,ground)];world.landmarkSolids=[...grottoGateSolid(state?.landmarks?.[GROTTO.id],grottoFx,time),...lakeBridgeRails(state?.landmarks?.[LAKE.id]),...canyonBridgeSolids(state?.landmarks?.[CANYON.id]),...coldSolids(state?.landmarks?.[COLD.id]),...escortSolids(state?.story,ground),...yardSolids(state?.story,ground),...archiveSolids(state?.story,ground,Number.isFinite(archiveRelease)&&time<archiveRelease)];world.solids=[...baseSolids,...world.homeSolids,...world.landmarkSolids];if(baseFloors)world.floors=[...baseFloors,...lakeBridgeFloors(state?.landmarks?.[LAKE.id]),...canyonBridgeFloors(state?.landmarks?.[CANYON.id])];renderer?.invalidateShadow();}}
+ function materials(){const h=state.home;return '<div class="resource-strip"><span>木材 <b>'+h.wood+'</b></span><span>石料 <b>'+h.stone+'</b></span><span>花种包 <b>'+h.seed+'</b></span><span>果实 <b>'+h.berry+'</b></span>'+((h.fiber||h.ranch&&RANCH.stations.some(st=>h.ranch[st.id]?.built))?'<span>纤料 <b>'+(h.fiber||0)+'</b></span>':'')+(h.dew?'<span>凝露果 <b>'+h.dew+'</b></span>':'')+'<span>路银 <b>'+state.coins+'</b></span></div>';}
+-function showItemPortraits(){
+- for(const e of $('panelBody').querySelectorAll('[data-item-art]')){const k=e.dataset.itemArt;e.append(boxPortrait(inventoryArtBoxes(k),96,78));}
+-}
+ let kitCategory='all',kitSelected='';
+ function drawKitArt(){
+  for(const el of $('panelBody').querySelectorAll('[data-kit-art]')){
+@@ -2261,18 +2259,27 @@ function bagFeedPanel(kind='berry',target='',restore=false){
+   else{toast('伙伴体力充足或'+item.n+'不足。');bagFeedPanel(kind);}
+  };
+ }
+-function shopPanel(id){
++function shopPanel(id,mode='buy',selected='',focus=''){
+  const shop=SHOPS[id];if(!shop)return;
+- const why={owned:'已持有图纸',full:'背包库存已足',funds:'路银不足'};
+- const card=shop.stock.map(k=>{const g=STOCK[k],r=canBuy(state,id,k),qty=g.type?itemAmount(state,g.type):null;
+-  return '<article class="shop-card"><div class="shop-card-top"><span class="shop-art" '+(g.unlock?'data-shop-art="'+g.unlock+'"':'data-item-art="'+g.type+'"')+'></span><div class="shop-copy"><h3>'+g.n+'</h3><small>'+(g.unlock?(r==='owned'?'已持有图纸':'家园图纸 · 一次解锁'):'背包现有 '+qty)+'</small></div></div><p>'+g.desc+'</p><div class="shop-card-foot"><span>路银 '+g.cost+'</span><button class="shop-buy '+(r==='ok'?'primary':'')+'" data-shop-buy="'+k+'" aria-label="购买 '+g.n+' · 路银 '+g.cost+'" '+(r==='ok'?'':'disabled')+'>'+(r==='ok'?'购买':why[r]||'暂不可购')+'</button></div></article>';
+- }).join('');
+- panel(shop.n,'<div class="shop-banner"><div><small>'+shop.keeper+'</small><p>'+shop.intro+'</p></div><div class="shop-balance"><span class="shop-currency" data-item-art="coins"></span><span>路银</span><b>'+state.coins+'</b></div></div><p class="shop-tip">商店补给不是主线必需；家园图纸需回庭院使用材料建造。</p><div class="shop-list">'+card+'</div><h3 class="shop-subtitle">换取路银</h3><div class="shop-sell"><button data-shop-sell="wood" '+(state.home.wood>=2?'':'disabled')+'>木材 ×2 → 路银 1</button><button data-shop-sell="stone" '+(state.home.stone>=2?'':'disabled')+'>石料 ×2 → 路银 1</button></div>');
+- showItemPortraits();for(const e of $('panelBody').querySelectorAll('[data-shop-art]'))e.append(boxPortrait(facilityPreviewBoxes(e.dataset.shopArt),96,78));
++ const v=renderMarket(state,id,mode,selected);mode=v.mode;selected=v.selected;
++ panel(shop.n,v.html);drawKitArt();
++ for(const el of $('panelBody').querySelectorAll('[data-market-facility]')){
++  const size=el.dataset.kitSize,d=size==='hero'?[220,172]:[100,82];
++  el.append(boxPortrait(facilityPreviewBoxes(el.dataset.marketFacility),...d));
++ }
++ if(focus)focusKit(focus);
+  $('panelBody').onclick=e=>{
+-  const b=e.target.closest('[data-shop-buy]'),sell=e.target.closest('[data-shop-sell]');
+-  if(b){const k=b.dataset.shopBuy,r=buyGoods(state,id,k);if(r==='ok'){save();sound.cue('choose');toast(STOCK[k].unlock?'已解锁 '+GOODS[k].n+'，前往家园建造。':'已购入 '+STOCK[k].n);shopPanel(id);}else toast(why[r]||'暂不可购买。');}
+-  if(sell){const r=sellGoods(state,id,sell.dataset.shopSell);if(r==='ok'){save();sound.cue('choose');toast('路银 +1');shopPanel(id);}else toast('材料不足。');}
++  const tab=e.target.closest('[data-market-mode]'),tile=e.target.closest('[data-market-item]');
++  if(tab){const k=tab.dataset.marketMode;if(k!==mode)sound.commandFeedback('select');shopPanel(id,k,'','[data-market-mode="'+k+'"]');return;}
++  if(tile){const k=tile.dataset.marketItem;if(k!==selected)sound.commandFeedback('select');shopPanel(id,mode,k,'[data-market-item="'+k+'"]');return;}
++  const confirm=e.target.closest('#marketConfirm');if(!confirm||confirm.disabled||!selected)return;
++  const q=tradePreview(state,id,mode,selected);if(!q.enabled){toast(q.reason||'目前无法交易。');shopPanel(id,mode,selected);return;}
++  const r=mode==='sell'?sellGoods(state,id,selected):buyGoods(state,id,selected);
++  if(r==='ok'){
++   save();sound.commandFeedback('confirm');
++   toast(mode==='sell'?'路银 +1':q.facility?'已学会 '+GOODS[q.facility].n+'，回家园建造。':'已购入 '+STOCK[selected].n);
++   shopPanel(id,mode,selected,'#marketConfirm');
++  }else{toast('物资或路银不足，暂无法交易。');shopPanel(id,mode,selected);}
+  };
+ }
+ function homePanel(){let h=state.home;panel('旅人家园',materials()+(h.claimed?'<p>这块院落属于你的旅人。四块农田、基础庭院四个建造位，加上小屋西南侧的自由规划庭院。种植随探索时间成长；旅行和战斗都能让它们成熟。</p><div class="panel-row"><b>农田</b><small>'+homePlotEntries(h).filter(p=>plotStage(h,p.id)>0).length+' / '+homePlotEntries(h).length+' 已种植</small></div><div class="panel-row"><b>建造</b><small>'+Object.keys(h.builds).length+' / 4 · 到建造位按 E</small></div><div class="panel-row"><b>拓建庭院</b><button id="homeParcelOpen">规划自己的庭院</button></div><div class="panel-row"><b>伙伴庭院</b><button id="homeGardenOpen">查看庭院安置</button></div><div class="panel-row"><b>牧作区</b><button id="homeRanchOpen">安排伙伴与设施</button></div>':'<p>牧场边的闲置院落开放给旅行者。领取后可种植、制作、搭建庭院设施。无需付费。</p><button class="primary" id="claimHome">领取院落</button>'));$('panelBody').onclick=e=>{if(e.target.closest('#homeParcelOpen')){parcelPanel();return;}if(e.target.closest('#homeGardenOpen')){gardenPanel();return;}if(e.target.closest('#homeRanchOpen')){ranchPanel();return;}if(e.target.closest('#claimHome')&&claim(h)){processSide('home:claim');save();toast('已领取旅人家园。');homePanel();}};}
+diff --git a/src/market-view.mjs b/src/market-view.mjs
+new file mode 100644
+index 0000000..0dae0d6
+--- /dev/null
++++ b/src/market-view.mjs
+@@ -0,0 +1,32 @@
++// Read-only trade presentation. The market uses the existing shop rules;
++// selecting a card never calls buyGoods or sellGoods.
++import {STOCK,SHOPS,canBuy} from './shops.mjs';
++import {ITEMS,itemAmount} from './item-models.mjs';
++const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
++const reasons={owned:'这份图纸已经学会，无需再买。',full:'现有物资加上这一包会超过库存上限。',funds:'路银不足，无法完成本次购买。',unknown:'这家商铺没有这件货物。',materials:'当前材料不足2份。',wallet:'路银已达到持有上限。'};
++const short={owned:'已学会',full:'库存已满',funds:'路银不足',unknown:'未出售',materials:'材料不足',wallet:'路银已满'};
++export function tradePreview(state,id,mode,key){
++ const coins=itemAmount(state,'coins'),shop=SHOPS[id];
++ if(!shop)return {status:'unknown',enabled:false};
++ if(mode==='sell'){
++  if(!['wood','stone'].includes(key))return {status:'unknown',enabled:false};
++  const item=ITEMS[key],count=itemAmount(state,key),status=count<2?'materials':coins>=999999?'wallet':'ok',enabled=status==='ok';
++  return {key,mode,label:item.n,description:'从自己的行囊出售2份'+item.n+'，换取1路银。',color:item.color,art:key,coins,afterCoins:enabled?coins+1:coins,count,afterCount:enabled?count-2:count,quantity:2,cost:1,status,enabled,reason:reasons[status],short:short[status]};
++ }
++ const g=STOCK[key];if(!g||!shop.stock.includes(key))return {status:'unknown',enabled:false};
++ const status=canBuy(state,id,key),enabled=status==='ok',count=g.type?itemAmount(state,g.type):null;
++ return {key,mode:'buy',label:g.n,description:g.desc.replaceAll('精灵','生灵'),color:g.color,art:g.type,facility:g.unlock,coins,afterCoins:enabled?coins-g.cost:coins,count,afterCount:count===null?null:enabled?count+g.qty:count,quantity:g.qty,cost:g.cost,cap:g.cap,status,enabled,reason:reasons[status],short:short[status],learned:status==='owned'};
++}
++const art=(p,size='tile')=>p.facility?'<span class="market-art kit-art" data-market-facility="'+esc(p.facility)+'" data-kit-size="'+size+'" aria-hidden="true"></span>':'<span class="market-art kit-art" data-kit-art="'+esc(p.art)+'" data-kit-size="'+size+'" aria-hidden="true"></span>';
++export function renderMarket(state,id,mode='buy',selected=''){
++ const shop=SHOPS[id];if(!shop)return {html:'',mode:'buy',selected:''};
++ if(mode!=='sell')mode='buy';
++ const items=(mode==='buy'?shop.stock:['wood','stone']).map(k=>tradePreview(state,id,mode,k));if(!items.some(q=>q.key===selected))selected=items[0]?.key||'';
++ const detail=items.find(q=>q.key===selected),coins=itemAmount(state,'coins');
++ const cards=items.map(q=>'<button type="button" class="market-tile kit-tile" data-market-item="'+q.key+'" aria-pressed="'+(q.key===selected)+'" data-blocked="'+(!q.enabled)+'" aria-label="'+esc(q.label+'，'+(mode==='buy'?'价格 ':'换取 ')+q.cost+' 路银'+(!q.enabled?'，'+q.short:''))+'" style="--kit-item:'+q.color+'"><span class="kit-mark">'+(q.facility?'庭院图纸':mode==='sell'?'材料收购':'物资')+'</span>'+art(q)+'<span class="market-price">'+(mode==='sell'?'+':'')+q.cost+' <small>路银</small></span><b>'+esc(q.label)+'</b>'+(!q.enabled?'<span class="market-state">'+q.short+'</span>':'')+'</button>').join('');
++ const before=detail?.facility?'<span>图纸状态</span><b>'+(detail.learned?'已学会':detail.enabled?'未学会 → 学会':'未学会')+'</b>':'<span>行囊数量</span><b>'+detail.count+(detail.enabled?' → '+detail.afterCount:'')+'</b>' ;
++ const button=detail?.enabled?(mode==='buy'?'购入 · '+detail.cost+' 路银':'换取 · +'+detail.cost+' 路银'):detail?.short||'暂不可交易';
++ const panel=detail?'<section class="market-detail kit-detail" style="--kit-item:'+detail.color+'"><div class="kit-detail-heading"><span>'+(detail.facility?'庭院工艺图纸':mode==='sell'?'行囊材料':'柜台货物')+'</span><b>'+(mode==='sell'?'+':'')+detail.cost+' 路银</b></div><div class="kit-showcase">'+art(detail,'hero')+'<div class="kit-hero-ring" aria-hidden="true"></div></div><div class="kit-detail-copy"><h2>'+esc(detail.label)+'</h2><p>'+esc(detail.description)+'</p><div class="market-ledger"><div><span>路银</span><b>'+detail.coins+(detail.enabled?' → '+detail.afterCoins:'')+'</b></div><div>'+before+'</div></div><div class="market-rule">'+(detail.enabled?(detail.facility?'购买后到家园使用材料建造；不直接生成设施。':mode==='sell'?'实际消耗 '+detail.quantity+' 份材料。':'每次购入 '+detail.quantity+' 份，不额外扣费。'):esc(detail.reason||'当前不可交易。'))+'</div><button type="button" id="marketConfirm" class="primary kit-primary" '+(detail.enabled?'':'disabled')+' aria-label="'+esc(button+(detail.enabled?' · '+detail.label:''))+'">'+button+'</button></div></section>':'';
++ const html='<div class="travel-kit market-kit" style="--merchant:'+shop.cloth+'"><header class="market-header"><div><span class="kit-kicker">在地商铺 · 柜台</span><h2>'+esc(shop.keeper)+'</h2><p>'+esc(shop.intro)+'</p></div><div class="kit-wallet">'+art({art:'coins'},'coin')+'<div><small>路银</small><b>'+coins+'</b></div></div></header><nav class="kit-tabs market-tabs" aria-label="柜台操作"><button type="button" data-market-mode="buy" aria-pressed="'+(mode==='buy')+'">挑选货物</button><button type="button" data-market-mode="sell" aria-pressed="'+(mode==='sell')+'">换取路银</button></nav><div class="kit-layout"><div class="kit-collection"><div class="kit-collection-heading"><span>'+(mode==='buy'?'在售货物':'收购材料')+'</span><small>选择仅预览，确认才交易</small></div><div class="kit-grid market-grid">'+cards+'</div><div class="kit-footnote">商店补给不是主线必需。各城镇图纸可以在家园建造。</div></div>'+panel+'</div></div>';
++ return {html,mode,selected,detail,items};
++}
