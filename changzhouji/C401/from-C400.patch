@@ -1,0 +1,315 @@
+diff --git a/build.mjs b/build.mjs
+index df7b48a..7efd972 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -19,3 +19,5 @@ await copyFile('travel-ui.css','dist/travel-ui.css');
+ await copyFile('care-ui.css','dist/care-ui.css');
+ await copyFile('field-ui.css','dist/field-ui.css');
+ await copyFile('homestead-ui.css','dist/homestead-ui.css');
++
++await copyFile('settings-ui.css','dist/settings-ui.css');
+diff --git a/design/c401-travel-settings.md b/design/c401-travel-settings.md
+new file mode 100644
+index 0000000..39d480c
+--- /dev/null
++++ b/design/c401-travel-settings.md
+@@ -0,0 +1,14 @@
++# C401 · 旅行操作手册与实际视听设置
++
++The former assorted list was replaced by a coherent travel manual with three stable tabs: real keyboard/mouse exploration and battle control bindings, graphics, and audio. The jade/ink, ivory and brass design follows the inventory, garden and partner folios. It presents the existing keys rather than inventing touch or controller functionality. Battle instructions explicitly distinguish the guard, dodge and skip keys; 8 is the timeline focus command only.
++
++The graphics panel retains the true auto/high/low options and real render resolution, active quality layer, scale and reference FPS. Its core counters refresh from the renderer without rebuilding the panel or changing keyboard focus. Detailed existing diagnostics remain available. Quality choice continues to use the actual renderer and save preference, not a CSS mock. Panels keep the same shell size as tabs change and collapse to one column at 390×844.
++
++Audio keeps the C393 authored default levels. Each existing music and combined effects/ambience bus now has a genuine persisted zero-to-100 percentage setting and independent switch. Muting retains the chosen percentage, unmuting restores that gain. Old saves with only boolean switches receive 100% of the original authored .38/.66 bus gains. The mixer still uses the existing original audio samples, no synthesis, provider substitution or new music. A confirm-audio preview invokes the existing cue and is disabled when effects are muted or at zero; the UI does not claim subjective listening quality.
++
++## Actual browser tests
++- Desktop: H opened the real travel menu. Readable two-column controls; selected low quality, renderer reported low profile. Adjusted the real music slider to 34%, and effects to 50%, then switched each off; other channel percentages preserved and preview disabled when effects off.
++- Narrow 390×844 iframe after independent game reload: both switches remained off at 34% and 50% respectively, and the previous actual graphics choice remained low. Re-enabled effects at saved 50%, set 0 using Home (preview disabled); used End to restore both 100%, enabled music, invoked original preview button. Restored auto graphics; live renderer counters updated from 232×504 / low / 60% to 328×720 / balanced / 86%. These are this test environment, not end-user performance guarantees. The actual UI was checked for desktop and narrow scroll/legibility and stable tabs; no audio was subjectively auditioned here.
++- Existing sample playback, precise gain-mix simulation including legacy saves, switch/volume persistence and control mapping targeted tests passed. QA fixtures/iframe are not shipped.
++Final responsive polish held the same shell and tab position between desktop pages; the final desktop restart restored both channels at 100% and auto quality. Zero effect volume now does not emit inaudible action cues or trigger unwanted music ducking, and its actual bus gain is zero. Final targeted settings, audio playback/effects, combat audio mix and interface identity tests rerun after this zero-gain and live-readout correction.
++All 416 regression scripts exited zero; final targeted settings, audio effects/mix and interface checks passed after layout and zero-gain correction.
+diff --git a/index.html b/index.html
+index 4626d34..79b347c 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+-<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="stylesheet" href="field-ui.css"><link rel="stylesheet" href="homestead-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
++<meta name="theme-color" content="#20283b"><title>长昼纪 · 暮色的第一程</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="battle-ui.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="command-ui.css"><link rel="stylesheet" href="inventory-ui.css"><link rel="stylesheet" href="partner-ui.css"><link rel="stylesheet" href="travel-ui.css"><link rel="stylesheet" href="care-ui.css"><link rel="stylesheet" href="field-ui.css"><link rel="stylesheet" href="homestead-ui.css"><link rel="stylesheet" href="settings-ui.css"><link rel="preload" as="image" href="js/ui-assets/wish-observatory.webp" type="image/webp">
+ </head>
+ <body>
+ <main id="game">
+diff --git a/lab/audio-effects-check.mjs b/lab/audio-effects-check.mjs
+index 6aed48b..03cd14e 100644
+--- a/lab/audio-effects-check.mjs
++++ b/lab/audio-effects-check.mjs
+@@ -23,6 +23,7 @@ ac.currentTime+=1;sound.step('night',true);sound.chime(293);assert.ok(calls.star
+ before=calls.start;for(const star of [3,4,5]){ac.currentTime+=1;sound.wishReveal(star);await Promise.resolve();}assert.equal(calls.start,before+3);
+ before=calls.start;for(const kind of ['select','target','confirm','tactic']){ac.currentTime+=1;sound.commandFeedback(kind);await Promise.resolve();}assert.equal(calls.start,before+4);assert.deepEqual(calls.rates.slice(-4),[1.04,1.16,.84,.93]);sound.commandFeedback('unknown');assert.equal(calls.start,before+4);
+ sound.toggle('sfx');before=calls.start;sound.cue('hit','火');sound.wishReveal(5);sound.commandFeedback('confirm');assert.equal(calls.start,before);sound.toggle('sfx');sound.toggle('music');assert.equal(sound.settings.music,false);sound.toggle('music');assert.equal(sound.settings.music,true);
++sound.setVolume('sfx',0);before=calls.start;sound.cue('hit','火');sound.step('town',false);sound.wishReveal(5);sound.commandFeedback('confirm');assert.equal(calls.start,before,'zero effect volume does not create even inaudible events or ducking');sound.setVolume('sfx',100);
+ for(const k of Object.keys(MOVES)){let m=MOVES[k],a=[],b=[];windFx(a,{x:-3,z:0},.5,m,1.2);targetMark(a,{x:3,z:0},.5,COLORS[m.e||'neutral']);for(const q of [.2,.45,.8])impactFx(b,{x:-3,z:0},{x:3,z:1},m,k,q,m.p?{dealt:7,grade:'normal'}:m.kind==='heal'?{heal:8}:{shieldGain:3},1.7);assert.ok(a.length>=6*11&&a.every(Number.isFinite),k);assert.ok(b.length>=5*11&&b.every(Number.isFinite),k);}
+ let g=makeBattle([makePet('tidetail',5,'ally')],[makePet('sandback',4,'enemy')]);let p=g.teams[0].pets[0];p.moves=['torrent'];assert.ok(lockRound(g,[{type:'skill',user:'ally',move:'torrent',target:'enemy'}],[{type:'skill',user:'enemy',move:'guard',target:'enemy'}]));let e=resolveOne(g);e=resolveOne(g);assert.equal(e.name,'碎潮');let f=arenaFrame(g,{id:'ally',mode:'impact',move:'torrent',event:e,slots:[{id:'ally',s:0,j:0,n:1,species:'tidetail'},{id:'enemy',s:1,j:0,n:1,species:'sandback'}],start:performance.now()-340,dur:690},2);assert.ok(f.items.every(Number.isFinite)&&f.items.length>40*11);
+ console.log({existingTracks:MUSIC_KEYS.length,audioNodes:calls.start,skills:Object.keys(MOVES).length,renderEvents:'all effects finite, existing sample playback, gain and toggles passed'});
+diff --git a/lab/settings-view-check.mjs b/lab/settings-view-check.mjs
+new file mode 100644
+index 0000000..f1b3180
+--- /dev/null
++++ b/lab/settings-view-check.mjs
+@@ -0,0 +1,27 @@
++import assert from 'node:assert/strict';
++import {audioVolume,restoreAudioPreferences,channelGain} from '../src/audio-preferences.mjs';
++import {renderSettings} from '../src/settings-view.mjs';
++import {actionableHotkey} from '../src/battle-ui-presentation.mjs';
++assert.deepEqual(restoreAudioPreferences({music:false,sfx:true}),{music:false,sfx:true,musicVolume:100,sfxVolume:100});
++assert.deepEqual(restoreAudioPreferences({musicVolume:150,sfxVolume:-2}),{music:true,sfx:true,musicVolume:100,sfxVolume:0});
++assert.equal(audioVolume(NaN,71),71);assert.equal(audioVolume('12'),100);
++assert.equal(channelGain(restoreAudioPreferences(null),'music'),.38);assert.equal(channelGain(restoreAudioPreferences(null),'sfx'),.66);
++assert(Math.abs(channelGain(restoreAudioPreferences({musicVolume:35}),'music')-.133)<1e-9);
++for(const [k,kind] of [['1','skill'],['2','skill'],['3','skill'],['4','skill'],['5','capture'],['6','switch'],['7','cover'],['q','actor'],['e','actor'],['enter','commit']])assert.equal(actionableHotkey(k).kind,kind);
++const p=restoreAudioPreferences({musicVolume:35,sfx:false,sfxVolume:67});
++let html=renderSettings('audio',{},p);assert(html.includes('value="35"')&&html.includes('value="67"')&&html.includes('aria-checked="false"')&&html.includes('settingsSoundTest" disabled'));
++html=renderSettings('controls',{},p);assert(html.includes('反应窗口：格挡')&&html.includes('反应窗口：闪避')&&html.includes('收服 / 换宠 / 援护'));
++html=renderSettings('graphics',{level:'low',width:800,height:600,profile:'balanced',scale:.75,samples:23,meanMs:40,prepMs:1,renderMs:2,transitions:2,protection:true},p);assert(html.includes('data-graphics="low" aria-pressed="true"')&&html.includes('25 FPS')&&html.includes('800 × 600')&&html.includes('性能保护已启用'));
++let latest=JSON.stringify({music:true,sfx:false,musicVolume:40,sfxVolume:60});const gain=[];
++class Param{constructor(){this.value=0}setTargetAtTime(x){this.value=x;}setValueAtTime(x){this.value=x;}cancelScheduledValues(){}}
++class N{constructor(){this.gain=new Param();this.threshold=new Param();this.ratio=new Param();this.playbackRate=new Param()}connect(){return this}disconnect(){}}
++class AC{constructor(){this.state='running';this.currentTime=0;this.destination={};}createGain(){let x=new N();gain.push(x.gain);return x}createDynamicsCompressor(){return new N()}async decodeAudioData(){}}
++globalThis.window={AudioContext:AC};globalThis.localStorage={getItem:()=>latest,setItem:(_,s)=>{latest=s;}};
++globalThis.fetch=async()=>({ok:false,status:404});
++const {sound}=await import('../src/sound.mjs');assert.equal(sound.settings.musicVolume,40);assert.equal(sound.settings.sfxVolume,60);
++await sound.unlock();assert(Math.abs(gain[1].value-.152)<1e-9);assert.equal(gain[2].value,0);
++sound.setVolume('music',25);assert.equal(gain[1].value,.095);assert.equal(gain[2].value,0);assert.equal(JSON.parse(latest).musicVolume,25);
++sound.setVolume('sfx',50);assert.equal(gain[2].value,0);sound.toggle('sfx');assert.equal(gain[2].value,.33);assert.equal(sound.settings.sfxVolume,50);
++sound.toggle('music');assert.equal(gain[1].value,0);sound.toggle('music');assert.equal(gain[1].value,.095);
++sound.setVolume('sfx',0);assert.equal(gain[2].value,0);assert.equal(JSON.parse(latest).sfxVolume,0);assert(!sound.setVolume('invalid',100));
++console.log('Actual audio channel gains independent; legacy saved switches, new percentages, mute/unmute and persistence verified. Keyboard and quality display follow real controls.');
+diff --git a/settings-ui.css b/settings-ui.css
+new file mode 100644
+index 0000000..4412212
+--- /dev/null
++++ b/settings-ui.css
+@@ -0,0 +1,37 @@
++/* C401: unified travel manual and genuine renderer/audio preferences. */
++#panel[data-panel-mode=settings] .panel-card{width:min(960px,96vw);max-width:min(960px,96vw);max-height:93vh;border-radius:8px;border:1px solid #b9b68d91;background:radial-gradient(ellipse at 10% 10%,#405d513e,transparent 55%),linear-gradient(145deg,#203d42,#163139 80%);box-shadow:0 24px 85px #071f27cb;color:#eae3c7}
++#panel[data-panel-mode=settings] .panel-top{background:#233f44;border-bottom:1px solid #acbb9774;color:#f0e2bd}
++#panel[data-panel-mode=settings] #panelBody{padding:14px 16px}
++.settings-ledger{display:grid;gap:10px;color:#e8dfbd}
++.settings-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(145deg,#38564e,#29484b);border:1px solid #a8bb9882;border-radius:5px;padding:12px 14px}
++.settings-heading small{font-size:11px;color:#c0cfb3}.settings-heading h2{font-size:23px;margin:4px 0;color:#efe0b8}.settings-heading p{font-size:12px;color:#d0d9bd}.settings-heading>span{font-size:11px;padding:6px 8px;border:1px solid #c9bd8c;background:#264744;border-radius:4px;white-space:nowrap;color:#f0dba9}
++.settings-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;background:#18373d;border:1px solid #9fb58e6b;border-radius:5px}
++#panelBody .settings-ledger .settings-tabs button{background:#28484c;color:#d6dbc1;border:1px solid #91ad8e6c;border-radius:4px;min-height:34px;font-size:13px;font-weight:650}
++#panelBody .settings-ledger .settings-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#d9c290,#b99d65);color:#193b39;border-color:#edd4a0}
++.settings-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
++.settings-control-group,.settings-section{border:1px solid #a8ba9588;background:linear-gradient(145deg,#355149,#233f42);border-radius:5px;padding:10px 12px;min-width:0}
++.settings-control-group header{padding:0 0 8px;border-bottom:1px solid #b7be906c;margin-bottom:5px}.settings-control-group h3,.settings-section h3{font-size:18px;margin:0;color:#efdfbc}.settings-control-group header p,.settings-section p{font-size:11px;color:#cbd6bd;line-height:1.55;margin-top:4px}
++.settings-binding{display:grid;grid-template-columns:minmax(115px,1fr) minmax(0,1.15fr);gap:8px;min-height:42px;align-items:center;padding:5px 0;border-bottom:1px solid #9db49738}
++.settings-binding:last-child{border-bottom:0}.settings-keys{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
++#panelBody .settings-keys kbd{padding:4px 6px;font-size:11px;color:#f2dfb2;border:1px solid #abbf9a8c;background:#213b40;border-radius:4px;min-width:21px;text-align:center;font-family:inherit;line-height:1.2;box-shadow:0 1px 0 #162c32}
++.settings-binding>div:last-child{display:grid;gap:3px}.settings-binding b{font-size:12px;color:#e9dfbd;font-weight:650}.settings-binding small{font-size:10px;color:#bacab0;line-height:1.3}
++.settings-help-note{font-size:11px!important;line-height:1.6!important;padding:8px 10px;border-left:2px solid #c1c48c;background:#24494a82;color:#d1ddbf!important}
++.settings-section{display:grid;gap:10px}.settings-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.settings-section-head>span{font-size:11px;padding:4px 7px;border:1px solid #b4bc8ba3;color:#e4d6a9;border-radius:4px;background:#244642}
++.settings-quality-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
++#panelBody .settings-ledger .settings-quality-grid button{min-width:0;display:grid;gap:5px;text-align:left;background:#234448;border:1px solid #a2b8957f;border-radius:4px;padding:10px;color:#e4dbb7}
++#panelBody .settings-ledger .settings-quality-grid button[aria-pressed=true]{background:#45614e;border-color:#ecd291;box-shadow:inset 0 0 0 1px #d5c48c6b}
++.settings-quality-grid button>span{font-size:15px;font-weight:700;color:#f0dfb6}.settings-quality-grid button>small{font-size:11px;line-height:1.45;color:#c8d3b6}
++.settings-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.settings-stat-grid>div{display:grid;gap:6px;padding:9px;background:#1f3e43;border:1px solid #a1b59671;border-radius:4px}.settings-stat-grid small{font-size:10px;color:#c2cfb3}.settings-stat-grid b{font-size:15px;color:#f4dfaa}
++.settings-diagnostics{border:1px solid #a4b99175;background:#203d43;border-radius:4px;padding:8px;color:#d8d6b8;font-size:11px}.settings-diagnostics summary{cursor:pointer;color:#ecdbaf}
++.settings-channels{display:grid;gap:8px}.settings-channel{display:grid;grid-template-columns:69px minmax(0,1fr) 55px;gap:7px;align-items:center;background:#1f4044;border:1px solid #adc09a70;border-radius:4px;padding:10px}.settings-channel>div{grid-column:1/3}.settings-channel h3{font-size:16px}.settings-channel p{font-size:11px;margin-top:3px}
++#panelBody .settings-ledger .settings-switch{font-size:11px;white-space:nowrap;background:#334b46;border:1px solid #9aab8990;border-radius:4px;color:#bcc8ad;padding:6px}
++#panelBody .settings-ledger .settings-switch[aria-checked=true]{background:#526c4b;border-color:#c1c58e;color:#f1e0b5}
++.settings-channel label,.settings-channel output{font-size:12px;color:#e8d6a7}.settings-channel output{text-align:right;font-variant-numeric:tabular-nums}.settings-channel input[type=range]{width:100%;accent-color:#d5bd84;min-height:26px;cursor:pointer}
++#panelBody .settings-ledger .settings-preview-sound{width:max-content;max-width:100%;font-size:12px;padding:8px 12px;background:#3b574b;border:1px solid #c6ba87;border-radius:4px;color:#f0ddb4}#panelBody .settings-ledger .settings-preview-sound:disabled{opacity:.5;cursor:default}
++@media(max-width:760px){#panel[data-panel-mode=settings] #panelBody{padding:8px}.settings-ledger{gap:7px}.settings-heading{padding:9px;gap:7px}.settings-heading h2{font-size:20px}.settings-heading p{font-size:11px}.settings-heading>span{font-size:10px;padding:5px}.settings-tabs button{font-size:12px}.settings-control-grid,.settings-quality-grid{grid-template-columns:1fr;gap:6px}.settings-control-group,.settings-section{padding:8px}.settings-control-group h3,.settings-section h3{font-size:16px}.settings-binding{grid-template-columns:minmax(107px,1fr) minmax(0,1.03fr);gap:5px;min-height:39px}.settings-stat-grid{grid-template-columns:1fr 1fr}.settings-channel{grid-template-columns:47px minmax(0,1fr) 61px;padding:8px;gap:6px}.settings-channel h3{font-size:14px}}
++/* Keep the shell and tab positions fixed while switching between sections. */
++#panel[data-panel-mode=settings] .panel-card{height:min(860px,93vh)}
++#panel[data-panel-mode=settings] [data-quality-protection][hidden]{display:none!important}
++.settings-binding b{font-size:13px}
++.settings-binding small{font-size:11px}
++@media(max-width:760px){#panel[data-panel-mode=settings] .panel-card{height:93vh;max-height:93vh}.settings-binding b{font-size:12px}.settings-binding small{font-size:10px}}
+diff --git a/src/audio-preferences.mjs b/src/audio-preferences.mjs
+new file mode 100644
+index 0000000..e864e7d
+--- /dev/null
++++ b/src/audio-preferences.mjs
+@@ -0,0 +1,7 @@
++// Volume levels are percentages of the authored C393 mixed level. Older
++// saves contain only boolean switches: default 100% means identical gain.
++export const AUDIO_CHANNELS=['music','sfx'];
++const BASE={music:.38,sfx:.66};
++export function audioVolume(v,fallback=100){return typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):fallback;}
++export function restoreAudioPreferences(raw){return {music:raw?.music!==false,sfx:raw?.sfx!==false,musicVolume:audioVolume(raw?.musicVolume),sfxVolume:audioVolume(raw?.sfxVolume)};}
++export function channelGain(prefs,key){return AUDIO_CHANNELS.includes(key)&&prefs[key]?BASE[key]*audioVolume(prefs[key+'Volume'])/100:0;}
+diff --git a/src/main.mjs b/src/main.mjs
+index 757cda9..f38dd41 100644
+--- a/src/main.mjs
++++ b/src/main.mjs
+@@ -1,3 +1,4 @@
++import {renderSettings,graphicsMetrics} from './settings-view.mjs';
+ import {buildSlotView,facilityUseView,renderBuildSlot,renderFacilityUse,restAtFacility} from './facility-view.mjs';
+ import {parcelDraftView,renderParcelPlanner,PARCEL_REASON} from './parcel-view.mjs';
+ import {companionGardenView,gardenSlotView,gardenCareView,renderGardenOverview,renderGardenSlot,renderGardenCare} from './garden-view.mjs';
+@@ -1985,11 +1986,37 @@ function openWildMeeting(w,u,risk,gentle){
+ }
+ function nextDialog(){if(!dialog||arrivalRepair)return;if(dialog.replyPending){leaveArrivalReply();return;}dialog.i++;if(dialog.i>=dialog.lines.length){let end=dialog.end;dialog=null;dialogAction=null;$('dialogAction').hidden=true;$('dialogAction2').hidden=true;$('dialog').hidden=true;phase='world';end?.();canvas.focus({preventScroll:true});}else applyDialogBeat();}
+ 
+-function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
++function panel(title,html){if(phase!=='world'&&phase!=='panel')return;if(contractFieldUntil)hideContractFieldReward();const changed=phase!=='panel'||$('panelTitle').textContent!==title;keys.clear();phase='panel';$('panelBody').onclick=null;$('panelBody').oninput=null;$('panel').classList.toggle('team-mode',title==='伙伴档案');const mode=title==='旅行操作'?'settings':title==='契物'?'contract':title==='伙伴档案'?'team':title==='暮铃饲养中心'?'care':title==='家园 · 庭院规划'?'parcel':title.includes('旅行地图')?'map':title==='旅运通行'?'passage':title==='旅行手记'?'journal':title==='旅行行囊'||title.endsWith(' · 选择伙伴')?'bag':Object.values(SHOPS).some(shop=>shop.n===title)?'shop':/家园|牧作|农田|建造|庭院|小屋|育苗|拾材|牧栏/.test(title)?'homestead':title.includes('图鉴')?'dex':'local';$('panel').dataset.panelMode=mode;$('panelCategory').textContent=({settings:'旅行 · 操作与视听',contract:'旅伴 · 契物与珍藏',team:'旅伴 · 管理与成长',care:'旅伴 · 诊疗与寄存',map:'地域 · 导航与旅行',passage:'地域 · 旅运通行',journal:'旅途 · 目标与回忆',bag:'行囊 · 物资与补给',shop:'商铺 · 物资交流',homestead:'家园 · 生活与建设',parcel:'家园 · 空间规划',dex:'图鉴 · 观察档案',local:'长昼纪 · 互动'})[mode];$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').hidden=false;if(changed)$('panel').querySelector('.panel-card').scrollTop=0;}
+ function closePanel(){$('panel').hidden=true;if(phase==='panel')phase='world';canvas.focus({preventScroll:true})}
+ function graphicsLabel(){const g=renderer.graphics;const label=g.level==='auto'?'自动':g.level==='high'?'精致':'流畅';$('startGraphics').textContent='画质 · '+label;return label;}
+ function cycleGraphics(){const k=renderer.graphics.level;renderer.setQuality(k==='auto'?'high':k==='high'?'low':'auto');lastCanvasDraw=-Infinity;return graphicsLabel();}
+-function help(){panel('旅行操作','<div class="panel-row"><b>W A S D</b><small>自由移动</small></div><div class="panel-row"><b>鼠标拖动 / 方向键</b><small>转动真正3D视角</small></div><div class="panel-row"><b>空格 / Shift</b><small>跳跃 / 疾跑</small></div><div class="panel-row"><b>V / E</b><small>第一或第三人称 / 互动</small></div><div class="panel-row"><b>M / P / B / J / H</b><small>地图 / 伙伴 / 行囊 / 手记 / 操作</small></div><p>探索进度自动保存在当前浏览器。主线与手动标记可显示地图步行路线，在 M 地图切换路线开关；它不会替你移动。</p><div class="sound-settings"><h3>画质</h3><div class="party-buttons"><button data-graphics="auto" aria-pressed="'+(renderer.graphics.level==='auto')+'">自动</button><button data-graphics="high" aria-pressed="'+(renderer.graphics.level==='high')+'">精致</button><button data-graphics="low" aria-pressed="'+(renderer.graphics.level==='low')+'">流畅</button></div><p>精致优先完整光影、软阴影、辉光及抗锯齿；性能不足时先缩放分辨率，再切保留实体阴影的均衡层。自动会随机器恢复更高画质；流畅优先操作。较慢设备会适度缩短远景能见度，近处物件和真实地形不变。</p><small>当前渲染 '+renderer.graphics.width+' × '+renderer.graphics.height+' · '+(graphicsLabel()+' · '+renderer.graphics.profile+' · '+Math.round(renderer.graphics.scale*100)+'%'+(renderer.graphics.protection?'（性能保护）':''))+(renderer.graphics.samples>=20?' · 约 '+Math.min(120,Math.max(1,Math.round(1000/Math.max(8,renderer.graphics.meanMs))))+' 帧/秒':' · 帧率测量中')+(renderer.graphics.shadows?' · 阴影 '+renderer.graphics.shadows:'')+(renderer.graphics.lightfield?' · 地表预计算光影':'')+'</small><details class="render-diagnostics"><summary>性能详情</summary><small>场景准备 '+renderer.graphics.prepMs+'ms · 绘制提交 '+renderer.graphics.renderMs+'ms'+(renderer.graphics.gpuMs!==null?' · 最近GPU '+renderer.graphics.gpuMs+'ms':'')+' · 自动调整 '+renderer.graphics.transitions+' 次'+(renderer.graphics.frustum?' · 视野 '+renderer.graphics.frustum.visible+'/'+renderer.graphics.frustum.range+' 场景块':'')+(renderer.graphics.viewRange?' · 可见视距 '+Math.round(renderer.graphics.viewRange)+' 米':'')+(renderer.graphics.triangles?' · 提交 '+Math.round(renderer.graphics.triangles/1000)+'k 三角面':'')+''+(renderer.graphics.farActors?' · 远处构件简化 '+renderer.graphics.farActors+' 个':'')+(renderer.graphics.software?' · 当前为软件图形渲染':'')+'</small>'+(renderer.graphics.dynamicCulled||renderer.graphics.contactCulled?'<small>视野外活动构件 '+renderer.graphics.dynamicCulled+' · 接触投影 '+renderer.graphics.contactCulled+'</small>':'')+(renderer.graphics.geometryBreakdown?'<small>'+Object.entries(renderer.graphics.geometryBreakdown).map(([k,n])=>({terrain:'地形',structure:'主体',trim:'装饰',hull:'雕塑/植被',facet:'倒角',water:'水面',glass:'透光',dynamic:'活动构件',dynamicHull:'活动雕塑',contact:'接触阴影'}[k]||k)+' '+Math.round(n/1000)+'k').join(' · ')+'</small>':'')+'</details></div><div class="sound-settings"><h3>音频</h3><div class="party-buttons"><button data-audio="music">音乐 · '+(sound.settings.music?'开启':'关闭')+'</button><button data-audio="sfx">音效 · '+(sound.settings.sfx?'开启':'关闭')+'</button></div><p>现有音频随地域和战斗切换，环境声和动作音效独立控制；缺失音源暂时保持安静。</p></div>');$('panelBody').onclick=e=>{const g=e.target.closest('[data-graphics]')?.dataset.graphics;if(g){renderer.setQuality(g);lastCanvasDraw=-Infinity;graphicsLabel();help();return;}const k=e.target.closest('[data-audio]')?.dataset.audio;if(k){sound.unlock();sound.toggle(k);help();}}}
++function updateSettingsMetrics(){
++ if(phase!=='panel'||$('panel').dataset.panelMode!=='settings')return;
++ const p=$('panelBody'),screen=p.querySelector('[data-settings-screen]')?.dataset.settingsScreen;
++ if(screen!=='graphics')return;
++ const g=renderer.graphics,values=graphicsMetrics(g);
++ for(const [k,v] of Object.entries(values)){const node=p.querySelector('[data-settings-stat="'+k+'"]');if(node&&node.textContent!==v)node.textContent=v;}
++ const warning=p.querySelector('[data-quality-protection]');if(warning)warning.hidden=!g.protection;
++}
++function help(tab='controls'){
++ panel('旅行操作',renderSettings(tab,renderer.graphics,sound.settings));
++ const p=$('panelBody');
++ p.onclick=e=>{
++  const b=e.target.closest('button');if(!b||b.disabled)return;
++  if(b.dataset.helpTab){sound.commandFeedback('select');help(b.dataset.helpTab);$('panel').querySelector('.panel-card').scrollTop=0;return;}
++  if(b.dataset.graphics){renderer.setQuality(b.dataset.graphics);lastCanvasDraw=-Infinity;graphicsLabel();sound.commandFeedback('confirm');help('graphics');return;}
++  if(b.dataset.audio){void sound.unlock();sound.toggle(b.dataset.audio);help('audio');return;}
++  if(b.id==='settingsSoundTest'){void sound.unlock().then(ok=>{if(ok)sound.commandFeedback('confirm');});}
++ };
++ p.oninput=e=>{
++  const input=e.target,key=input?.dataset?.volume;if(!key)return;
++  if(sound.setVolume(key,input.valueAsNumber)){
++   const out=p.querySelector('[data-volume-value="'+key+'"]');if(out)out.textContent=sound.settings[key+'Volume']+'%';
++   const test=$('settingsSoundTest');if(test)test.disabled=!sound.settings.sfx||sound.settings.sfxVolume===0;
++  }
++ };
++}
++
+ function fishingPanel(){
+  const q=coastState(state);let cast=null,frame=0;
+  function page(note=''){
+@@ -3217,7 +3244,7 @@ navigationTick(t);let items=[],shadows=[],cam=camera(dt);const sun=sunDirection(
+  const nestLight=state&&nestPulseLight(state.story,phase==='dialog'&&dialog?.beat?.shot==='nest-pulse'?(performance.now()-dialog.lineStart)/1000:time,actorNear);
+  if(nestLight)a={...a,nestLight};
+  renderer.draw(cam,a,items,shadows,phase==='world',items.slice(staticStart));
+- if(t-uiAt>115){uiAt=t;updateHud()}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
++ if(t-uiAt>115){uiAt=t;updateHud();updateSettingsMetrics();}if(t-lastSave>6000){lastSave=t;save()}requestAnimationFrame(render);
+ }
+ function keydown(e){lastIntentAt=performance.now();if(phase==='world'&&e.target?.id==='interaction'&&[' ','enter'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)interact();return;}if(phase==='battle'){if(e.repeat&&[' ','f','r'].includes(e.key.toLowerCase())){e.preventDefault();return;}if(battleUi?.key(e.key.toLowerCase(),e.timeStamp))e.preventDefault();return;}if(e.target?.tagName==='INPUT'||e.target?.tagName==='SELECT')return;let k=e.key.toLowerCase();if([' ','arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift','e','v','m','p','j','h','escape'].includes(k))e.preventDefault();if(e.repeat&&['e','v','m','p','j','h','escape',' '].includes(k))return;
+  if(phase==='dialog'){if(dialog?.replyPending){if(!e.repeat&&k==='escape'){e.preventDefault();leaveArrivalReply();}else if(!e.repeat&&['1','2'].includes(k)){e.preventDefault();chooseArrivalAnswer(ARRIVAL_CHOICES[Number(k)-1]?.id);}else if((k==='e'||k==='enter')&&e.target===$('friendChoices')){e.preventDefault();}else if(!e.repeat&&k===' '&&e.target?.dataset?.arrivalAnswer){e.preventDefault();chooseArrivalAnswer(e.target.dataset.arrivalAnswer);}return;}if(k==='e'||k==='enter'||k==='escape'&&dialog?.wildMeeting){e.preventDefault();if(!e.repeat)nextDialog();}return}
+diff --git a/src/settings-view.mjs b/src/settings-view.mjs
+new file mode 100644
+index 0000000..2b9fc7e
+--- /dev/null
++++ b/src/settings-view.mjs
+@@ -0,0 +1,30 @@
++// Presentation is data-only. Real graphics quality, bus mute and gain are
++// controlled by the existing renderer/sound objects, not fake switches.
++const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const tabs=[['controls','操作指南'],['graphics','画面'],['audio','声音']];
++const control=(keys,label,note='')=>'<div class="settings-binding"><div class="settings-keys">'+keys.map(k=>'<kbd>'+esc(k)+'</kbd>').join('')+'</div><div><b>'+esc(label)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div></div>';
++const group=(label,desc,rows)=>'<section class="settings-control-group"><header><h3>'+label+'</h3><p>'+desc+'</p></header>'+rows.join('')+'</section>';
++function controls(){
++ return '<div class="settings-control-grid">'+group('自由探索','移动、观察与世界互动。',[
++ control(['W','A','S','D'],'移动','按住持续行走'),control(['鼠标拖动','方向键'],'观察与转动视角'),control(['空格','Shift'],'跳跃 / 疾跑'),control(['E'],'互动','靠近人物、物品或设施'),control(['V'],'第一 / 第三人称切换'),control(['M','P','B','J'],'地图 / 伙伴 / 行囊 / 手记'),control(['H','Esc'],'打开操作 / 关闭当前面板')])+group('战斗与临场反应','按技能顺序行动；反应时机看敌人的动作。',[
++ control(['1–4'],'选择技能','已学技能才可选'),control(['5','6','7'],'收服 / 换宠 / 援护'),control(['8'],'专注','行动点制战斗可用'),control(['Q','E'],'切换可指挥的伙伴'),control(['Enter'],'确认指令'),control(['空格'],'反应窗口：格挡'),control(['F'],'反应窗口：闪避'),control(['R'],'反应窗口：不做反应')])+'</div><p class="settings-help-note">探索进度自动保存于当前浏览器。地图路线只提供指引，不会自动移动。格挡和闪避是不同的战术选择；精准时机不等于完全免伤。</p>';
++}
++const qualityChoices=[{id:'auto',title:'自动',desc:'推荐 · 根据当前设备自动平衡画质与流畅度'},{id:'high',title:'精致',desc:'优先保留软阴影、辉光和抗锯齿，性能不足时保护操作'},{id:'low',title:'流畅',desc:'优先较稳定的操作表现，适度缩短远景视距'}];
++export function graphicsMetrics(g){
++ const fps=g.samples>=20?Math.min(120,Math.max(1,Math.round(1000/Math.max(8,g.meanMs)))):null;
++ return {resolution:g.width+' × '+g.height,profile:g.profile||'测量中',scale:Math.round(g.scale*100)+'%',fps:fps?fps+' FPS':'测量中'};
++}
++function graphics(g){
++ const m=graphicsMetrics(g),stats=[['resolution','渲染分辨率'],['profile','当前画质层'],['scale','分辨率比例'],['fps','参考帧率']];
++ const details=['场景准备 '+g.prepMs+' ms','绘制提交 '+g.renderMs+' ms',...(g.gpuMs!=null?['最近 GPU '+g.gpuMs+' ms']:[]),'自动调整 '+g.transitions+' 次',...(g.frustum?['视野 '+g.frustum.visible+'/'+g.frustum.range+' 场景块']:[]),...(g.viewRange?['可见视距 '+Math.round(g.viewRange)+' 米']:[]),...(g.triangles?['提交 '+Math.round(g.triangles/1000)+'k 三角面']:[]),...(g.farActors?['远处构件简化 '+g.farActors+' 个']:[]),...(g.software?['当前为软件图形渲染']:[]),...(g.shadows?['阴影 '+g.shadows]:[]),...(g.lightfield?['地表预计算光影']:[]),...(g.dynamicCulled||g.contactCulled?['视野外活动构件 '+g.dynamicCulled+' / 接触投影 '+g.contactCulled]:[])];
++ if(g.geometryBreakdown)details.push(Object.entries(g.geometryBreakdown).map(([k,n])=>({terrain:'地形',structure:'主体',trim:'装饰',hull:'雕塑与植被',facet:'倒角',water:'水面',glass:'透光',dynamic:'活动构件',dynamicHull:'活动雕塑',contact:'接触阴影'}[k]||k)+' '+Math.round(n/1000)+'k').join(' · '));
++ return '<section class="settings-section"><h3>画面质量</h3><div class="settings-quality-grid">'+qualityChoices.map(c=>'<button data-graphics="'+c.id+'" aria-pressed="'+(g.level===c.id)+'"><span>'+esc(c.title)+'</span><small>'+esc(c.desc)+'</small></button>').join('')+'</div><p>画质调整不会改变地图、敌人或战斗数值。较慢设备可触发性能保护。</p></section><section class="settings-section"><div class="settings-section-head"><h3>实际渲染状态</h3>'+'<span data-quality-protection '+(!g.protection?'hidden':'')+'>性能保护已启用</span>'+'</div><div class="settings-stat-grid">'+stats.map(([key,label])=>'<div><small>'+esc(label)+'</small><b data-settings-stat="'+key+'">'+esc(m[key])+'</b></div>').join('')+'</div><details class="settings-diagnostics"><summary>展开性能详情</summary><p>'+details.map(esc).join(' · ')+'</p></details></section>';
++}
++function audio(p){
++ const channel=(key,label,desc)=>'<article class="settings-channel"><div><h3>'+label+'</h3><p>'+desc+'</p></div><button class="settings-switch" data-audio="'+key+'" role="switch" aria-checked="'+p[key]+'">'+(p[key]?'已开启':'已关闭')+'</button><label for="volume-'+key+'">音量</label><input type="range" min="0" max="100" step="1" id="volume-'+key+'" data-volume="'+key+'" aria-label="'+label+'音量" value="'+p[key+'Volume']+'"><output data-volume-value="'+key+'" for="volume-'+key+'">'+p[key+'Volume']+'%</output></article>';
++ return '<section class="settings-section"><div class="settings-section-head"><h3>声音与音乐</h3><span>'+ (p.ready?'音频可用':'尚未启用音频')+'</span></div><div class="settings-channels">'+channel('music','音乐','地区配乐与战斗配乐')+channel('sfx','音效与环境声','脚步、战斗、界面反馈及自然声')+'</div><p>100% 为原始混音音量。关闭一项会保留该项音量设置，再次打开时恢复；两项互不影响。设置保存在当前浏览器。</p><button class="settings-preview-sound" id="settingsSoundTest" '+(!p.sfx||p.sfxVolume===0?'disabled':'')+'>试听界面确认音</button></section>';
++}
++export function renderSettings(tab,g,p){
++ const chosen=tabs.some(t=>t[0]===tab)?tab:'controls';
++ return '<div class="settings-ledger" data-settings-screen="'+chosen+'"><header class="settings-heading"><div><small>长昼纪 · 旅行手册</small><h2>按照你的方式旅行</h2><p>随时查看操作，调节画面和声音。</p></div><span>旅途设置</span></header><nav class="settings-tabs" aria-label="设置分类">'+tabs.map(([k,n])=>'<button aria-pressed="'+(chosen===k)+'" data-help-tab="'+k+'">'+n+'</button>').join('')+'</nav>'+(chosen==='controls'?controls():chosen==='graphics'?graphics(g):audio(p))+'</div>';
++}
+diff --git a/src/sound.mjs b/src/sound.mjs
+index c7d1845..7d64858 100644
+--- a/src/sound.mjs
++++ b/src/sound.mjs
+@@ -1,3 +1,4 @@
++import {AUDIO_CHANNELS,audioVolume,restoreAudioPreferences,channelGain} from './audio-preferences.mjs';
+ import {footstepMix} from './footstep-mix.mjs';
+ // Playback and mixing of the project's existing audio samples only.
+ // Unavailable samples stay silent; playback never synthesizes a score,
+@@ -5,8 +6,8 @@ import {footstepMix} from './footstep-mix.mjs';
+ import {SampleBank,MUSIC_KEYS,ambientFor,stepFor} from './sample-bank.mjs';
+ import {commandCue,cueProfile,wishDuck,mergeDuck} from './combat-audio-mix.mjs';
+ const settingsKey='changzhouji-audio';
+-let context,master,musicBus,sfxBus,musicDuck,duckState=null,bank,scene='town',ambienceKey='town',candidateKey='',candidateAt=0,ready=false,steps=0,prefs={music:true,sfx:true};
+-try{const p=JSON.parse(localStorage.getItem(settingsKey)||'null');if(p){prefs.music=p.music!==false;prefs.sfx=p.sfx!==false;}}catch{}
++let context,master,musicBus,sfxBus,musicDuck,duckState=null,bank,scene='town',ambienceKey='town',candidateKey='',candidateAt=0,ready=false,steps=0,prefs=restoreAudioPreferences(null);
++try{prefs=restoreAudioPreferences(JSON.parse(localStorage.getItem(settingsKey)||'null'));}catch{}
+ const storySamples=Object.freeze({
+  cart:['step-wood',null,.27,.86],
+  'clock-tick':['choose',null,.19,.84],
+@@ -33,16 +34,17 @@ function ensure(){
+  try{
+   const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+   context=new C();master=context.createGain();master.gain.value=.73;
+-  musicBus=context.createGain();musicBus.gain.value=prefs.music?.38:.0001;
+-  sfxBus=context.createGain();sfxBus.gain.value=prefs.sfx?.66:.0001;
++  musicBus=context.createGain();musicBus.gain.value=channelGain(prefs,'music');
++  sfxBus=context.createGain();sfxBus.gain.value=channelGain(prefs,'sfx');
+   musicDuck=context.createGain();musicDuck.gain.value=1;musicBus.connect(musicDuck);musicDuck.connect(master);sfxBus.connect(master);
+   bank=new SampleBank(context,musicBus,sfxBus);
+   const compressor=context.createDynamicsCompressor();compressor.threshold.value=-16;compressor.ratio.value=3;master.connect(compressor);compressor.connect(context.destination);
+   ready=true;return true;
+  }catch{return false;}
+ }
++const audible=key=>prefs[key]&&prefs[key+'Volume']>0;
+ function duckMusic(request){
+- if(!request||!musicDuck||!prefs.music)return;
++ if(!request||!musicDuck||!audible('music'))return;
+  const t=context.currentTime,g=musicDuck.gain;duckState=mergeDuck(duckState,request,t);
+  if(typeof g.cancelAndHoldAtTime==='function')g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);}
+  g.setTargetAtTime(duckState.depth,t,duckState.attack);g.setTargetAtTime(1,duckState.until,duckState.release);
+@@ -59,26 +61,28 @@ export const sound={
+  },
+  worldScene(key,ambient){const marker=key+'|'+ambient,now=performance.now();if(scene===key&&ambienceKey===ambient){candidateKey='';return;}if(marker!==candidateKey){candidateKey=marker;candidateAt=now;return;}if(now-candidateAt>=550)this.scene(key,ambient);},
+  get settings(){return {...prefs,ready:ready&&context?.state==='running',audio:bank?.stats||null}},
+- toggle(key){if(key!=='music'&&key!=='sfx')return;prefs[key]=!prefs[key];try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{}if(ready){const g=key==='music'?musicBus:sfxBus;g.gain.setTargetAtTime(prefs[key]?(key==='music'?.38:.66):.0001,context.currentTime,.06);if(key==='music'&&prefs.music)void bank?.setMusic(scene);if(key==='sfx'&&prefs.sfx){bank?.preload();void bank?.setAmbience(ambienceKey);}}},
+- step(region,wet,inside=false,detail={}){if(!ready||!prefs.sfx)return;const q=footstepMix(++steps,detail.move??1,!!detail.landed,wet),sample=stepFor(region,wet,inside,detail.surface);bank?.play(sample,null,q.gain,q.rate);},
+- chime(freq=196){if(!ready||!prefs.sfx)return;bank?.play('learn',null,.42,Math.max(.86,Math.min(1.14,freq/380)));},
+- storyCue(kind){if(!ready||!prefs.sfx)return;const mapped=storySamples[kind];if(mapped)bank?.play(...mapped);},
++ toggle(key){if(!AUDIO_CHANNELS.includes(key))return;prefs[key]=!prefs[key];this.applyPreference(key);if(ready&&prefs[key]){if(key==='music')void bank?.setMusic(scene);else {bank?.preload();void bank?.setAmbience(ambienceKey);}}},
++ setVolume(key,value){if(!AUDIO_CHANNELS.includes(key))return false;const previous=prefs[key+'Volume'];prefs[key+'Volume']=audioVolume(value,previous);this.applyPreference(key);return true;},
++ applyPreference(key){try{localStorage.setItem(settingsKey,JSON.stringify(prefs))}catch{}if(ready&&AUDIO_CHANNELS.includes(key)){const g=key==='music'?musicBus:sfxBus;g.gain.setTargetAtTime(channelGain(prefs,key),context.currentTime,.06);}},
++ step(region,wet,inside=false,detail={}){if(!ready||!audible('sfx'))return;const q=footstepMix(++steps,detail.move??1,!!detail.landed,wet),sample=stepFor(region,wet,inside,detail.surface);bank?.play(sample,null,q.gain,q.rate);},
++ chime(freq=196){if(!ready||!audible('sfx'))return;bank?.play('learn',null,.42,Math.max(.86,Math.min(1.14,freq/380)));},
++ storyCue(kind){if(!ready||!audible('sfx'))return;const mapped=storySamples[kind];if(mapped)bank?.play(...mapped);},
+  // Reuse the existing 160 ms original click sample. A soft/high click
+  // distinguishes a tentative target from the lower, stronger commitment.
+  // Never play an enemy/autonomous command confirm or a cue on hover.
+  commandFeedback(kind){
+-  if(!ready||!prefs.sfx)return;
++  if(!ready||!audible('sfx'))return;
+   const q=commandCue(kind);if(q)bank?.play('choose',null,q[0],q[1]);
+  },
+  wishReveal(star){
+-  if(!ready||!prefs.sfx)return;
++  if(!ready||!audible('sfx'))return;
+   duckMusic(wishDuck(star));
+   // These are already-authored original short sound effects, not music.
+   const cue=star===5?'evolve':star===4?'capture':'learn';
+   bank?.play(cue,null,star===5?.78:star===4?.69:.62,star===3?.94:1.0);
+  },
+  cue(kind,element=null,detail=null){
+-  if(!ready||!prefs.sfx)return;
++  if(!ready||!audible('sfx'))return;
+   if(surveySamples[kind]){bank?.play(...surveySamples[kind]);return;}
+   const profile=cueProfile(kind,detail);duckMusic(profile.duck);
+   bank?.play(kind,element,profile.volume);
