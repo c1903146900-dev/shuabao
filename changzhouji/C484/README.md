@@ -1,0 +1,5 @@
+# C484 — three starter creature silhouette and pose presentation (source-only candidate)
+
+From C483 verified final source, apply `from-C483-study.patch.gz` (12879 bytes SHA-256 `e4b0b2a122ca91b85b1bc74a5558692d89be26100b576b138a2a1d8211e07c66`, raw SHA-256 `e56fab2cd59da7bbc02060cda9f60a7131576e5151e28d9b3c0ca606b989a418`). The one changed production source, first-fauna-art.mjs, had an identical parent between C481 and C483. Exact clean diff/rebuild and first-fauna test pass. Full integrated regression pending.
+
+New original coarse shape D was iterated through multiple real visual comparisons: old shape/eyes/branches rejected, final 30/32/34 parts preserve original thresholds, existing physical contact/skill pose anchors. All three real starters selected/bonded/followed in independent browser fixtures. Real water/grass environment collaboration and water/fire battle, shield actually absorbs 12, HP unchanged. 10,000 path samples no collision, 1,440 poses, and existing contact checks, see source report `design/astra-starter-beasts-c481-d.md`. No user saves, no new audio or model claim, no live release.
