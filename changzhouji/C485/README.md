@@ -1,0 +1,5 @@
+# C485 — 旅伴自动化基地（source-only)
+
+Parent: `changzhouji/C484`. Restore C484 source first, then decompress `from-C484-study.patch.gz` and apply `patch -p1` from restored project directory. Source patch gzip SHA256 `8bd4696226fce505522e9c8641988c68978e7bd6d5fd09c35777aadf82abba50` (49764 bytes); uncompressed SHA256 `40f6cb3088123161973eb3d6c6b3bf5e1d70b7e4949dbd82f7cc692af4348139`. A clean local C484 reconstruction was byte-compared against the C485 source (excluding generated dist and local tooling). Run `node build.mjs` to reconstruct browser files.
+
+Contains three-stage optional pet production, real plot/ranch outputs, rotation-safe physical paths and cargo, stored pet roles, warehouse and automated care-kit processing, integrated workshop visuals and production UI. No personal save, online deployment, user data, credentials, or multiplayer service. The existing owner-only trial is unchanged. Large private off-map home and real friend visits are planned separately, not represented as implemented.
