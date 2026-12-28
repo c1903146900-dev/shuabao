@@ -1,0 +1,4 @@
+# C479 camera source candidate
+Base C478. Actual Q/A north gate with character blocked by real wild bird and separate second owned pet: candidate includes exact recent visual bounds in the existing camera pressure choices (not actor collisions or pet movement). Same location and owned pet positions, orbit eye height 6.6 -> 8.0; character clear and wild bird visible. Real movement returned to normal orbit at x7 z-12.50; same owned ally-2 at 8.87,-14.40 and first-person switch worked. Focused real-geometry/camera/follower tests passed; no full 491-check claim yet. Clean restored source matched and built.
+Apply gzip -dc from-C478-study.patch.gz | patch -p1 inside restored C478.
+Gzip bytes 7447 SHA256 08ff361fcf9db15760023ef6127457b307ac074a93b8cae5979a3f71b416f585, raw 714dc15bc691fc778ea92bbad6d983d522d49a07f7cb39ac425e44b710fa3a4c. No deployment.
