@@ -1,0 +1,2 @@
+# C494 — 未归之庭开端：寄不到的退件
+Source-only study. A real parcel appears after chapter I and yard registration; local keeper confirms public return, physical stamp clue directs toward forest. New generic workshop reward gate removed permanently from this candidate pending actual future folding event; previously unlocked homes continue via save restore. Optional journal pin. No final realm grant, no public or trial deployment. Apply gzip-decompressed patch -p1 from exact C493.
