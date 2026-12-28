@@ -1,0 +1,5 @@
+# C481 — field collaboration editorial pass (candidate)
+
+From fully verified C480, apply `from-C480-study.patch.gz`. Gzip length 18588, SHA-256 `424985d7c140a66afc31e6e5dfc826c703eec39aa7ecce91d7a8fedb25657d03`; raw patch SHA-256 `abc34aebdb13f67c7d1bf0e64a63b6940d154bdc987bec69b3f9e815016f40c1`. Five original business files were byte-identical between C479 and C480; direct application, exact reconstruction diff, build, old collaboration and new geometry/collaboration check pass. Full integrated C481 regression pending.
+
+Water and grass spring-bed actual companion choreography and field composition are redesigned; lower compact receipt, true seven bloom points, existing reward/quest activation and static world collision unchanged. Actual water reward 2/1/14/0 to 4/3/17/8, close/reopen/reload unchanged; actual narrow first-person grass at the same site and fire star-marker event, wrong-attribute rejection. See `design/astra-field-collab-c479.md` for independent QA methodology and limitations. Existing project audio cues only; no generated new music or listening claim. Source-only, no release or user data.
