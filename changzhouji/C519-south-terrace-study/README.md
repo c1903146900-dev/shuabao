@@ -1,0 +1,3 @@
+C519 south terrace study
+
+Opt-in original coarse voxel terrace landscape only, based on exact C518. 36 existing exposed terrain faces receive continuous real-world-space geological strata pigment through shared material shader, no cladding stickers or altered physical surfaces. 27 authored low flower groups (634 pieces). 1,785 terrain walking samples identical; default 150,952 geometry rows, art profile 151,895; historical isolation proof passes. Three shader variants, opt-in world only, actual browser running scene verified. Restore by decompressing from-C518.patch.gz and applying patch -p1 against recovered C518. SHA-256 e72971a7cc77246b086fedefe433f312c053dd17151deec9734a1685ff030c58. Rebuilt exact source locally. Candidate only, not deployment, full suite running.
