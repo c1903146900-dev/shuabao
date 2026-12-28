@@ -1,0 +1,2 @@
+# C478 final source verification
+All 490 distinct check.mjs regression targets passed, no failures, final source unchanged from its backed-up patch. Actual desktop integrated battle selection/contrast plus cancel and group target, companion HUD and free/story toggle, and 390×844 actual field client with 8 carried/2 active, route toggle and correct companion dossier verified. Narrow field test is no longer pending. The source is verified, not a final player acceptance or deployed build. Camera C479 is separate and has its own pending full regression. Old C102 unchanged.
