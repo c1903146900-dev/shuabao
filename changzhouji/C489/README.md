@@ -1,0 +1,1 @@
+C489 combines the C488 private construction prototype and C489 portable relic correction. Restore C487, then apply `gzip -dc from-C487.patch.gz | patch -p1` from the source root. Excludes dist and private saves. SHA256 gzip: 677619ff4e98d4757e70992909a15c254c365494c8615e7da5ed24ff96d9dbaa. Raw patch: a1b196ac49c6c9774cbaf25ddbfb0037822ecc6d094d0afc30f211a17d00858c.
