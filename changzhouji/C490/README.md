@@ -1,0 +1,1 @@
+C490 integrates 14 actual original map-reveal towers and travel lamps. Restore C489, then apply `gzip -dc from-C489.patch.gz | patch -p1` from the source root. Excludes dist and private saves. SHA256 gzip: 1b20efbd9075d4ce16c028f0bd0fab2eabaaf4e278c9f0141878c4027b6f273e. Raw patch: 04dcd54e9aeda15d11412011f15ffe000cd58c0655ad173df3b7b81072afa6f8.
