@@ -1,0 +1,3 @@
+C517 southway landmark study
+
+Independent opt-in coarse voxel art study based on exact C516. Default art, maps, progression and original private trial are unchanged. New southway sign, vegetation, attached pennants, character ear/hair refinement, watch expression, collision-aware dialogue composition. Actual isolated browser start, watch pickup, water starter and guide meeting verified. Restore: decompress from-C516.patch.gz and patch -p1 against recovered C516. SHA-256 c22293165e5f21b3a2bc47013503f490e3186c36b07eaf1902c4d6a9d57d2784. Local readback matched exact source. Full regression running at checkpoint.
