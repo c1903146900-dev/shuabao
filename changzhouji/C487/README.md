@@ -1,0 +1,5 @@
+# C487 — independent private-home entry (integrated source)
+
+Parent `changzhouji/C486-study` (itself restored from C485). Decompress `from-C486-study.patch.gz`; apply `patch -p1` to clean C486 source. Source patch SHA256 `a1472f0e49cb189ae2ebb69255d5dcdd1bf0886db8383e3d3eaf68057b8d0909` (30130 bytes); raw `67a1881d3194d16fc9ee474ceaeb17baeb1700558f4994730ca346eea7678a01`. Clean patch reconstruction compared exact source. `node build.mjs` restores dist. No user saves, credentials, or deployment.
+
+Actual private home unlock after chapter 2 and real tier-3 production evidence; physical overworld gate, separate local renderer/quality context, existing player appearance and real carried lead companion, local map and persistent pose, exact world return and view. Private home construction and multiplayer remain later work. Existing C102 online private playtest unchanged. Effective regression 501 PASS: first run 500 PASS and one source-string assertion stale due retaining exact CPU lightfield for scene switching; targeted updated world-preparation test verified identical geometry, worker transfer, lightfield and restore behavior.
