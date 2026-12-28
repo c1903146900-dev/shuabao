@@ -1,0 +1,3 @@
+507/507 regression checks passed on final source. Exact restoration comparison clean. Isolated real browser post-plaza fixture: interacted with 小满, chose inquiry, completed seven dialogue beats, received recorded long-term use right, four empty crop beds, resources remained 3 wood / 2 stone / 2 seeds / 14 coins; reload preserved registration and main stage. Pre-introduction and legacy migration verified by tests. Not a fresh full main story playthrough, nor final folded-realm story.
+Raw SHA256 fdad936c64aafe0e4e7cc4c2559948f3770034f75a219973066b263fcef304d0
+Gzip SHA256 27b83cac72ceabeda368380192f792b25647f6215d0d12c024223fca8aa95eab
