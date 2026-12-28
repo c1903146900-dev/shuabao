@@ -1,0 +1,2 @@
+# C499 绘本式独立美术试验
+Source-only candidate based on verified C497. C498 sun village candidate stays separate. Apply gzip patch against a copy of C497 using `patch -p1`. Build `node build.mjs`. Art test: smooth analytic meshes, continuous deforming human/pet limbs, flush projected eyes and live attention, unmerged renderer/shader, isolated QA and studio. No changes to live C102 or main branch. Patch raw sha256 8c4ace4fed64dc4461edcb21fc52e08ea3124c667d1b1feafb651e7c41745861; gzip sha256 8eec80298f242428e94ff44c543e695ee3fdbe263021ab0fbf182d1ae446d3b9 (36722 bytes).
