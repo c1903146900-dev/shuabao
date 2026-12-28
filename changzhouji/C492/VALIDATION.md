@@ -1,0 +1,3 @@
+506/506 regression checks passed. Exact restoration diff clean. Browser isolated late-game fixture: physically constructed ranch, assigned four distinct workers, planted mushroom, left for forest, reloaded, active harvest/haul/processing persisted, retrieved care kit from warehouse, consumed it (HP 10→52), reloaded with result preserved. Final minor compact UI, sign collider and product-only collection validated in tests. Not multiplayer, not released.
+Raw SHA256 32a8657cc88afa7f5f568733d5a0dbaf4ae8bd5b7b847e48ab58f9054a49b3fd
+Gzip SHA256 f44800c18a5ab92d305b36da221388014606d1970ce5bfbdb27fef5ab39c4869
