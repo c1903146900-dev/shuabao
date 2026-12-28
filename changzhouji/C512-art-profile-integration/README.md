@@ -1,0 +1,2 @@
+# C512 — reversible visual profile integration
+Independent source-only candidate. Apply gzip-compressed unified patch from exact C511 source. SHA256 d23261944fba2feced7aae4ec30fbec8f2cd742b9e07bc2939fd6176cf7ae5b6. Restores C498 story content, defaults to exact original voxel world geometry, art profile opt-in via artStudy=1. 521 checks passed (520 complete suite successes and one independently fixed and rerun); actual browser swatch interactions and save persistence across toggling profile. Original private trial unchanged. Not an accepted production release.
