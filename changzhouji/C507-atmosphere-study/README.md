@@ -1,0 +1,2 @@
+# C507 isolated atmosphere study
+Restore C506, apply gzip -dc from-C506.patch.gz | patch -p1. Reuse already-backed C505 src/voxel-art/study-sky.webp (SHA256 4d6cd3e2c9d23b4ae5c36e048e07e25f8615789e57050f8ac56aaa931148a451) and copy to same path. Patch SHA256 d76c1d04ea5d56b76715a5d2970b033724e22972350cd55c7f8853dbcad327ce. Real local forest QA grade and cloud layer, no adoption or release. See design/C507-atmosphere-study.md. C498 stable unchanged.
