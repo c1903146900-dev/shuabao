@@ -1,0 +1,4 @@
+# C478 integrated UI source candidate
+Base: C476 after its validation supplement. Includes independent final battle astrolabe candidate; field route/companion HUD and dark ink selected skill contrast. Real desktop bubble choice/cancel, AP forecast, actual group labels, field free/story route toggle and companion record verified in controlled fixtures. Agent previously verified 320/390/560 battle layouts and 4v4. C478 world narrow browser remained pending. No gameplay rule changes. Experimental second companion camera placement was not merged. Full 490-regression pending.
+Apply gzip -dc from-C476-study.patch.gz | patch -p1 inside restored validated C476.
+Gzip bytes 23324 SHA256 a6a95b01c0fcf5b1d9665831ad80bcb361f7e3c96dbf561c4950e39b99c7987d, raw 427e758dfa6f45eff5cd6bcfce1accb0d3e0a0bbe8fac507f2bbbed45a601df1. Exact clean reconstruction and build with focused UI tests verified. No deployments or other project changes.
