@@ -11,7 +11,7 @@ STAGES = [
     *range(384, 429), 442, 444, *range(445, 451), 452, 454,
     *range(457, 473), 474, 476, 478, 479, 480, 481, 483, 484, 485, 486,
     487, *range(489, 499), 504, 506, 507, 508, *range(509, 529),
-    *range(530, 544), 545, 546, 547, 549, 551, 558,
+    *range(530, 544), 545, 546, 547, 549, 551, 558, 561,
 ]
 TARGETS = [381, *STAGES]
 def sha256(data):
@@ -39,7 +39,7 @@ def apply_patch(root, data):
         subprocess.run(cmd, cwd=root, input=data, check=True)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", type=int, choices=TARGETS, default=558)
+    parser.add_argument("--target", type=int, choices=TARGETS, default=561)
     parser.add_argument("--output", type=Path, required=True,
                         help="New directory that will contain changzhouji/")
     parser.add_argument("--build", action="store_true",
