@@ -11,7 +11,7 @@ STAGES = [
     *range(384, 429), 442, 444, *range(445, 451), 452, 454,
     *range(457, 473), 474, 476, 478, 479, 480, 481, 483, 484, 485, 486,
     487, *range(489, 499), 504, 506, 507, 508, *range(509, 529),
-    *range(530, 544), 545, 546, 547, 549, 551, 558, 561,
+    *range(530, 544), 545, 546, 547, 549, 551, 558, 561, *range(562, 592),
 ]
 TARGETS = [381, *STAGES]
 def sha256(data):
@@ -39,7 +39,7 @@ def apply_patch(root, data):
         subprocess.run(cmd, cwd=root, input=data, check=True)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", type=int, choices=TARGETS, default=561)
+    parser.add_argument("--target", type=int, choices=TARGETS, default=591)
     parser.add_argument("--output", type=Path, required=True,
                         help="New directory that will contain changzhouji/")
     parser.add_argument("--build", action="store_true",
@@ -81,8 +81,21 @@ def main():
         elif n >= 535:
             for data in sorted(stage.glob("*.tar.gz")):
                 archive(read(data), root)
+            # Larger generated-art archives are stored in ordered verified
+            # pieces to keep repository transfer operations bounded.
+            groups = {}
+            for p in stage.glob("*.tar.gz.part-*"):
+                name, part = p.name.rsplit(".part-", 1)
+                groups.setdefault(name, []).append((int(part), p))
+            for name, parts in sorted(groups.items()):
+                parts.sort()
+                if [i for i, _ in parts] != list(range(len(parts))):
+                    raise RuntimeError("Incomplete archive split " + name)
+                archive(b"".join(read(p) for _, p in parts), root)
     if args.build:
         subprocess.run(["node", "build.mjs"], cwd=root, check=True)
+        if args.target >= 563 and (root / "lab" / "bake-region-scene.mjs").is_file():
+            subprocess.run(["node", "lab/bake-region-scene.mjs"], cwd=root, check=True)
     print(f"Recovered C{args.target} at {root}")
 if __name__ == "__main__":
     main()
