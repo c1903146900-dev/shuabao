@@ -1,0 +1,2 @@
+# C537 battle field command candidate
+Restore exact C536 candidate at 93fbd4bdf4f487e9d874b210fd2ce5751d7427a3; gzip -dc from-C536.patch.gz | patch -p1. SHA256 139560ba80618ece2ab2c3595593d31d441e76a9195d1ecf6bd8f5fba4dccc5e. Actual engine 1363x936, four vertical skills and stable no-hover-shift rect, click physical stage enemy to redirect water attack, real exact 14 HP damage and wet state, actual support selection and group forecast; 390x844 target tray fallback. Presentation only, focused tests passed, full regression pending. No original world or public release changes.
