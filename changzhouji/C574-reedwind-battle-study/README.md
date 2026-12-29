@@ -1,0 +1,2 @@
+# C574 regional battle and compact command layout study
+Restore default C561, then C562..C573 independent patches; `gzip -dc from-C573.patch.gz | git apply -`. SHA256 6136e17d0b05148ee775a09d4639174b41470f7d7bb85d5360d987dc351dbc8d. Static world remains exact C570 archives, no live deployment or default change. C573 full 573/573 passed. C574 actual two regional arenas, short 2v2 battle victory and reload; targeted checks passed, full C574 retest pending. See design/C574-reedwind-battle-study.md.
