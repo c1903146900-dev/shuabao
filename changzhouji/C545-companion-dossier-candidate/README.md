@@ -1,0 +1,4 @@
+# C545 companion dossier candidate
+
+Independent source from exact C543 (commit 1a1f9186f47737f05a7cf0cae422edc3b4359bcf), not C544 balance study. Apply `gzip -dc from-C543.patch.gz | git apply -` from C543 root, extract `landscapes-1.tar.gz` through `landscapes-3.tar.gz` in that root, and `node build.mjs`. Nine original backdrop assets; real original voxel model remains separate. Exact recovery diff and focused tests passed. Actual isolated browser desktop & narrow roster, model turn, skill replacement/cancel/reload, assignment and store display verified. Not 3D world acceptance, no deployment. Full regression pending.
+Patch SHA256 9ca27934afd0bfde320463ce5c9f616dbe8782f82583d9b89fffae586bbe2bc6. Asset archives SHA256 36da88d420e2fa34f03702bcdfe5b76a0091c8481c86598cfaab9207f804b577, 45dd327da46518ab5b8b878fdf7d630260685e7f63de29afcc5c99801eb7f464, 7db0a725584c09489a26ae407402a7243d656f2caafd5f643328a71cc550dc00.
