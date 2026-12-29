@@ -1,0 +1,2 @@
+# C573 expanded world regression and scene transaction study
+Restore default C561, then apply C562 through C572 patches in order. Apply this patch with `gzip -dc from-C572.patch.gz | git apply -`. SHA256 51dbb2c44ca3237af130e3ebae73a27745419bc7de355cea12cefdad278193e7. Opt-in source-only, static world unchanged from C570. Exact historic proof, actual three-hub failed/recovered travel, fresh starter and real northern wildlife battle victory/reload. Full C573 retest pending at checkpoint. See design/C573-expanded-world-regression-study.md.
