@@ -1,0 +1,2 @@
+# C575 copper reed ecology study
+Restore default C561 then C562..C574 research patches; `gzip -dc from-C574.patch.gz | git apply -`. SHA256 4dc0ec7719ff27d579847b0d176e01dd8efdb902cc33831c0b64e009fae3360d. Independent source only. Actual field seed, inventory and cross-region travel verified; deterministic growth/weaving passed; full integrated real planting, harvesting and artisan visit still pending. See design/C575-copperreed-ecology-study.md. Static world unchanged.
